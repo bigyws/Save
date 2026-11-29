@@ -172,13 +172,72 @@
       </svg>`;
   }
 
-  const SCENES = { sunrise, city, mountain, coffee, sprout, plane, road, balloon, rainbow, stars };
+  // 11. 바다 위 노을 (퇴근길)
+  function sunset(p) {
+    return open(p, lg(p + "s", ["#7C74B8", "#C98BB0", "#F6A890", "#FFC98E"]) + glow(p + "g", "#FFD7A0") + lg(p + "w", ["#8C7FB0", "#6A6698", "#4F5486"])) +
+      `<rect width="360" height="480" fill="url(#${p}s)"/>
+      ${sparkles([[50, 50, 4], [120, 30, 3], [300, 44, 3.5]], "#FFF2E0")}
+      <circle cx="180" cy="226" r="160" fill="url(#${p}g)"/>
+      <circle cx="180" cy="230" r="52" fill="#FF9F6B"/><circle cx="180" cy="230" r="40" fill="#FFB884" opacity=".7"/>
+      ${cloud(70, 150, 1.1, 0.35, "#FFE6D4")}${cloud(300, 120, 0.9, 0.3, "#FFE6D4")}
+      ${birds(60, 110, "#4E3E66")}
+      <rect y="228" width="360" height="252" fill="url(#${p}w)"/>
+      <g fill="#FFB884" opacity=".8"><rect x="134" y="238" width="92" height="4" rx="2"/><rect x="150" y="252" width="60" height="3.5" rx="1.75"/><rect x="124" y="266" width="112" height="3" rx="1.5" opacity=".7"/><rect x="164" y="280" width="32" height="3" rx="1.5"/><rect x="142" y="296" width="76" height="2.5" rx="1.25" opacity=".55"/></g>
+      <g transform="translate(266 246)" fill="#3E3762"><path d="M-22 6h44l-6 8h-32z"/><rect x="-1" y="-26" width="2" height="32"/><path d="M1 -24L18 2H1z" opacity=".85"/></g>
+      </svg>`;
+  }
+
+  // 12. 불 켜진 저녁 도시 (퇴근길)
+  function nightcity(p) {
+    const win = (x, y, cols, rows, gx = 10, gy = 12) => {
+      let s = "";
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          if ((r * 5 + c * 3 + x) % 4 < 3) s += `<rect x="${x + c * gx}" y="${y + r * gy}" width="5" height="6" rx="1"/>`;
+      return s;
+    };
+    return open(p, lg(p + "s", ["#232A5C", "#4B4486", "#A06A9E", "#F0A08A"]) + glow(p + "g", "#FFC59A")) +
+      `<rect width="360" height="480" fill="url(#${p}s)"/>
+      ${sparkles([[40, 40, 4], [130, 70, 3], [220, 30, 3.5], [320, 90, 3]], "#FFF2DA")}
+      <circle cx="292" cy="70" r="20" fill="#FFF3D6"/><circle cx="302" cy="62" r="18" fill="#2F3268"/>
+      <ellipse cx="180" cy="250" rx="240" ry="70" fill="url(#${p}g)" opacity=".8"/>
+      <g fill="#3A3570" opacity=".7"><rect x="0" y="170" width="44" height="310"/><rect x="100" y="150" width="30" height="330"/><rect x="230" y="160" width="36" height="320"/><rect x="320" y="180" width="40" height="300"/></g>
+      <g fill="#262252"><rect x="6" y="204" width="56" height="276" rx="2"/><rect x="68" y="176" width="46" height="304" rx="2"/><rect x="84" y="160" width="12" height="18"/><rect x="120" y="222" width="60" height="258" rx="2"/><rect x="186" y="190" width="44" height="290" rx="2"/><rect x="236" y="234" width="50" height="246" rx="2"/><rect x="292" y="186" width="46" height="294" rx="2"/><rect x="310" y="164" width="4" height="24"/><rect x="342" y="216" width="18" height="264"/></g>
+      <g fill="#FFCF7A">${win(14, 216, 4, 8)}${win(76, 188, 3, 9)}${win(128, 234, 5, 7)}${win(194, 202, 3, 9)}${win(244, 246, 4, 7)}${win(300, 198, 4, 9)}</g>
+      <circle cx="313" cy="164" r="3" fill="#FF6B6B"/>
+      </svg>`;
+  }
+
+  // 13. 불 켜진 우리 집 (하루 마무리)
+  function home(p) {
+    return open(p, lg(p + "s", ["#5F5C9E", "#A584B6", "#F2B49E", "#FFD8AE"]) + glow(p + "g", "#FFD48A")) +
+      `<rect width="360" height="480" fill="url(#${p}s)"/>
+      ${sparkles([[60, 40, 4.5], [150, 24, 3], [250, 50, 3.5], [320, 30, 3], [100, 90, 2.5]], "#FFF4DE")}
+      <circle cx="70" cy="70" r="16" fill="#FFF4DA"/><circle cx="78" cy="64" r="14" fill="#6A63A6"/>
+      ${cloud(280, 120, 0.8, 0.3, "#FFE8DA")}
+      <path d="M0 250C80 220 160 240 220 230S320 214 360 222V480H0Z" fill="#8E7FB2"/>
+      <path d="M0 290C90 266 170 290 250 276S330 264 360 270V480H0Z" fill="#6E6A9E"/>
+      <circle cx="210" cy="232" r="70" fill="url(#${p}g)" opacity=".75"/>
+      <g transform="translate(210 236)">
+        <path d="M-40 0L0 -34L40 0Z" fill="#B85F5F"/><rect x="-34" y="-2" width="68" height="44" fill="#F6E1C8"/>
+        <rect x="18" y="-34" width="9" height="18" fill="#8E5050"/>
+        <rect x="-24" y="8" width="18" height="16" rx="2" fill="#FFC861"/><path d="M-15 8v16M-24 16h18" stroke="#E0A040" stroke-width="1.5"/>
+        <rect x="6" y="12" width="14" height="30" rx="2" fill="#8E6A50"/><circle cx="17" cy="28" r="1.4" fill="#FFD27A"/>
+      </g>
+      <g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".45"><path d="M232 196c-8-10 8-16 0-28"/></g>
+      <path d="M212 278C200 320 140 360 120 480H200C206 380 220 320 222 278Z" fill="#D9C2B4" opacity=".85"/>
+      <g fill="#4F4A80"><circle cx="110" cy="268" r="16"/><circle cx="96" cy="276" r="11"/><circle cx="300" cy="262" r="14"/></g>
+      </svg>`;
+  }
+
+  const SCENES = { sunrise, city, mountain, coffee, sprout, plane, road, balloon, rainbow, stars, sunset, nightcity, home };
   // 장면마다 글자판 색 (아래쪽 그라데이션)과 글자 색
   const PANEL = {
     sunrise: ["#F4F9FC", "#26364A"], city: ["#FBF4F2", "#2E2A4E"], mountain: ["#F3F7FA", "#22384E"],
     coffee: ["#FDF6EE", "#4A3426"], sprout: ["#F7FAF0", "#2F4630"], plane: ["#FFFFFF", "#25405A"],
     road: ["#FBF7EE", "#3C3A28"], balloon: ["#FFF8F2", "#43344A"], rainbow: ["#FDFBF6", "#33405A"],
-    stars: ["#2B2950", "#FFF6E6"],
+    stars: ["#2B2950", "#FFF6E6"], sunset: ["#3D3766", "#FFF1E4"], nightcity: ["#1F1F48", "#FFF3E2"],
+    home: ["#FFF6EE", "#3A2E4A"],
   };
   let n = 0;
   function art(scene) {

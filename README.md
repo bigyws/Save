@@ -16,7 +16,8 @@ NFC 키링을 휴대폰에 대면 하루 한 구절 말씀 카드가 열리는 �
 
 ## 출근 한마디 (명언 키링)
 
-NFC 키링을 대면 직장인을 위한 오늘의 명언 카드가 열립니다 (읽어주기, 카드 그림 공유, 보관함).
+NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(오전 카드, 오후 3시부터 퇴근길 카드) 열립니다. 읽어주기, 카드 그림 공유, 보관함, 선물용, 회사 로고 버전. 자세한 내용은 `morning-keyring/README.md`.
 
-- 주소: https://bigyws.github.io/Save/morning-keyring/
-- NFC 키링에 넣을 주소: `https://bigyws.github.io/Save/morning-keyring/?tag=1`
+- 기본 키링 주소: `https://bigyws.github.io/Save/morning-keyring/?tag=1`
+- 회사 버전 예시: `https://bigyws.github.io/Save/morning-keyring/company/sample/?tag=1`
+- 선물 키링 만들기: https://bigyws.github.io/Save/morning-keyring/gift/
