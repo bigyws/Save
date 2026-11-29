@@ -8,12 +8,23 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="풍성한교회 말씀">
 <!-- 방문 집계 (GoatCounter: bigyws.goatcounter.com). 개인 정보와 쿠키 없이 열린 횟수만 셉니다.
-     키링을 대서 연 경우와 주소로 직접 연 경우를 나눠서 셉니다. -->
+     한 휴대폰에서 하루에 한 번만 셉니다 (키링으로 연 것, 주소로 연 것을 따로).
+     관리자 모드(로고 5번)를 켠 휴대폰은 세지 않습니다. -->
 <script>
   (function () {
     var tag = /[?&]tag\b/.test(location.search) || location.hash === "#tag";
+    var kind = tag ? "keyring" : "direct";
+    var d = new Date(), today = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    var key = "malsseum-counted-" + kind, skip = false;
+    try {
+      var st = JSON.parse(localStorage.getItem("malsseum-keyring-v1") || "{}");
+      if (st.admin) skip = true;
+      if (localStorage.getItem(key) === today) skip = true;
+      else if (!skip) localStorage.setItem(key, today);
+    } catch (e) {}
     window.goatcounter = {
-      path: function () { return "/pungsunghan/" + (tag ? "keyring" : "direct"); },
+      no_onload: skip,
+      path: function () { return "/pungsunghan/" + kind; },
       title: tag ? "풍성한교회 · 키링으로 열기" : "풍성한교회 · 주소로 열기"
     };
   })();

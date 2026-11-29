@@ -26,3 +26,4 @@
 - GoatCounter 계정 `bigyws` → 관리 화면: https://bigyws.goatcounter.com
 - `index.html` 머리말에만 들어 있습니다 (개인 정보·쿠키 없음).
 - `/pungsunghan/keyring` = 키링을 대서 연 횟수, `/pungsunghan/direct` = 주소로 직접 연 횟수
+- 한 휴대폰에서 하루에 한 번만 셉니다(종류별로). 관리자 모드를 켠 휴대폰은 세지 않습니다.
