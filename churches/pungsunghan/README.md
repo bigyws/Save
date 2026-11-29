@@ -20,3 +20,9 @@
 - 시안: `keyring/keyring-designs.png` (A 원형 50mm, B 카드형 40×60mm), 원본 `keyring/designs.html`
 - 칩: NTAG213 (주소 길이 약 55자, 용량 충분)
 - 주의: 키링을 나눠 준 뒤에는 저장소 이름(Save)과 폴더 이름(churches/pungsunghan)을 바꾸면 안 됩니다. 바꾸면 키링이 열리지 않습니다.
+
+## 방문 집계
+
+- GoatCounter 계정 `bigyws` → 관리 화면: https://bigyws.goatcounter.com
+- `index.html` 머리말에만 들어 있습니다 (개인 정보·쿠키 없음).
+- `/pungsunghan/keyring` = 키링을 대서 연 횟수, `/pungsunghan/direct` = 주소로 직접 연 횟수

@@ -7,6 +7,18 @@
 <link rel="icon" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="풍성한교회 말씀">
+<!-- 방문 집계 (GoatCounter: bigyws.goatcounter.com). 개인 정보와 쿠키 없이 열린 횟수만 셉니다.
+     키링을 대서 연 경우와 주소로 직접 연 경우를 나눠서 셉니다. -->
+<script>
+  (function () {
+    var tag = /[?&]tag\b/.test(location.search) || location.hash === "#tag";
+    window.goatcounter = {
+      path: function () { return "/pungsunghan/" + (tag ? "keyring" : "direct"); },
+      title: tag ? "풍성한교회 · 키링으로 열기" : "풍성한교회 · 주소로 열기"
+    };
+  })();
+</script>
+<script data-goatcounter="https://bigyws.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <title>풍성한교회 말씀</title>
