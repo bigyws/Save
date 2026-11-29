@@ -1,4 +1,4 @@
-// 출근 한마디 — 화면과 동작 (모든 버전이 함께 씁니다)
+// 직장인 아침저녁 명언카드 — 화면과 동작 (모든 버전이 함께 씁니다)
 // 버전별 설정은 각 폴더 index.html 의 window.KEYRING 에 있습니다.
 //   id      : 이 버전의 이름 (기록이 서로 섞이지 않게)
 //   company : 회사 이름 (회사 버전)
@@ -9,7 +9,7 @@
 //             오전 것은 월요일 아침, pm: true 인 것은 금요일 퇴근길에 먼저 나옵니다.
 (function () {
   const C = window.KEYRING || {};
-  const PM_HOUR = 15; // 오후 3시부터 퇴근길 카드
+  const PM_HOUR = 15; // 오후 3시부터 저녁 카드
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
@@ -35,12 +35,12 @@
   fonts.href = "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700;800&display=swap";
   document.head.appendChild(fonts);
   if (C.color) document.documentElement.style.setProperty("--accent", C.color);
-  if (C.company) { document.body.classList.add("co"); document.title = `${C.company} · 출근 한마디`; }
+  if (C.company) { document.body.classList.add("co"); document.title = `${C.company} · 직장인 아침저녁 명언카드`; }
 
   const sunIcon = `<i><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="14" r="5.5" fill="#FFF4E0"/><path d="M3 19h18M12 3v3M4.6 6.6l2 2M19.4 6.6l-2 2" stroke="#FFF4E0" stroke-width="2.4" stroke-linecap="round"/></svg></i>`;
   const brand = C.company
-    ? `${C.logo ? `<img src="${esc(C.logo)}" alt="">` : sunIcon}<span class="nm">${esc(C.company)}</span><small>출근 한마디</small>`
-    : `${sunIcon}<span class="nm">출근 한마디</span>`;
+    ? `${C.logo ? `<img src="${esc(C.logo)}" alt="">` : sunIcon}<span class="nm">${esc(C.company)}</span><small>아침저녁 명언카드</small>`
+    : `${sunIcon}<span class="nm">직장인 아침저녁 명언카드</span>`;
 
   document.body.insertAdjacentHTML("afterbegin", `
 <div class="wrap">
@@ -173,7 +173,7 @@
     $("greet").innerHTML = MSG[slot][now.getDay()];
     document.body.classList.toggle("pm", slot === "pm");
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = slot === "pm" ? "#F4EFF8" : "#FFF6EC";
-    const cheer = C.cheer || (myGift && myGift.from ? `🎁 ${myGift.from}님이 선물한 출근 한마디` : "");
+    const cheer = C.cheer || (myGift && myGift.from ? `🎁 ${myGift.from}님이 선물한 직장인 아침저녁 명언카드` : "");
     if (cheer) { $("cheer").innerHTML = (C.cheer && C.logo ? `<img src="${esc(C.logo)}" alt="">` : "") + esc(cheer); $("cheer").classList.add("show"); }
   }
 
@@ -190,7 +190,7 @@
     $("week").innerHTML = `<div class="days">${html}</div><div class="txt">이번 주<br>받은 카드 <b>${cnt}장</b></div>`;
   }
 
-  // ---- 오전 / 퇴근길 카드 고르기 ----
+  // ---- 오전 / 저녁 카드 고르기 ----
   let view = null; // { kind: "slot"|"gift"|"shared"|"saved", slot }
   function left() {
     const t = new Date(now); t.setHours(PM_HOUR, 0, 0, 0);
@@ -208,8 +208,8 @@
     const act = (s) => (view && view.kind === "slot" && view.slot === s ? " active" : "");
     $("slots").className = "slots" + (myGift ? " g3" : "");
     $("slots").innerHTML =
-      `<button class="slot ${a.cls}${act("am")}" data-s="am"><span class="ic">☀</span><span class="tx"><b>오전 카드</b><small>${a.sub}</small></span></button>` +
-      `<button class="slot ${p.cls}${act("pm")}" data-s="pm"><span class="ic">🌇</span><span class="tx"><b>퇴근길 카드</b><small>${p.sub}</small></span></button>` +
+      `<button class="slot ${a.cls}${act("am")}" data-s="am"><span class="ic">☀</span><span class="tx"><b>아침 카드</b><small>${a.sub}</small></span></button>` +
+      `<button class="slot ${p.cls}${act("pm")}" data-s="pm"><span class="ic">🌇</span><span class="tx"><b>저녁 카드</b><small>${p.sub}</small></span></button>` +
       (myGift ? `<button class="slot giftbtn${view && view.kind === "gift" ? " active" : ""}" data-s="gift" aria-label="선물 메시지"><span class="ic">🎁</span></button>` : "");
   }
   $("slots").addEventListener("click", (e) => {
@@ -228,7 +228,7 @@
     if (label) return label;
     return `${s === "pm" ? "EVENING" : "MORNING"} · ${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${WD_EN[now.getDay()]}`;
   }
-  const markName = C.company || "출근 한마디";
+  const markName = C.company || "직장인 아침저녁 명언카드";
   function renderQuote(q, s) {
     current = q; pngCache = null;
     const [panel, ink] = CardArt.panel(q.s);
@@ -274,14 +274,14 @@
     if (flip.classList.contains("back-up") && !canReveal) {
       if (view && view.kind === "slot") {
         const st = slotState(view.slot);
-        toast(st.cls === "wait" ? "퇴근길 카드는 오후 3시에 열려요" : st.cls === "past" ? "오전 카드는 오후 3시 전까지 받을 수 있어요" : "키링을 휴대폰 뒷면에 대 주세요");
+        toast(st.cls === "wait" ? "저녁 카드는 오후 3시에 열려요" : st.cls === "past" ? "아침 카드는 오후 3시 전까지 받을 수 있어요" : "키링을 휴대폰 뒷면에 대 주세요");
       }
       return;
     }
     reveal(e);
   });
 
-  const SLOT_NAME = { am: "오전 카드", pm: "퇴근길 카드" };
+  const SLOT_NAME = { am: "아침 카드", pm: "저녁 카드" };
   const nfcTip = `<span class="nfc">📱 키링을 휴대폰 뒷면에 대 보세요</span>`;
   function showSlot(s, animate) {
     view = { kind: "slot", slot: s }; label = null;
@@ -289,16 +289,16 @@
     if (got[s]) {
       renderQuote(quoteFor(s, now), s);
       if (animate) {
-        setBack("open", s, s === "pm" ? "오늘의 퇴근길 카드" : "오늘의 오전 카드", "카드를 눌러 펼쳐 보세요");
+        setBack("open", s, s === "pm" ? "오늘의 저녁 카드" : "오늘의 아침 카드", "카드를 눌러 펼쳐 보세요");
         canReveal = true; showBack(true); setTimeout(reveal, 750);
       } else { canReveal = true; flip.classList.remove("back-up"); }
     } else {
       canReveal = false; current = null; stopSpeak();
       $("actions").classList.add("off");
       const st = slotState(s);
-      if (st.cls === "wait") setBack("lock", "pm", "오후 3시에 열려요", `퇴근길에 어울리는 카드가 기다려요<br><b style="font-size:15px">${left()} 열려요</b>`);
-      else if (st.cls === "past") setBack("lock", "am", "오늘 오전 카드는 지나갔어요", "오전 카드는 오후 3시 전까지 받을 수 있어요.<br>퇴근길 카드를 받아 보세요 🌇");
-      else setBack("lock", s, s === "pm" ? "오늘의 퇴근길 카드" : "오늘의 오전 카드", s === "pm" ? "오늘 하루를 마무리하는 한마디가 기다려요" : "오늘을 힘차게 시작할 한마디가 기다려요", nfcTip);
+      if (st.cls === "wait") setBack("lock", "pm", "오후 3시에 열려요", `오늘을 위로하는 카드가 기다려요<br><b style="font-size:15px">${left()} 열려요</b>`);
+      else if (st.cls === "past") setBack("lock", "am", "오늘 아침 카드는 지나갔어요", "아침 카드는 오후 3시 전까지 받을 수 있어요.<br>저녁 카드를 받아 보세요 🌇");
+      else setBack("lock", s, s === "pm" ? "오늘의 저녁 카드" : "오늘의 아침 카드", s === "pm" ? "수고한 오늘을 위로하는 한마디가 기다려요" : "힘과 번뜩이는 아이디어를 줄 한마디가 기다려요", nfcTip);
       showBack(!flip.classList.contains("back-up"));
     }
     drawSlots();
@@ -345,7 +345,7 @@
     if ($("btnSpeak").classList.contains("on")) return stopSpeak();
     reveal();
     synth.cancel();
-    const who = /속담|응원|우화|『|〈/.test(current.a) || current.co ? current.a.replace(/[『』〈〉]/g, "") : current.a + "의 말";
+    const who = /속담|응원|위로|격언|문구|이야기|『|〈/.test(current.a) || current.co ? current.a.replace(/[『』〈〉]/g, "") : current.a + "의 말";
     const u = new SpeechSynthesisUtterance(`${current.t} ... ${who}.`);
     u.lang = "ko-KR"; u.rate = rate; u.pitch = 1.02;
     const v = koVoice(); if (v) u.voice = v;
@@ -464,7 +464,7 @@
     // 오른쪽 위 이름표 (회사 버전은 로고)
     let logo = null;
     if (C.company && C.logo) try { logo = await loadImg(C.logo); } catch (e) {}
-    const name = C.company ? C.company : "출근 한마디 ☀";
+    const name = C.company ? C.company : "직장인 아침저녁 명언카드 ☀";
     ctx.font = `800 ${3 * u}px "Noto Sans KR", sans-serif`;
     const lw = logo ? Math.min(20 * u, (logo.naturalWidth / logo.naturalHeight || 1) * 4.4 * u) : 0;
     const mw = ctx.measureText(name).width + 5.2 * u + (logo ? lw + 1.4 * u : 0);
@@ -479,7 +479,7 @@
   }
   function download(blob) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `출근한마디-${today}.png`;
+    a.href = URL.createObjectURL(blob); a.download = `명언카드-${today}.png`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
@@ -491,7 +491,7 @@
   $("shImage").addEventListener("click", async () => {
     try {
       const blob = await makePng();
-      const file = new File([blob], `출근한마디-${today}.png`, { type: "image/png" });
+      const file = new File([blob], `명언카드-${today}.png`, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], text: shareText() + "\n" + shareUrl() });
         hide();
@@ -500,7 +500,7 @@
   });
   $("shLink").addEventListener("click", async () => {
     const text = shareText(), url = shareUrl();
-    if (navigator.share) { try { await navigator.share({ title: "출근 한마디", text, url }); hide(); } catch (e) {} return; }
+    if (navigator.share) { try { await navigator.share({ title: "직장인 아침저녁 명언카드", text, url }); hide(); } catch (e) {} return; }
     if (await copy(text + "\n" + url)) { hide(); toast("링크를 복사했어요. 붙여넣어 보내 주세요"); }
   });
   $("shSave").addEventListener("click", async () => {
@@ -518,14 +518,14 @@
     setBack("open", sharedQ.pm ? "pm" : "am", "응원 카드가 왔어요", "눌러서 펼쳐 보세요");
     canReveal = true; showBack(true); setTimeout(reveal, 900);
     drawSlots();
-    $("foot").innerHTML = "아침마다 나만의 카드를 받고 싶다면 · 출근 한마디 키링 ☀";
+    $("foot").innerHTML = "아침마다 나만의 카드를 받고 싶다면 · 직장인 아침저녁 명언카드 ☀";
   } else if (myGift && store.get("giftSeen", "") !== giftKey) {
     showGift(true);
   } else {
     showSlot(slot, fromTag || (firstToday && got[slot]));
   }
 
-  // ---- 시간이 지나면 (3시가 되면 퇴근길 카드, 자정이 지나면 새 날) ----
+  // ---- 시간이 지나면 (3시가 되면 저녁 카드, 자정이 지나면 새 날) ----
   function tick() {
     const n = clock();
     if (iso(n) !== today) { if (testHour == null) return location.reload(); }
