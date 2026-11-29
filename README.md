@@ -13,3 +13,10 @@ NFC 키링을 휴대폰에 대면 하루 한 구절 말씀 카드가 열리는 �
 - 풍성한교회 NFC 키링에 넣을 주소: `https://bigyws.github.io/Save/churches/pungsunghan/?tag=1`
 - 키링을 나눠 준 뒤에는 저장소 이름(Save)과 폴더 이름을 바꾸지 마세요. 바꾸면 키링이 열리지 않습니다.
 - 키링 인쇄 파일: `churches/pungsunghan/keyring/`
+
+## 출근 한마디 (명언 키링)
+
+NFC 키링을 대면 직장인을 위한 오늘의 명언 카드가 열립니다 (읽어주기, 카드 그림 공유, 보관함).
+
+- 주소: https://bigyws.github.io/Save/morning-keyring/
+- NFC 키링에 넣을 주소: `https://bigyws.github.io/Save/morning-keyring/?tag=1`
