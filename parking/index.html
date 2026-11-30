@@ -623,10 +623,14 @@
     g.textAlign = 'left'; g.fillStyle = '#ffc83d'; g.font = `700 40px ${F}`;
     g.fillText('PARKING CONTACT', 240, 162);
 
-    g.fillStyle = '#ffffff'; g.font = `900 120px ${F}`; g.textBaseline = 'alphabetic';
-    g.fillText('잠시 주차 중', 90, 400);
+    // 큰 문구: 길면 글씨 크기를 줄여 카드 폭에 맞춤
+    const title = '금방 달려갈게요', sub = 'QR 찍으면 차주가 바로 출동합니다';
+    let ts = 120;
+    g.textBaseline = 'alphabetic';
+    do { g.font = `900 ${ts}px ${F}`; } while (g.measureText(title).width > W - 180 && (ts -= 4) > 60);
+    g.fillStyle = '#ffffff'; g.fillText(title, 90, 400);
     g.fillStyle = '#aab1bd'; g.font = `500 46px ${F}`;
-    g.fillText('차를 빼야 하시면 QR을 찍어주세요', 90, 480);
+    g.fillText(sub, 90, 480);
 
     const qs = 760, qx = (W - qs) / 2, qy = 580;
     g.fillStyle = '#ffffff'; roundRect(g, qx, qy, qs, qs, 44); g.fill();
