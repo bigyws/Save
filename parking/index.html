@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1115">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="주차 QR">
 <title>잠시 주차 중</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,6 +180,17 @@
   .toggle { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 14px; color: #d6d9df; cursor: pointer; }
   .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
 
+  .install {
+    margin-top: 16px; display: flex; gap: 14px; align-items: center;
+    background: linear-gradient(135deg, rgba(255,200,61,.12), rgba(255,200,61,.04));
+    border: 1px solid rgba(255,200,61,.3); border-radius: var(--radius); padding: 16px;
+  }
+  .install img { width: 52px; height: 52px; border-radius: 13px; flex: none; }
+  .install b { display: block; font-size: 16px; }
+  .install p { margin: 2px 0 0; font-size: 13px; color: #cfd3da; }
+  .install .btn { margin-top: 12px; padding: 12px; font-size: 15px; }
+  .ios-steps { margin: 10px 0 0; font-size: 13.5px; color: #e6e8ec; }
+  .ios-steps span { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; background: #2b3140; margin: 0 2px; font-weight: 700; }
   footer { margin-top: auto; padding-top: 28px; text-align: center; color: #5f6673; font-size: 12px; }
   footer a { color: #7d8492; }
   .spinner {
@@ -273,6 +291,17 @@
       </ol>
       <div class="link" id="linkOut"></div>
       <button class="btn ghost" id="editBtn" type="button">다시 만들기</button>
+    </div>
+
+    <div class="install hidden" id="installCard">
+      <img src="icon-192.png" alt="">
+      <div style="flex:1">
+        <b>폰에 앱으로 설치하기</b>
+        <p>홈 화면에 <b style="display:inline;font-size:inherit;color:var(--accent)">주차 QR</b> 아이콘이 생겨서 바로 열 수 있어요.</p>
+        <button class="btn hidden" id="installBtn" type="button">홈 화면에 앱 추가</button>
+        <div class="ios-steps hidden" id="iosSteps">Safari 아래 <span>공유 ⬆</span> → <span>홈 화면에 추가</span> 를 누르세요.<br><small style="color:var(--sub)">앱으로 연 뒤 한 번 더 저장하면 앱에서 내 QR이 바로 보여요.</small></div>
+        <div class="ios-steps hidden" id="otherSteps">브라우저 메뉴 <span>⋮</span> → <span>홈 화면에 추가</span> 또는 <span>앱 설치</span> 를 누르세요.</div>
+      </div>
     </div>
   </section>
 
@@ -607,9 +636,38 @@
     };
   }
 
+  /* ---------- 앱 설치 ---------- */
+  const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); // 방문자 화면에는 설치 안내를 띄우지 않음
+    installEvt = e;
+    if (!$('setup').classList.contains('hidden')) showInstall();
+  });
+  window.addEventListener('appinstalled', () => { $('installCard').classList.add('hidden'); toast('설치됐어요! 홈 화면을 확인하세요'); });
+  function showInstall() {
+    if (isStandalone) return;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('installBtn').classList.toggle('hidden', !installEvt);
+    $('iosSteps').classList.toggle('hidden', !!installEvt || !ios);
+    $('otherSteps').classList.toggle('hidden', !!installEvt || ios);
+    $('installCard').classList.remove('hidden');
+  }
+  $('installBtn').onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice.catch(() => {});
+    installEvt = null;
+    $('installBtn').classList.add('hidden');
+  };
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+
   /* ---------- 시작 ---------- */
   const data = parseHash();
-  if (data) startLookup(data); else startSetup();
+  if (data) startLookup(data); else { startSetup(); showInstall(); }
   window.addEventListener('hashchange', () => location.reload());
 })();
 </script>
