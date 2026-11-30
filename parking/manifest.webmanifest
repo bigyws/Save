@@ -1,7 +1,7 @@
 {
   "name": "잠시 주차 QR",
   "short_name": "주차 QR",
-  "description": "차량번호가 맞아야 연락처가 보이는 주차 연락 QR",
+  "description": "QR을 찍은 사람이 번호를 남기면 텔레그램으로 알려주는 주차 연락 QR",
   "start_url": "./?app=1",
   "scope": "./",
   "display": "standalone",

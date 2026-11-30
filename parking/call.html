@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="robots" content="noindex">
+<title>주차 연락하기</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0f1115; --card: #1c2029; --line: #2a2f3b; --text: #f3f4f6; --sub: #9aa1ad; --accent: #ffc83d; --ink: #1a1400; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(1000px 500px at 50% -150px, #232837 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text); font-family: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
+  }
+  .card { width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 26px 18px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .lbl { color: var(--sub); font-size: 14px; }
+  .num { font-size: 34px; font-weight: 900; letter-spacing: .02em; margin: 6px 0 4px; }
+  .plate { display: inline-block; background: #fff; color: #111; border: 2px solid #111; border-radius: 8px; padding: 2px 12px; font-weight: 900; margin-bottom: 12px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 12px; padding: 17px; border-radius: 14px; font: 700 18px "Noto Sans KR", sans-serif; text-decoration: none; background: var(--accent); color: var(--ink); }
+  .btn.dark { background: #171a21; color: var(--text); border: 1px solid var(--line); }
+  .hint { color: #6b7280; font-size: 12.5px; margin-top: 16px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div id="plate" class="plate" hidden></div>
+    <div class="lbl">차를 빼달라고 요청한 분</div>
+    <div class="num" id="num">-</div>
+    <a class="btn" id="call" href="#">📞 전화하기</a>
+    <a class="btn dark" id="sms" href="#">💬 문자하기</a>
+    <div class="hint">문자에는 “지금 가서 빼드릴게요” 내용이 미리 써져 있어요.</div>
+  </div>
+<script>
+  const q = new URLSearchParams(location.hash.slice(1));
+  const d = (q.get('n') || '').replace(/\D/g, '');
+  const plate = q.get('c') || '';
+  const pretty = /^02/.test(d) ? d.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3') : d.replace(/^(0\d{2})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+  document.getElementById('num').textContent = pretty || '번호 없음';
+  if (plate) { const p = document.getElementById('plate'); p.textContent = plate; p.hidden = false; }
+  const body = encodeURIComponent(`안녕하세요, ${plate ? plate + ' ' : ''}차주입니다. 지금 바로 가서 차 빼드릴게요. 잠시만 기다려 주세요!`);
+  const tel = 'tel:' + d, sms = `sms:${d}?&body=${body}`;
+  document.getElementById('call').href = tel;
+  document.getElementById('sms').href = sms;
+  // 알림에서 누른 버튼대로 바로 열기 (막히면 위 버튼을 누르면 됨)
+  const a = q.get('a');
+  if (d && (a === 'call' || a === 'sms')) setTimeout(() => { location.href = a === 'call' ? tel : sms; }, 300);
+</script>
+</body>
+</html>
