@@ -21,3 +21,11 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 - 기본 키링 주소: `https://bigyws.github.io/Save/morning-keyring/?tag=1`
 - 회사 버전 예시: `https://bigyws.github.io/Save/morning-keyring/company/sample/?tag=1`
 - 선물 키링 만들기: https://bigyws.github.io/Save/morning-keyring/gift/
+
+## 우리들의 추억 앨범
+
+폰으로 사진·동영상을 올려 폴라로이드·필름·금빛 액자로 함께 걸어두는 앨범입니다. 앨범 비밀번호로 우리끼리만 봅니다.
+
+- 주소: https://bigyws.github.io/Save/memory-album/
+- 저장소: 무료 Supabase 프로젝트. 처음 한 번 `memory-album/setup.sql`을 SQL Editor에서 실행하고, 프로젝트 주소와 공개(anon) 키를 `memory-album/config.js`에 넣습니다.
+- 동영상은 하나에 50MB까지.

@@ -1,0 +1,347 @@
+<title>우리들의 추억 앨범</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, warm and tender
+   IDEA a gallery wall at home: polaroids, film strips and framed prints pinned on a coloured wall, handwritten captions
+   PICTURE the wall itself, a masonry of framed memories, opening right under the title
+   COLOUR blush wall, deep berry ink, tomato accent, butter tape
+   TYPE Do Hyeon titles + Noto Sans KR text + Gaegu handwriting on frames
+   LAYOUT title row with counts and upload button, chips, then the wall; on a phone the wall in two columns and a floating upload button */
+:root{color-scheme:light dark;--bg:light-dark(#ffe6df,#1d1215);--wall:light-dark(#ffd9cf,#26171b);--ink:light-dark(#2b1217,#fbe9e6);--soft:light-dark(#7a4b52,#c9a2a6);--acc:light-dark(#e8392c,#ff6a58);--tape:light-dark(#ffd166cc,#e7b84fbb);--card:light-dark(#fffdfb,#f7efe9);--line:light-dark(#2b121722,#fbe9e622);--sheet:light-dark(#fffaf8,#2a1a1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:clamp(24px,4vw,48px) 12px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 24px;max-width:1400px;margin:auto}
+h1{font:400 clamp(36px,6vw,58px)/1.05 "Do Hyeon",sans-serif;letter-spacing:-.01em;margin:0}
+.sub{color:var(--soft);margin:8px 0 0;font-size:16px}
+.stats{display:flex;gap:20px;align-items:end;flex-wrap:wrap}
+.stat b{display:block;font:400 34px/1 "Do Hyeon",sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--soft)}
+.btn{border:0;border-radius:999px;padding:12px 22px;min-height:46px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn svg{width:20px;height:20px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;max-width:1400px;margin:8px auto 0;padding-block:8px}
+.chip{border:0;border-radius:999px;padding:8px 16px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+main{max-width:1400px;margin:auto;padding-block:8px 120px}
+.month{font:400 26px/1.1 "Do Hyeon",sans-serif;margin:28px 0 14px;display:flex;align-items:center;gap:12px}
+.month::after{content:"";flex:1;height:1.5px;background:var(--line)}
+.wall{columns:4 240px;column-gap:clamp(14px,2vw,28px)}
+.item{break-inside:avoid;margin:0 0 clamp(18px,2.4vw,32px);display:block;width:100%;border:0;padding:0;background:none;cursor:pointer;text-align:left;transform:rotate(var(--r));transition:transform .25s}
+.item:hover,.item:focus-visible{transform:rotate(0) scale(1.02);outline:none}
+.item:focus-visible .frame{box-shadow:0 0 0 3px var(--acc)}
+.media{position:relative;display:block;background:#0002;overflow:hidden}
+.media img,.media video{display:block;width:100%;height:auto;pointer-events:none}
+.play{position:absolute;inset:auto auto 10px 10px;background:#000a;color:#fff;border-radius:999px;padding:4px 10px 4px 8px;font-size:13px;display:flex;gap:4px;align-items:center}
+.play svg{width:14px;height:14px}
+.frame{position:relative;display:block}
+.polaroid .frame{background:var(--card);padding:10px 10px 0;box-shadow:0 2px 3px #0002,0 8px 18px -8px #0003}
+.polaroid .cap{font:700 20px/1.25 "Gaegu",cursive;color:#3a2226;padding:10px 4px 14px;min-height:46px}
+.polaroid .frame::before{content:"";position:absolute;top:-10px;left:50%;width:84px;height:24px;margin-left:-42px;background:var(--tape);transform:rotate(-3deg);z-index:1}
+.film .frame{background:#161011;padding:22px 8px;box-shadow:0 8px 18px -8px #0006}
+.film .frame::before,.film .frame::after{content:"";position:absolute;left:6px;right:6px;height:10px;background:repeating-linear-gradient(90deg,#f3e4d4 0 9px,transparent 9px 18px);border-radius:2px;opacity:.85}
+.film .frame::before{top:6px}.film .frame::after{bottom:6px}
+.film .cap{font:700 18px/1.3 "Gaegu",cursive;color:var(--ink);padding:8px 2px 0}
+.gallery .frame{padding:12px;background:linear-gradient(135deg,#c79a4b,#8a5f22 45%,#d9b56a 70%,#7d541c);box-shadow:0 10px 22px -10px #0007}
+.gallery .mat{display:block;background:#fbf7ef;padding:12px}
+.gallery .cap{font:500 14px/1.4 "Noto Sans KR",sans-serif;color:var(--soft);padding:10px 2px 0}
+.meta{display:block;font-size:13px;color:var(--soft);padding:4px 2px 0}
+.film .meta{padding-top:2px}
+.empty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;padding-block:32px}
+.empty h2{font:400 clamp(28px,4vw,40px)/1.15 "Do Hyeon",sans-serif;margin:0 0 12px}
+.empty p{color:var(--soft);margin:0 0 20px;max-width:34em}
+.demo{position:relative;height:340px}
+.demo .item{position:absolute;width:52%;cursor:default}
+.demo .ph{display:block;aspect-ratio:4/3}
+.note{background:var(--wall);border-radius:16px;padding:16px 18px;color:var(--soft);font-size:15px;margin-top:16px}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 10px 24px -8px #e8392caa;padding:14px 22px;min-height:54px;font-size:17px}
+.ov{position:fixed;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--sheet);width:min(620px,100%);max-height:92svh;overflow:auto;border-radius:24px 24px 0 0;padding:22px max(20px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:24px}}
+.sheet h2{font:400 28px/1.1 "Do Hyeon",sans-serif;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:none;width:44px;height:44px;cursor:pointer;font-size:26px;color:var(--soft)}
+.drop{display:grid;place-items:center;text-align:center;border:2px dashed color-mix(in srgb,var(--acc) 55%,transparent);border-radius:18px;padding:24px 16px;cursor:pointer;background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.drop b{font:400 22px "Do Hyeon",sans-serif;display:block}
+.drop span{font-size:13px;color:var(--soft)}
+.drop.over{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px}
+.thumbs div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#0002}
+.thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover}
+.thumbs i{position:absolute;inset:auto 4px 4px auto;font-style:normal;font-size:11px;background:#000a;color:#fff;border-radius:6px;padding:1px 5px}
+.thumbs .bad{outline:3px solid var(--acc)}
+label.f{display:block;margin-top:14px;font-size:14px;font-weight:500}
+label.f input,label.f textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+textarea{resize:vertical;min-height:70px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.frames label{border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line);font-size:14px}
+.frames input{position:absolute;opacity:0}
+.frames label:has(input:checked){box-shadow:inset 0 0 0 2.5px var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.frames i{display:block;height:44px;margin:0 auto 6px;width:44px}
+.fi-p{background:#fff;border:5px solid #fff;border-bottom-width:13px;box-shadow:0 1px 4px #0004;outline:0}
+.fi-p::before{content:"";display:block;height:100%;background:#f2a38f}
+.fi-f{background:#161011;padding:7px 3px}.fi-f::before{content:"";display:block;height:100%;background:#7fb6c9}
+.fi-g{background:linear-gradient(135deg,#c79a4b,#8a5f22);padding:5px}.fi-g::before{content:"";display:block;height:100%;background:#a7c48a;border:4px solid #fbf7ef}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:14px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.msg{font-size:14px;color:var(--soft);margin-top:8px;min-height:1.4em}
+.msg.err{color:var(--acc)}
+.lb{position:fixed;inset:0;z-index:20;background:#120b0cf2;color:#fbe9e6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.lb-top{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px}
+.lb-top span{font-size:14px;opacity:.75}
+.lb .x{color:#fbe9e6}
+.lb-stage{position:relative;display:grid;place-items:center;padding:0 8px;touch-action:pan-y}
+.lb-stage img,.lb-stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.nav{position:absolute;top:50%;margin-top:-26px;width:52px;height:52px;border-radius:50%;border:0;background:#fff2;color:#fff;font-size:26px;cursor:pointer}
+.nav:hover{background:#fff4}.prev{left:12px}.next{right:12px}
+.lb-info{padding:14px max(5vw,16px) 18px;max-width:900px;width:100%;margin:auto}
+.lb-info p{font:700 24px/1.3 "Gaegu",cursive;margin:0 0 4px}
+.lb-info small{opacity:.7;font-size:14px}
+.del{margin-top:12px;background:none;border:1.5px solid #fbe9e655;color:#fbe9e6;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;font-size:14px}
+.del.sure{background:#e8392c;border-color:#e8392c}
+@media(max-width:700px){.wall{columns:2;column-gap:14px}.polaroid .frame{padding:7px 7px 0}.polaroid .cap{font-size:17px;min-height:36px;padding:6px 2px 10px}.gallery .frame{padding:7px}.gallery .mat{padding:7px}.empty{grid-template-columns:minmax(0,1fr)}.demo{height:260px;order:-1}.nav{display:none}.stats{gap:16px}.hdr-btn{display:none}}
+@media(min-width:701px){.fab{display:none}}
+@media(prefers-reduced-motion:reduce){.item{transition:none}}
+</style>
+
+<header class="band">
+  <div>
+    <h1>우리들의 추억 앨범</h1>
+    <p class="sub">함께한 날들을 사진과 영상으로 벽에 걸어둬요</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="nPhoto">0</b><span>사진</span></div>
+    <div class="stat"><b id="nVideo">0</b><span>동영상</span></div>
+    <div class="stat"><b id="nDays">0</b><span>추억한 날</span></div>
+    <button class="btn hdr-btn" id="openUp" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>추억 올리기</button>
+  </div>
+</header>
+<div class="band"><div class="bar" id="chips" hidden>
+  <button class="chip" data-f="all" aria-pressed="true">전체</button>
+  <button class="chip" data-f="image" aria-pressed="false">사진</button>
+  <button class="chip" data-f="video" aria-pressed="false">동영상</button>
+</div></div>
+
+<main class="band" id="main">
+  <section class="empty" id="empty">
+    <div>
+      <h2 id="emptyT">추억을 불러오는 중이에요</h2>
+      <p id="emptyP">잠시만 기다려 주세요.</p>
+      <button class="btn" id="emptyBtn" hidden>첫 추억 올리기</button>
+    </div>
+    <div class="demo" aria-hidden="true">
+      <span class="item polaroid" style="--r:-6deg;left:4%;top:8%"><span class="frame"><span class="media ph" style="background:linear-gradient(160deg,#ffc7a8,#f07f6a 60%,#7a3c55)"></span><span class="cap">바다 보러 간 날</span></span></span>
+      <span class="item film" style="--r:5deg;right:2%;top:0"><span class="frame"><span class="media ph" style="background:linear-gradient(200deg,#a9d8e6,#4f8fb0 60%,#22405a)"></span></span></span>
+      <span class="item gallery" style="--r:-2deg;left:26%;top:44%;width:46%"><span class="frame"><span class="mat"><span class="media ph" style="background:linear-gradient(170deg,#e5f0c8,#9cc07a 55%,#4d7340)"></span></span></span></span>
+    </div>
+  </section>
+  <div id="wall"></div>
+</main>
+
+<button class="btn fab" id="fab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>추억 올리기</button>
+
+<div class="ov" id="up" hidden>
+  <form class="sheet" id="upForm">
+    <h2>추억 올리기<button type="button" class="x" id="closeUp" aria-label="닫기">×</button></h2>
+    <label class="drop" id="drop" for="file">
+      <div><b>사진 · 동영상 고르기</b><span>여러 장 한 번에 가능 · 동영상은 20MB 이하</span></div>
+    </label>
+    <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
+    <label class="f">한 줄 이야기<textarea id="cap" maxlength="140" placeholder="예) 처음 같이 본 한강 노을"></textarea></label>
+    <div class="row2">
+      <label class="f">날짜<input type="date" id="date"></label>
+      <label class="f">장소<input type="text" id="place" maxlength="40" placeholder="예) 여의도"></label>
+    </div>
+    <div class="f" style="margin-top:14px;font-size:14px;font-weight:500">액자 고르기</div>
+    <div class="frames">
+      <label><input type="radio" name="frame" value="polaroid" checked><i class="fi-p"></i>폴라로이드</label>
+      <label><input type="radio" name="frame" value="film"><i class="fi-f"></i>필름</label>
+      <label><input type="radio" name="frame" value="gallery"><i class="fi-g"></i>금빛 액자</label>
+    </div>
+    <div class="prog" id="prog" hidden><i></i></div>
+    <div class="msg" id="msg"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="cancelUp">취소</button>
+      <button type="submit" class="btn" id="send" disabled>벽에 걸기</button>
+    </div>
+  </form>
+</div>
+
+<div class="lb" id="lb" hidden>
+  <div class="lb-top"><span id="lbCount"></span><button class="x" id="lbClose" aria-label="닫기">×</button></div>
+  <div class="lb-stage" id="lbStage"><button class="nav prev" id="lbPrev" aria-label="이전">‹</button><button class="nav next" id="lbNext" aria-label="다음">›</button></div>
+  <div class="lb-info"><p id="lbCap"></p><small id="lbMeta"></small><br><button class="del" id="lbDel" hidden>이 추억 내리기</button></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FRAMES=['polaroid','film','gallery'];
+let db=null,assets=null,user=null,me=null,canEdit=false,items=[],filter='all',names={},picked=[],view=[],cur=-1;
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return h};
+const ym=d=>{const [y,m]=(d||'').split('-');return y&&m?`${y}년 ${+m}월`:'날짜 없음'};
+const fmtD=d=>{const [y,m,dd]=(d||'').split('-');return y?`${y}.${m}.${dd}`:''};
+
+function setEmpty(t,p,btn){$('emptyT').textContent=t;$('emptyP').textContent=p;$('emptyBtn').hidden=!btn}
+
+function render(){
+  const ph=items.filter(i=>i.kind==='image').length;
+  $('nPhoto').textContent=ph;$('nVideo').textContent=items.length-ph;
+  $('nDays').textContent=new Set(items.map(i=>i.date)).size;
+  view=items.filter(i=>filter==='all'||i.kind===filter);
+  $('chips').hidden=!items.length;
+  $('empty').hidden=items.length>0;
+  if(!items.length){setEmpty('아직 벽이 비어 있어요','휴대폰에서 사진이나 동영상을 골라 첫 번째 추억을 걸어보세요. 폴라로이드, 필름, 금빛 액자 중에 마음에 드는 걸로 골라요.',true);$('wall').innerHTML='';return}
+  const groups=[];
+  view.forEach((it,i)=>{const k=ym(it.date);let g=groups[groups.length-1];if(!g||g.k!==k)groups.push(g={k,list:[]});g.list.push([it,i])});
+  $('wall').innerHTML=groups.map(g=>`<h2 class="month">${esc(g.k)}</h2><div class="wall">${g.list.map(([it,i])=>card(it,i)).join('')}</div>`).join('')||'<p class="msg">이 종류의 추억은 아직 없어요.</p>';
+}
+function card(it,i){
+  const f=FRAMES.includes(it.frame)?it.frame:'polaroid';
+  const r=((Math.abs(hash(it.id))%7)-3)*0.8;
+  const src='/_blob/'+encodeURIComponent(it.assetId);
+  const ratio=it.w&&it.h?`style="aspect-ratio:${+it.w}/${+it.h}"`:'';
+  const m=it.kind==='video'
+    ?`<span class="media" ${ratio}><video src="${src}#t=0.1" preload="metadata" muted playsinline></video><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>영상</span></span>`
+    :`<span class="media" ${ratio}><img src="${src}" alt="${esc(it.caption||'추억 사진')}" loading="lazy"></span>`;
+  const cap=it.caption?`<span class="cap">${esc(it.caption)}</span>`:(f==='polaroid'?`<span class="cap"></span>`:'');
+  const meta=[fmtD(it.date),it.place].filter(Boolean).map(esc).join(' · ');
+  const inner=f==='gallery'?`<span class="mat">${m}</span>`:m;
+  const capOut=f==='polaroid'?cap:'';
+  const below=f==='polaroid'?'':`${cap}`;
+  return `<button class="item ${f}" style="--r:${r}deg" data-i="${i}"><span class="frame">${inner}${capOut}</span>${below}${meta?`<span class="meta">${meta}</span>`:''}</button>`;
+}
+$('wall').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openLb(+b.dataset.i)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
+
+/* lightbox */
+async function openLb(i){
+  cur=(i+view.length)%view.length;const it=view[cur];if(!it)return;
+  const st=$('lbStage');st.querySelectorAll('img,video').forEach(n=>n.remove());
+  const src='/_blob/'+encodeURIComponent(it.assetId);
+  const el=document.createElement(it.kind==='video'?'video':'img');
+  el.src=src;if(it.kind==='video'){el.controls=true;el.playsInline=true;el.autoplay=true}else el.alt=it.caption||'추억 사진';
+  st.prepend(el);
+  $('lbCap').textContent=it.caption||'';
+  let who='';if(it.by&&user){try{const ps=await user.profiles([it.by]);who=ps?.[it.by]?.name||''}catch(e){}}
+  $('lbMeta').textContent=[fmtD(it.date),it.place,who&&`${who} 님이 올림`].filter(Boolean).join(' · ');
+  $('lbCount').textContent=`${cur+1} / ${view.length}`;
+  const del=$('lbDel');del.hidden=!db||!(canEdit||(me&&it.by===me));del.classList.remove('sure');del.textContent='이 추억 내리기';
+  $('lb').hidden=false;document.body.style.overflow='hidden';
+}
+function closeLb(){$('lb').hidden=true;document.body.style.overflow='';$('lbStage').querySelectorAll('video').forEach(v=>v.pause())}
+$('lbClose').onclick=closeLb;$('lbPrev').onclick=()=>openLb(cur-1);$('lbNext').onclick=()=>openLb(cur+1);
+document.addEventListener('keydown',e=>{if($('lb').hidden)return;if(e.key==='Escape')closeLb();if(e.key==='ArrowLeft')openLb(cur-1);if(e.key==='ArrowRight')openLb(cur+1)});
+let tx=null;$('lbStage').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+$('lbStage').addEventListener('touchend',e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(d)>50)openLb(cur+(d<0?1:-1))});
+$('lbDel').onclick=async()=>{
+  const b=$('lbDel'),it=view[cur];
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='정말 내릴까요? 한 번 더 누르면 지워져요';return}
+  b.disabled=true;
+  try{await db.collection('memories').doc(it.id).delete();try{await assets?.delete(it.assetId)}catch(e){}closeLb()}
+  catch(e){b.textContent='지우지 못했어요 ('+(e?.code||'오류')+')'}
+  b.disabled=false;
+};
+
+/* upload */
+async function getAssets(){
+  const c=window.claude;if(assets)return assets;
+  let st='unavailable';
+  try{const pm=await c.use('permissions');if(pm){st=await pm.state('assets');if(st==='prompt'){const r=await pm.request(['assets']);st=r?.assets||st}}}catch(e){}
+  try{assets=await c.use('assets')}catch(e){}
+  if(!assets){
+    const why=st==='denied'?'사진 올리기 권한이 꺼져 있어요. 페이지 오른쪽 위 메뉴의 권한(Permissions)에서 파일 올리기를 켜 주세요.'
+      :'이 계정은 이 앨범에 사진을 올릴 권한이 없어요. 앨범 주인이 공유(Share) 메뉴에서 참여 또는 편집 권한을 주어야 해요. 같은 계정으로 PC 브라우저(claude.ai)에서 열면 올릴 수 있는지도 확인해 보세요.';
+    showNote(why+' (상태: '+st+')');
+  }
+  return assets;
+}
+function showNote(t){let n=$('note');if(!n){$('main').insertAdjacentHTML('afterbegin','<p class="note" id="note"></p>');n=$('note')}n.textContent=t;n.scrollIntoView({behavior:'smooth',block:'center'})}
+const withTimeout=(pr,ms)=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j({code:'timeout'}),ms))]);
+async function openUp(){if(!assets&&!(await getAssets()))return;$('up').hidden=false;$('date').value||($('date').value=today());$('msg').textContent='';$('msg').className='msg'}
+function closeUp(){if($('send').dataset.busy)return;$('up').hidden=true}
+[$('openUp'),$('fab'),$('emptyBtn')].forEach(b=>b.onclick=openUp);
+$('closeUp').onclick=closeUp;$('cancelUp').onclick=closeUp;
+$('up').addEventListener('click',e=>{if(e.target===$('up'))closeUp()});
+const MAX=20*1024*1024;
+function pick(files){
+  picked.forEach(p=>URL.revokeObjectURL(p.url));
+  picked=[...files].filter(f=>/^(image|video)\//.test(f.type)||/\.(heic|heif|mov|mp4)$/i.test(f.name)).map(f=>({f,url:URL.createObjectURL(f),video:f.type.startsWith('video')||/\.(mov|mp4)$/i.test(f.name)}));
+  $('thumbs').innerHTML=picked.map(p=>`<div class="${p.video&&p.f.size>MAX?'bad':''}">${p.video?`<video src="${p.url}#t=0.1" muted playsinline preload="metadata"></video><i>${(p.f.size/1048576).toFixed(1)}MB</i>`:`<img src="${p.url}" alt="">`}</div>`).join('');
+  const big=picked.filter(p=>p.video&&p.f.size>MAX).length;
+  $('msg').className='msg'+(big?' err':'');
+  $('msg').textContent=big?`동영상 ${big}개가 20MB를 넘어서 빼고 올려요. 짧게 잘라서 다시 골라 주세요.`:picked.length?`${picked.length}개 골랐어요`:'';
+  if(picked.length&&picked[0].f.lastModified){const d=new Date(picked[0].f.lastModified);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('date').value=d.toISOString().slice(0,10)}
+  $('send').disabled=!picked.some(p=>!(p.video&&p.f.size>MAX));
+}
+$('file').onchange=e=>pick(e.target.files);
+const dz=$('drop');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');pick(e.dataTransfer.files)});
+
+async function prepImage(f){
+  const bmp=await createImageBitmap(f).catch(()=>null);
+  if(!bmp){if(/^image\/(jpeg|png|webp|gif)$/.test(f.type))return{blob:f,w:0,h:0};throw{code:'unsupported_type'}}
+  const s=Math.min(1,2400/Math.max(bmp.width,bmp.height));
+  const w=Math.round(bmp.width*s),h=Math.round(bmp.height*s);
+  if(s===1&&f.size<4e6&&/^image\/(jpeg|png|webp)$/.test(f.type))return{blob:f,w,h};
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));return{blob,w,h};
+}
+function videoSize(url){return new Promise(r=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>r({w:v.videoWidth,h:v.videoHeight});v.onerror=()=>r({w:0,h:0});setTimeout(()=>r({w:0,h:0}),4000);v.src=url})}
+const ERR={timeout:'시간이 너무 오래 걸려요. 와이파이에서 다시 해 보세요',invalid_request:'파일을 읽지 못했어요',too_large:'파일이 너무 커요',unsupported_type:'이 형식은 올릴 수 없어요',quota_or_state:'앨범 저장 공간이 가득 찼어요',not_granted:'올릴 권한이 없어요',store_unavailable:'잠시 연결이 불안정해요'};
+$('upForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!assets||!db)return;
+  const list=picked.filter(p=>!(p.video&&p.f.size>MAX));if(!list.length)return;
+  const send=$('send');send.disabled=true;send.dataset.busy='1';
+  const prog=$('prog'),bar=prog.firstElementChild;prog.hidden=false;
+  const frame=document.querySelector('input[name=frame]:checked').value;
+  const base={caption:$('cap').value.trim().slice(0,140),date:$('date').value||today(),place:$('place').value.trim().slice(0,40),frame};
+  let ok=0,fail=[];
+  for(const [n,p] of list.entries()){
+    $('msg').className='msg';$('msg').textContent=`${n+1} / ${list.length} 올리는 중…`;bar.style.width=(n/list.length*100)+'%';
+    try{
+      let blob=p.f,w=0,h=0,opts;
+      if(!p.video){try{({blob,w,h}=await prepImage(p.f))}catch(e){blob=p.f}}
+      if(p.video){({w,h}=await videoSize(p.url));if(!p.f.type)opts={type:/\.mov$/i.test(p.f.name)?'video/quicktime':'video/mp4'}}
+      if(!blob)throw{code:'invalid_request'};let r;try{r=await withTimeout(assets.upload(blob,opts),180000)}catch(err){if(err?.code==='store_unavailable')r=await withTimeout(assets.upload(blob,opts),180000);else throw err}
+      await db.collection('memories').add({...base,assetId:r.id,kind:p.video?'video':'image',w,h,by:me||'',createdAt:Date.now()+n});
+      ok++;
+    }catch(err){console.warn('upload failed',err);fail.push((ERR[err?.code]||'올리지 못했어요')+' ['+(err?.code||err?.message||'unknown')+']')}
+  }
+  bar.style.width='100%';delete send.dataset.busy;
+  if(fail.length){$('msg').className='msg err';$('msg').textContent=`${ok}개 걸었고 ${fail.length}개는 실패했어요: ${fail[0]}`;send.disabled=false}
+  else{$('upForm').reset();$('thumbs').innerHTML='';picked=[];prog.hidden=true;bar.style.width='0';$('up').hidden=true}
+});
+
+/* boot */
+async function boot(){
+  const c=window.claude;
+  if(!c?.use){setEmpty('앨범을 열 수 없어요','claude.ai에서 이 페이지를 열어 주세요.',false);return}
+  [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+  if(!db){setEmpty('로그인이 필요해요','앨범을 보려면 claude.ai에 로그인한 뒤 다시 열어 주세요.',false);return}
+  assets=await c.use('assets');
+  if(user){try{me=await user.id()}catch(e){}try{canEdit=!!(await user.canEdit())}catch(e){}}
+  [$('openUp'),$('fab')].forEach(b=>b.hidden=false);
+  const t=setTimeout(()=>{if(!items.length)setEmpty('불러오는 데 오래 걸려요','인터넷 연결을 확인한 뒤 새로고침해 주세요.',false)},10000);
+  db.collection('memories').onSnapshot(snap=>{
+    clearTimeout(t);
+    items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(i=>typeof i.assetId==='string'&&/^[0-9a-f]{32}$/.test(i.assetId))
+      .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
+    render();
+  },err=>{clearTimeout(t);setEmpty('추억을 불러오지 못했어요',ERR[err?.code]||'잠시 후 다시 열어 주세요.',false)});
+}
+boot();
+}
+</script>
