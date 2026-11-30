@@ -223,7 +223,6 @@
         <a class="btn" id="callBtn" href="#">📞 전화하기</a>
         <a class="btn dark" id="smsBtn" href="#">💬 문자하기</a>
       </div>
-      <button class="btn ghost" id="copyPhoneBtn" type="button">번호 복사</button>
     </div>
   </section>
 
@@ -519,7 +518,6 @@
         $('callBtn').href = 'tel:' + digits;
         const body = encodeURIComponent(`안녕하세요, ${prettyPlate(raw)} 차량 앞입니다. 차를 잠시 빼주실 수 있을까요?`);
         $('smsBtn').href = `sms:${digits}?&body=${body}`;
-        $('copyPhoneBtn').onclick = async () => { if (await copyText(digits)) toast('번호를 복사했어요'); };
         $('lookupCard').classList.add('hidden');
         $('revealCard').classList.remove('hidden');
         if (navigator.vibrate) navigator.vibrate(30);
