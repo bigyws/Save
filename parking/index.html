@@ -255,7 +255,7 @@
   <section id="visit" class="hidden">
     <div><span class="badge"><span class="p-mark">P</span>주차 연락</span></div>
     <h1>잠시 주차 중입니다</h1>
-    <p class="lead">차를 빼야 하시면 <b>내 전화번호</b>를 남겨 주세요. 차주에게 바로 알림이 가고, 차주가 전화나 문자로 연락드립니다.</p>
+    <p class="lead" id="visitLead">차를 빼야 하시면 <b>내 전화번호</b>를 남겨 주세요. 차주에게 바로 알림이 가고, 차주가 전화나 문자로 연락드립니다.</p>
 
     <div class="note"><span class="q">“</span><span id="ownerNote"></span></div>
 
@@ -283,7 +283,14 @@
       <div class="check">✓</div>
       <p class="big">차주에게 알렸어요</p>
       <p class="sub" id="sentSub">곧 전화나 문자로 연락드릴 거예요.<br>잠시만 기다려 주세요.</p>
-      <button class="btn dark" id="resendBtn" type="button" disabled>다시 알리기</button>
+      <div class="hidden" id="ownerContact">
+        <p class="sub" style="margin:18px 0 0;color:#d6d9df">급하시면 차주에게 바로 연락하셔도 돼요.</p>
+        <div class="row">
+          <a class="btn" id="ownerCallBtn" href="#">📞 전화하기</a>
+          <a class="btn dark" id="ownerSmsBtn" href="#">💬 문자하기</a>
+        </div>
+      </div>
+      <button class="btn ghost" id="resendBtn" type="button" disabled>다시 알리기</button>
     </div>
   </section>
 
@@ -291,7 +298,7 @@
   <section id="setup" class="hidden">
     <div><span class="badge"><span class="p-mark">P</span>주차 연락 QR</span></div>
     <h1>내 차 주차 QR<br>만들기</h1>
-    <p class="lead">QR을 찍은 사람이 <b>자기 전화번호</b>를 남기면 내 텔레그램으로 바로 알림이 와요. 알림에서 눌러서 <b>전화·문자</b>를 할 수 있고, 내 번호는 어디에도 보이지 않아요.</p>
+    <p class="lead">QR을 찍은 사람이 <b>자기 전화번호</b>를 남기면 내 텔레그램으로 바로 알림이 와요. 알림에서 눌러서 <b>전화·문자</b>를 할 수 있어요. 원하면 번호를 남긴 사람이 나에게 바로 전화하게 할 수도 있어요.</p>
 
     <div id="wizard">
       <div class="card step" id="step1">
@@ -329,6 +336,11 @@
             <div class="band"><i></i>KOR</div>
             <input id="setupPlate" placeholder="12가 3456" maxlength="14" autocomplete="off" spellcheck="false">
           </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="setupPhone">내 전화번호 (선택)</label>
+          <input class="input" id="setupPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13">
+          <div class="hint">넣으면 상대가 <b>자기 번호를 남긴 뒤에</b> 나에게 바로 전화·문자할 수 있어요. 비워 두면 내 번호는 어디에도 나오지 않아요. 안심번호(050…)도 됩니다.</div>
         </div>
         <div class="field">
           <label class="lbl" for="setupNote">한마디 (QR 찍으면 먼저 보여요)</label>
@@ -533,7 +545,7 @@
     g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r);
     g.arcTo(x, y, x + w, y, r); g.closePath();
   }
-  async function drawParkingCard(qr) {
+  async function drawParkingCard(qr, ownerCallable) {
     try { await document.fonts.load('900 80px "Noto Sans KR"'); await document.fonts.load('500 40px "Noto Sans KR"'); } catch (e) {}
     const W = 1200, H = 1700;
     const c = document.createElement('canvas');
@@ -567,7 +579,7 @@
     g.fillStyle = '#ffc83d'; g.font = `900 54px ${F}`;
     g.fillText('차주가 바로 연락드립니다', W / 2, 1535);
     g.fillStyle = '#6b7280'; g.font = `500 32px ${F}`;
-    g.fillText('차주의 전화번호는 공개되지 않습니다', W / 2, 1610);
+    g.fillText(ownerCallable ? '번호를 남기시면 차주에게 바로 전화할 수 있어요' : '차주의 전화번호는 공개되지 않습니다', W / 2, 1610);
     return c;
   }
   function downloadCanvas(canvas, name) {
@@ -586,6 +598,11 @@
     $('footVisit').classList.remove('hidden');
     $('ownerNote').textContent = note;
     if (cfg.p) { $('plateText').textContent = prettyPlate(cfg.p); $('plateView').classList.remove('hidden'); }
+    const ownerNum = digitsOf(cfg.n);
+    if (ownerNum) {
+      $('visitLead').innerHTML = '차를 빼야 하시면 <b>내 전화번호</b>를 남겨 주세요. 차주에게 알림이 가고, 남기신 뒤에는 <b>차주에게 바로 전화</b>할 수도 있어요.';
+      $('footVisit').classList.add('hidden');
+    }
 
     const phoneIn = $('visitorPhone');
     const msg = $('visitMsg');
@@ -608,6 +625,13 @@
       return Math.max(0, Math.ceil((last + COOLDOWN * 1000 - Date.now()) / 1000));
     }
     function showSent() {
+      if (ownerNum) {
+        const mine = prettyPhone(phoneIn.value || '');
+        const body = encodeURIComponent(`안녕하세요, ${cfg.p ? prettyPlate(cfg.p) + ' ' : ''}차량 앞입니다. 차를 잠시 빼주실 수 있을까요?${mine ? ' 제 번호는 ' + mine + ' 입니다.' : ''}`);
+        $('ownerCallBtn').href = 'tel:' + ownerNum;
+        $('ownerSmsBtn').href = `sms:${ownerNum}?&body=${body}`;
+        $('ownerContact').classList.remove('hidden');
+      }
       $('visitCard').classList.add('hidden');
       $('sentCard').classList.remove('hidden');
       const rb = $('resendBtn');
@@ -675,6 +699,7 @@
       if (s2) { $('step2Msg').className = 'msg ok'; $('step2Msg').textContent = `✓ ${st.chatName || '내 텔레그램'}에 연결됨`; }
       if (st.plate) $('setupPlate').value = st.plate;
       if (st.note) $('setupNote').value = st.note;
+      if (st.phone) $('setupPhone').value = prettyPhone(st.phone);
     }
     stepState();
     if (st.url) showQr();
@@ -714,14 +739,19 @@
       } finally { setBusy($('linkBtn'), false, '연결 확인'); }
     };
 
+    $('setupPhone').addEventListener('input', (e) => liveFormat(e.target));
     $('makeBtn').onclick = () => {
       const m3 = $('step3Msg');
       const plateRaw = $('setupPlate').value.trim();
       if (plateRaw && !/^\d{2,3}[가-힣]\d{4}$/.test(normPlate(plateRaw))) { m3.className = 'msg bad'; m3.textContent = '차량번호를 확인해 주세요. 예) 12가 3456'; return; }
       st.plate = plateRaw ? prettyPlate(plateRaw) : '';
       st.note = $('setupNote').value.trim() || DEFAULT_NOTE;
+      const ph = $('setupPhone').value.trim();
+      if (ph && !isPhone(ph)) { m3.className = 'msg bad'; m3.textContent = '내 전화번호를 확인해 주세요. 비워 두셔도 돼요.'; return; }
+      st.phone = ph ? digitsOf(ph) : '';
       const cfg = { t: st.token, c: st.chat };
       if (st.plate) cfg.p = normPlate(st.plate);
+      if (st.phone) cfg.n = st.phone;
       st.url = buildUrl(cfg, st.note);
       save(); showQr();
       toast('저장했어요! QR이 만들어졌습니다');
@@ -738,7 +768,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     const fileName = (kind) => `${kind}_${(st.plate || 'parking').replace(/\s/g, '')}.png`;
-    $('saveCardBtn').onclick = async () => downloadCanvas(await drawParkingCard(makeQr(st.url)), fileName('주차카드'));
+    $('saveCardBtn').onclick = async () => downloadCanvas(await drawParkingCard(makeQr(st.url), !!st.phone), fileName('주차카드'));
     $('saveQrBtn').onclick = () => downloadCanvas(qrToCanvas(makeQr(st.url), 1000, 60), fileName('주차QR'));
     $('copyLinkBtn').onclick = async () => { if (await copyText(st.url)) toast('링크를 복사했어요'); };
     $('testSendBtn').onclick = async () => {
