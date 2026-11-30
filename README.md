@@ -29,3 +29,12 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 - 주소: https://bigyws.github.io/Save/memory-album/
 - 저장소: 무료 Supabase 프로젝트. 처음 한 번 `memory-album/setup.sql`을 SQL Editor에서 실행하고, 프로젝트 주소와 공개(anon) 키를 `memory-album/config.js`에 넣습니다.
 - 동영상은 하나에 50MB까지.
+
+## 잠시 주차 QR
+
+앞유리에 둔 QR을 찍으면 차량번호 입력창이 나오고, **내 차량번호를 정확히 입력해야만** 차주 전화번호가 보입니다 (전화하기·문자하기 버튼).
+
+- QR 만들기: https://bigyws.github.io/Save/parking/
+- 차량번호와 전화번호를 넣고 **저장하고 QR 만들기** → **주차카드 저장**으로 인쇄용 그림을 받습니다.
+- 전화번호는 차량번호를 열쇠로 암호화(AES)되어 QR 주소 안에만 들어 있습니다. 서버나 데이터베이스에 저장되지 않습니다.
+- 번호를 바꾸려면 새로 만들어 QR을 다시 인쇄하세요.
