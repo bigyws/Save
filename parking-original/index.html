@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="주차 QR">
+<title>잠시 주차 중</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1115;
+    --bg2: #171a21;
+    --card: #1c2029;
+    --line: #2a2f3b;
+    --text: #f3f4f6;
+    --sub: #9aa1ad;
+    --accent: #ffc83d;
+    --accent-ink: #1a1400;
+    --ok: #3ddc97;
+    --bad: #ff5d5d;
+    --plate-blue: #1f4fbf;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -200px, #232837 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    min-height: 100dvh;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: max(28px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .hidden { display: none !important; }
+
+  /* Header */
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; letter-spacing: .02em;
+    color: var(--accent);
+    background: rgba(255,200,61,.1);
+    border: 1px solid rgba(255,200,61,.25);
+    padding: 6px 12px; border-radius: 999px;
+  }
+  .p-mark {
+    width: 20px; height: 20px; border-radius: 6px;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; font-weight: 900; font-size: 13px;
+  }
+  h1 { font-size: 30px; line-height: 1.25; margin: 18px 0 8px; font-weight: 900; letter-spacing: -.02em; }
+  .lead { color: var(--sub); margin: 0 0 26px; font-size: 15px; }
+  .note {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px; color: #d6d9df;
+    font-size: 15px; margin-bottom: 22px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .note .q { color: var(--accent); font-weight: 900; font-size: 18px; line-height: 1.2; }
+
+  /* Card */
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+  }
+  label.lbl { display: block; font-size: 13px; font-weight: 700; color: var(--sub); margin: 0 0 8px; }
+  .field + .field { margin-top: 18px; }
+  .hint { font-size: 12.5px; color: var(--sub); margin-top: 8px; }
+
+  /* License plate input */
+  .plate {
+    display: flex; align-items: stretch;
+    background: #fff; border-radius: 12px;
+    border: 3px solid #111; overflow: hidden;
+    box-shadow: inset 0 0 0 2px #fff, 0 6px 18px rgba(0,0,0,.35);
+    transition: transform .15s;
+  }
+  .plate:focus-within { box-shadow: inset 0 0 0 2px #fff, 0 0 0 4px rgba(255,200,61,.45); }
+  .plate .band {
+    width: 34px; background: var(--plate-blue); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; letter-spacing: .05em; gap: 4px;
+  }
+  .plate .band i {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: conic-gradient(#e33 0 50%, #2457c5 0 100%);
+    border: 1.5px solid #fff; display: block;
+  }
+  .plate input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    font: 900 30px/1 "Noto Sans KR", sans-serif; color: #111;
+    text-align: center; letter-spacing: .04em; padding: 16px 8px;
+  }
+  .plate input::placeholder { color: #c4c7cc; font-weight: 700; }
+  .plate.shake { animation: shake .45s; }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-8px); }
+    40%, 60% { transform: translateX(8px); }
+  }
+
+  .input {
+    width: 100%; background: var(--bg2); border: 1px solid var(--line);
+    color: var(--text); border-radius: 12px; padding: 14px 14px;
+    font: 500 17px "Noto Sans KR", sans-serif; outline: 0;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,200,61,.2); }
+
+  .btn {
+    width: 100%; border: 0; cursor: pointer;
+    border-radius: 14px; padding: 16px; margin-top: 20px;
+    font: 700 17px "Noto Sans KR", sans-serif;
+    background: var(--accent); color: var(--accent-ink);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .08s, filter .15s;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { filter: grayscale(1) brightness(.6); cursor: default; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.dark { background: var(--bg2); color: var(--text); border: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row .btn { margin-top: 10px; }
+
+  .msg { min-height: 22px; margin-top: 12px; font-size: 14px; text-align: center; font-weight: 500; }
+  .msg.bad { color: var(--bad); }
+  .msg.ok { color: var(--ok); }
+
+  /* Result */
+  .reveal { text-align: center; animation: pop .35s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  .check {
+    width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 12px;
+    background: rgba(61,220,151,.12); color: var(--ok);
+    display: grid; place-items: center; font-size: 28px; font-weight: 900;
+  }
+  .phone { font-size: 32px; font-weight: 900; letter-spacing: .02em; margin: 4px 0 2px; }
+  .phone-sub { color: var(--sub); font-size: 14px; margin-bottom: 8px; }
+
+  /* Setup result */
+  .qrbox {
+    background: #fff; border-radius: 16px; padding: 16px;
+    width: 240px; margin: 4px auto 14px;
+  }
+  .qrbox svg, .qrbox img { width: 100%; height: auto; display: block; }
+  .link {
+    font-size: 12px; color: var(--sub); word-break: break-all;
+    background: var(--bg2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; text-align: left;
+  }
+  .steps { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li {
+    counter-increment: s; position: relative; padding-left: 34px;
+    color: #d6d9df; font-size: 14px; margin-bottom: 10px;
+  }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 0;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(255,200,61,.15); color: var(--accent);
+    font-size: 12px; font-weight: 900; display: grid; place-items: center;
+  }
+  .toggle { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 14px; color: #d6d9df; cursor: pointer; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+  .install {
+    margin-top: 16px; display: flex; gap: 14px; align-items: center;
+    background: linear-gradient(135deg, rgba(255,200,61,.12), rgba(255,200,61,.04));
+    border: 1px solid rgba(255,200,61,.3); border-radius: var(--radius); padding: 16px;
+  }
+  .install img { width: 52px; height: 52px; border-radius: 13px; flex: none; }
+  .install b { display: block; font-size: 16px; }
+  .install p { margin: 2px 0 0; font-size: 13px; color: #cfd3da; }
+  .install .btn { margin-top: 12px; padding: 12px; font-size: 15px; }
+  .ios-steps { margin: 10px 0 0; font-size: 13.5px; color: #e6e8ec; }
+  .ios-steps span { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; background: #2b3140; margin: 0 2px; font-weight: 700; }
+  footer { margin-top: auto; padding-top: 28px; text-align: center; color: #5f6673; font-size: 12px; }
+  footer a { color: #7d8492; }
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2.5px solid rgba(0,0,0,.25); border-top-color: currentColor;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: #fff; color: #111; font-weight: 700; font-size: 14px;
+    padding: 10px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+    white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    transition: all .25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 방문자 화면: 차량번호 확인 ============ -->
+  <section id="lookup" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>주차 연락</span></div>
+    <h1>잠시 주차 중입니다</h1>
+    <p class="lead">차를 빼야 하시면, 앞유리에 보이는 <b style="color:#fff">차량번호</b>를 입력해 주세요. 번호가 맞으면 차주 연락처가 나옵니다.</p>
+
+    <div class="note" id="ownerNoteBox"><span class="q">“</span><span id="ownerNote"></span></div>
+
+    <div class="card" id="lookupCard">
+      <form id="lookupForm" autocomplete="off">
+        <label class="lbl" for="lookupPlate">차량번호</label>
+        <div class="plate" id="lookupPlateBox">
+          <div class="band"><i></i>KOR</div>
+          <input id="lookupPlate" inputmode="text" placeholder="12가 3456" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="hint">띄어쓰기는 상관없어요. 예) 12가3456, 123가 4567</div>
+        <button class="btn" id="lookupBtn" type="submit">연락처 보기</button>
+        <div class="msg" id="lookupMsg"></div>
+      </form>
+    </div>
+
+    <div class="card reveal hidden" id="revealCard">
+      <div class="check">✓</div>
+      <div class="phone-sub">차량번호 확인 완료 · 차주 연락처</div>
+      <div class="phone" id="phoneOut"></div>
+      <div class="row">
+        <a class="btn" id="callBtn" href="#">📞 전화하기</a>
+        <a class="btn dark" id="smsBtn" href="#">💬 문자하기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 차주 화면: 내 QR 만들기 ============ -->
+  <section id="setup" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>주차 연락 QR</span></div>
+    <h1>내 차 주차 QR<br>만들기</h1>
+    <p class="lead">차량번호와 전화번호를 저장하면 QR이 만들어집니다. QR을 찍은 사람이 <b style="color:#fff">내 차량번호를 정확히 입력해야만</b> 전화번호가 보여요.</p>
+
+    <div class="card" id="setupCard">
+      <form id="setupForm" autocomplete="off">
+        <div class="field">
+          <label class="lbl" for="setupPlate">내 차량번호</label>
+          <div class="plate">
+            <div class="band"><i></i>KOR</div>
+            <input id="setupPlate" placeholder="12가 3456" maxlength="14" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="setupPhone">내 전화번호</label>
+          <input class="input" id="setupPhone" type="tel" inputmode="tel" placeholder="010-1234-5678" maxlength="20">
+          <div class="hint">휴대폰 번호 또는 안심번호(050…)도 됩니다.</div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="setupNote">한마디 (QR 찍으면 먼저 보여요)</label>
+          <input class="input" id="setupNote" maxlength="60" value="잠시 주차합니다. 연락 주시면 바로 빼드릴게요.">
+        </div>
+        <button class="btn" id="makeBtn" type="submit">저장하고 QR 만들기</button>
+        <div class="msg" id="setupMsg"></div>
+      </form>
+    </div>
+
+    <div class="card reveal hidden" id="qrCard">
+      <div class="phone-sub" id="qrPlateLabel"></div>
+      <div class="qrbox" id="qrBox"></div>
+      <div class="row">
+        <button class="btn" id="saveCardBtn" type="button">⬇ 주차카드 저장</button>
+        <button class="btn dark" id="saveQrBtn" type="button">⬇ QR만 저장</button>
+      </div>
+      <div class="row">
+        <button class="btn dark" id="copyLinkBtn" type="button">링크 복사</button>
+        <a class="btn dark" id="testBtn" href="#" target="_blank" rel="noopener">미리 보기</a>
+      </div>
+      <ol class="steps">
+        <li><b>주차카드 저장</b>을 눌러 그림을 받고 인쇄하세요.</li>
+        <li>대시보드 위, 앞유리 안쪽에 QR이 밖에서 보이게 두세요.</li>
+        <li>QR을 찍은 사람이 차량번호를 맞게 입력하면 연락처가 보입니다.</li>
+      </ol>
+      <div class="link" id="linkOut"></div>
+      <button class="btn ghost" id="editBtn" type="button">다시 만들기</button>
+    </div>
+
+    <div class="install hidden" id="installCard">
+      <img src="icon-192.png" alt="">
+      <div style="flex:1">
+        <b>폰에 앱으로 설치하기</b>
+        <p>홈 화면에 <b style="display:inline;font-size:inherit;color:var(--accent)">주차 QR</b> 아이콘이 생겨서 바로 열 수 있어요.</p>
+        <button class="btn hidden" id="installBtn" type="button">홈 화면에 앱 추가</button>
+        <div class="ios-steps hidden" id="iosSteps">Safari 아래 <span>공유 ⬆</span> → <span>홈 화면에 추가</span> 를 누르세요.<br><small style="color:var(--sub)">앱으로 연 뒤 한 번 더 저장하면 앱에서 내 QR이 바로 보여요.</small></div>
+        <div class="ios-steps hidden" id="otherSteps">브라우저 메뉴 <span>⋮</span> → <span>홈 화면에 추가</span> 또는 <span>앱 설치</span> 를 누르세요.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    전화번호는 차량번호로 잠겨 QR 안에만 들어 있고, 어디에도 저장·전송되지 않습니다.<br>
+    <a href="./" id="makeOwnLink">나도 주차 QR 만들기</a>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const VERSION = 'v1';
+  const ITER = 150000;
+  const STORE_KEY = 'parking-qr-owner-original';
+  const DEFAULT_NOTE = '잠시 주차합니다. 연락 주시면 바로 빼드릴게요.';
+
+  /* ---------- 공통 유틸 ---------- */
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function b64u(bytes) {
+    let s = '';
+    bytes.forEach((b) => (s += String.fromCharCode(b)));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64u(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  // 차량번호 정리: 공백·하이픈 제거, 옛 번호판의 지역명(서울 등)은 떼고 "12가3456" 형태로 비교
+  function normPlate(raw) {
+    const s = String(raw || '').replace(/[\s\-·.]/g, '').toUpperCase();
+    const m = s.match(/(\d{2,3})([가-힣])(\d{4})$/);
+    return m ? m[1] + m[2] + m[3] : s;
+  }
+  function isValidPlate(raw) {
+    return /^\d{2,3}[가-힣]\d{4}$/.test(normPlate(raw));
+  }
+  function prettyPlate(raw) {
+    const p = normPlate(raw);
+    const m = p.match(/^(\d{2,3}[가-힣])(\d{4})$/);
+    return m ? m[1] + ' ' + m[2] : p;
+  }
+  function normPhone(raw) {
+    return String(raw || '').replace(/[^\d+]/g, '');
+  }
+  function prettyPhone(raw) {
+    const d = normPhone(raw);
+    if (/^02\d{7,8}$/.test(d)) return d.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    if (/^0\d{9,10}$/.test(d)) return d.replace(/^(0\d{2})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    if (/^050\d{8,9}$/.test(d)) return d.replace(/^(050\d)(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    return d;
+  }
+
+  /* ---------- 암호화 (차량번호가 열쇠) ---------- */
+  async function deriveKey(plate, salt) {
+    const base = await crypto.subtle.importKey('raw', enc.encode('parking:' + normPlate(plate)), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+  }
+  async function seal(plate, data) {
+    const salt = crypto.getRandomValues(new Uint8Array(12));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(plate, salt);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(data))));
+    const all = new Uint8Array(salt.length + iv.length + ct.length);
+    all.set(salt, 0); all.set(iv, 12); all.set(ct, 24);
+    return b64u(all);
+  }
+  async function open(plate, token) {
+    const all = unb64u(token);
+    const salt = all.slice(0, 12), iv = all.slice(12, 24), ct = all.slice(24);
+    const key = await deriveKey(plate, salt);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct); // 번호가 틀리면 여기서 실패
+    return JSON.parse(dec.decode(pt));
+  }
+
+  function baseUrl() {
+    return location.origin + location.pathname;
+  }
+  function buildUrl(token, note) {
+    let h = VERSION + '.' + token;
+    if (note && note !== DEFAULT_NOTE) h += '.' + b64u(enc.encode(note));
+    return baseUrl() + '#' + h;
+  }
+  function parseHash() {
+    const h = location.hash.replace(/^#/, '');
+    if (!h) return null;
+    const parts = h.split('.');
+    if (parts[0] !== VERSION || !parts[1]) return null;
+    let note = DEFAULT_NOTE;
+    if (parts[2]) { try { note = dec.decode(unb64u(parts[2])); } catch (e) {} }
+    return { token: parts[1], note };
+  }
+
+  /* ---------- QR ---------- */
+  function makeQr(text) {
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    return qr;
+  }
+  function qrToCanvas(qr, size, margin) {
+    const n = qr.getModuleCount();
+    const cell = Math.floor((size - margin * 2) / n);
+    const real = cell * n + margin * 2;
+    const c = document.createElement('canvas');
+    c.width = c.height = real;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, real, real);
+    g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
+      if (qr.isDark(r, col)) g.fillRect(margin + col * cell, margin + r * cell, cell, cell);
+    }
+    return c;
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  // 앞유리에 둘 인쇄용 주차카드 (1200 x 1700)
+  async function drawParkingCard(qr) {
+    try { await document.fonts.load('900 80px "Noto Sans KR"'); await document.fonts.load('500 40px "Noto Sans KR"'); } catch (e) {}
+    const W = 1200, H = 1700;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const F = '"Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1d2230'); grad.addColorStop(1, '#0d0f14');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+    // P 마크
+    g.fillStyle = '#ffc83d'; roundRect(g, 90, 100, 120, 120, 28); g.fill();
+    g.fillStyle = '#1a1400'; g.font = `900 92px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('P', 150, 164);
+    g.textAlign = 'left'; g.fillStyle = '#ffc83d'; g.font = `700 40px ${F}`;
+    g.fillText('PARKING CONTACT', 240, 162);
+
+    g.fillStyle = '#ffffff'; g.font = `900 120px ${F}`; g.textBaseline = 'alphabetic';
+    g.fillText('잠시 주차 중', 90, 400);
+    g.fillStyle = '#aab1bd'; g.font = `500 46px ${F}`;
+    g.fillText('차를 빼야 하시면 QR을 찍어주세요', 90, 480);
+
+    // QR 흰 판
+    const qs = 760, qx = (W - qs) / 2, qy = 580;
+    g.fillStyle = '#ffffff'; roundRect(g, qx, qy, qs, qs, 44); g.fill();
+    const qc = qrToCanvas(qr, qs - 80, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(qc, qx + (qs - qc.width) / 2, qy + (qs - qc.height) / 2);
+
+    // 안내
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff'; g.font = `700 50px ${F}`;
+    g.fillText('① QR 찍기   ② 차량번호 입력', W / 2, 1450);
+    g.fillStyle = '#ffc83d'; g.font = `900 54px ${F}`;
+    g.fillText('번호가 맞으면 연락처가 나옵니다', W / 2, 1535);
+    g.fillStyle = '#6b7280'; g.font = `500 32px ${F}`;
+    g.fillText('연락처는 차량번호로 잠겨 있어 안전합니다', W / 2, 1610);
+    return c;
+  }
+  function downloadCanvas(canvas, name) {
+    canvas.toBlob((blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    }
+  }
+  function setBusy(btn, busy, label) {
+    btn.disabled = busy;
+    btn.innerHTML = busy ? '<span class="spinner"></span>확인 중…' : label;
+  }
+
+  /* ---------- 방문자 화면 ---------- */
+  function startLookup(data) {
+    $('lookup').classList.remove('hidden');
+    $('ownerNote').textContent = data.note;
+    const plateIn = $('lookupPlate');
+    const box = $('lookupPlateBox');
+    const msg = $('lookupMsg');
+    const btn = $('lookupBtn');
+    let fails = 0, lockUntil = 0, lockTimer = null;
+
+    setTimeout(() => plateIn.focus(), 300);
+    plateIn.addEventListener('input', () => { msg.textContent = ''; msg.className = 'msg'; });
+
+    function lock(seconds) {
+      lockUntil = Date.now() + seconds * 1000;
+      btn.disabled = true;
+      const tick = () => {
+        const left = Math.ceil((lockUntil - Date.now()) / 1000);
+        if (left <= 0) { clearInterval(lockTimer); btn.disabled = false; msg.textContent = '다시 입력해 주세요.'; msg.className = 'msg'; return; }
+        msg.textContent = `여러 번 틀렸어요. ${left}초 뒤에 다시 시도해 주세요.`;
+        msg.className = 'msg bad';
+      };
+      tick(); lockTimer = setInterval(tick, 500);
+    }
+
+    $('lookupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (Date.now() < lockUntil) return;
+      const raw = plateIn.value;
+      if (!normPlate(raw)) { msg.textContent = '차량번호를 입력해 주세요.'; msg.className = 'msg bad'; return; }
+      plateIn.blur();
+      setBusy(btn, true, '연락처 보기');
+      try {
+        const res = await open(raw, data.token);
+        const phone = prettyPhone(res.p);
+        const digits = normPhone(res.p);
+        $('phoneOut').textContent = phone;
+        $('callBtn').href = 'tel:' + digits;
+        const body = encodeURIComponent(`안녕하세요, ${prettyPlate(raw)} 차량 앞입니다. 차를 잠시 빼주실 수 있을까요?`);
+        $('smsBtn').href = `sms:${digits}?&body=${body}`;
+        $('lookupCard').classList.add('hidden');
+        $('revealCard').classList.remove('hidden');
+        if (navigator.vibrate) navigator.vibrate(30);
+      } catch (err) {
+        fails++;
+        box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+        if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+        if (fails >= 5) { fails = 0; lock(30); }
+        else {
+          msg.textContent = '차량번호가 일치하지 않습니다. 다시 확인해 주세요.';
+          msg.className = 'msg bad';
+        }
+      } finally {
+        if (Date.now() >= lockUntil) setBusy(btn, false, '연락처 보기');
+        else btn.innerHTML = '연락처 보기';
+      }
+    });
+  }
+
+  /* ---------- 차주 화면 ---------- */
+  function startSetup() {
+    $('setup').classList.remove('hidden');
+    $('makeOwnLink').classList.add('hidden');
+    const msg = $('setupMsg');
+    const btn = $('makeBtn');
+    let current = null; // { url, plate }
+
+    // 이전에 만든 QR이 있으면 바로 보여주기 (전화번호는 저장하지 않음, 링크만)
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
+    if (saved && saved.url && saved.plate) showQr(saved.url, saved.plate);
+
+    $('setupPhone').addEventListener('input', (e) => {
+      const d = normPhone(e.target.value);
+      if (/^01\d{8,9}$/.test(d) || /^02\d{7,8}$/.test(d)) e.target.value = prettyPhone(d);
+    });
+
+    $('setupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const plate = $('setupPlate').value;
+      const phone = normPhone($('setupPhone').value);
+      const note = $('setupNote').value.trim() || DEFAULT_NOTE;
+      msg.className = 'msg bad';
+      if (!isValidPlate(plate)) { msg.textContent = '차량번호를 확인해 주세요. 예) 12가 3456'; return; }
+      if (!/^\+?\d{8,14}$/.test(phone)) { msg.textContent = '전화번호를 확인해 주세요.'; return; }
+      msg.textContent = '';
+      setBusy(btn, true, '저장하고 QR 만들기');
+      try {
+        const token = await seal(plate, { p: phone });
+        const url = buildUrl(token, note);
+        try { localStorage.setItem(STORE_KEY, JSON.stringify({ url, plate: prettyPlate(plate) })); } catch (e) {}
+        showQr(url, prettyPlate(plate));
+        toast('저장했어요! QR이 만들어졌습니다');
+      } catch (err) {
+        msg.textContent = '만들지 못했어요. 주소가 https인지 확인해 주세요.';
+      } finally {
+        setBusy(btn, false, '저장하고 QR 만들기');
+      }
+    });
+
+    function showQr(url, plate) {
+      current = { url, plate };
+      const qr = makeQr(url);
+      $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+      $('qrPlateLabel').textContent = `내 차량 ${plate} · 이 QR을 찍으면 됩니다`;
+      $('linkOut').textContent = url;
+      $('testBtn').href = url;
+      $('setupCard').classList.add('hidden');
+      $('qrCard').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    $('saveCardBtn').onclick = async () => {
+      if (!current) return;
+      const c = await drawParkingCard(makeQr(current.url));
+      downloadCanvas(c, `주차카드_${current.plate.replace(/\s/g, '')}.png`);
+    };
+    $('saveQrBtn').onclick = () => {
+      if (!current) return;
+      downloadCanvas(qrToCanvas(makeQr(current.url), 1000, 60), `주차QR_${current.plate.replace(/\s/g, '')}.png`);
+    };
+    $('copyLinkBtn').onclick = async () => { if (current && await copyText(current.url)) toast('링크를 복사했어요'); };
+    $('editBtn').onclick = () => {
+      $('qrCard').classList.add('hidden');
+      $('setupCard').classList.remove('hidden');
+      $('setupPlate').focus();
+    };
+  }
+
+  /* ---------- 앱 설치 ---------- */
+  const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); // 방문자 화면에는 설치 안내를 띄우지 않음
+    installEvt = e;
+    if (!$('setup').classList.contains('hidden')) showInstall();
+  });
+  window.addEventListener('appinstalled', () => { $('installCard').classList.add('hidden'); toast('설치됐어요! 홈 화면을 확인하세요'); });
+  function showInstall() {
+    if (isStandalone) return;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('installBtn').classList.toggle('hidden', !installEvt);
+    $('iosSteps').classList.toggle('hidden', !!installEvt || !ios);
+    $('otherSteps').classList.toggle('hidden', !!installEvt || ios);
+    $('installCard').classList.remove('hidden');
+  }
+  $('installBtn').onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice.catch(() => {});
+    installEvt = null;
+    $('installBtn').classList.add('hidden');
+  };
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+
+  /* ---------- 시작 ---------- */
+  const data = parseHash();
+  if (data) startLookup(data); else { startSetup(); showInstall(); }
+  window.addEventListener('hashchange', () => location.reload());
+})();
+</script>
+</body>
+</html>
