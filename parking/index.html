@@ -623,16 +623,18 @@
     g.textAlign = 'left'; g.fillStyle = '#ffc83d'; g.font = `700 40px ${F}`;
     g.fillText('PARKING CONTACT', 240, 162);
 
-    // 큰 문구: 길면 글씨 크기를 줄여 카드 폭에 맞춤
-    const title = '5분 대기조', sub = 'QR 찍으면 차주가 바로 출동합니다';
-    let ts = 120;
+    // 큰 문구(두 줄): 길면 글씨 크기를 줄여 카드 폭에 맞춤
+    const title = ['죄송합니다.', '금방 달려갈게요.'], sub = 'QR 찍어 주시면 바로 빼드릴게요';
+    let ts = 112;
     g.textBaseline = 'alphabetic';
-    do { g.font = `900 ${ts}px ${F}`; } while (g.measureText(title).width > W - 180 && (ts -= 4) > 60);
-    g.fillStyle = '#ffffff'; g.fillText(title, 90, 400);
+    const widest = () => Math.max(...title.map((t) => g.measureText(t).width));
+    do { g.font = `900 ${ts}px ${F}`; } while (widest() > W - 180 && (ts -= 4) > 60);
+    g.fillStyle = '#ffffff';
+    title.forEach((t, i) => g.fillText(t, 90, 375 + i * Math.round(ts * 1.12)));
     g.fillStyle = '#aab1bd'; g.font = `500 46px ${F}`;
-    g.fillText(sub, 90, 480);
+    g.fillText(sub, 90, 375 + Math.round(ts * 1.12) + 76);
 
-    const qs = 760, qx = (W - qs) / 2, qy = 580;
+    const qs = 700, qx = (W - qs) / 2, qy = 650;
     g.fillStyle = '#ffffff'; roundRect(g, qx, qy, qs, qs, 44); g.fill();
     const qc = qrToCanvas(qr, qs - 80, 0);
     g.imageSmoothingEnabled = false;
@@ -640,7 +642,7 @@
 
     g.textAlign = 'center';
     g.fillStyle = '#ffc83d'; g.font = `900 58px ${F}`;
-    g.fillText('① QR 찍기   ② 내 번호 남기기', W / 2, 1520);
+    g.fillText('① QR 찍기   ② 내 번호 남기기', W / 2, 1530);
     return c;
   }
   function downloadCanvas(canvas, name) {
