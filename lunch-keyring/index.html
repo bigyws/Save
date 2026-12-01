@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7EE">
+<title>점심 뽑기 키링</title>
+<meta name="description" content="키링을 대면 정해 둔 지역과 가격대 안에서 오늘 점심 식당을 골라 줘요.">
+<meta property="og:title" content="점심 뽑기 키링">
+<meta property="og:description" content="오늘 점심 어디 가지? 키링이 골라 줄게요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F2643D'/%3E%3Cpath d='M14 34h36a18 18 0 0 1-36 0z' fill='%23FFF4E0'/%3E%3Cpath d='M24 26c0-4 4-4 4-8M34 26c0-4 4-4 4-8' stroke='%23FFF4E0' stroke-width='3.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><i>🍚</i><span>점심 뽑기</span></div>
+    <button class="icon-btn" id="btnSettings" aria-label="설정">⚙️</button>
+  </header>
+
+  <div class="demo" id="demoBar" hidden>체험 모드 · 예시 식당으로 보여 줘요. <code>config.js</code>에 카카오 키를 넣으면 진짜 주변 식당이 나와요.</div>
+
+  <section class="hello">
+    <div class="date" id="today"></div>
+    <h1 id="headline">오늘 점심, <em>키링이 골라 줄게요</em></h1>
+    <div class="conds" id="conds"></div>
+  </section>
+
+  <!-- 결과 카드 -->
+  <section class="card" id="card">
+    <div class="card-empty" id="cardEmpty">
+      <div class="plate">🍽️</div>
+      <p>키링을 대거나 아래 버튼을 누르면<br>근처 식당 하나를 뽑아 드려요.</p>
+    </div>
+    <div class="card-spin" id="cardSpin" hidden>
+      <div class="spin-name" id="spinName">…</div>
+      <div class="spin-sub" id="spinSub">근처 식당 찾는 중</div>
+    </div>
+    <div class="card-result" id="cardResult" hidden>
+      <div class="r-cat" id="rCat"></div>
+      <h2 class="r-name" id="rName"></h2>
+      <div class="r-tags" id="rTags"></div>
+      <div class="r-addr" id="rAddr"></div>
+      <div class="r-actions">
+        <a class="btn ghost" id="rMap" target="_blank" rel="noopener">지도 보기</a>
+        <a class="btn ghost" id="rRoute" target="_blank" rel="noopener">길찾기</a>
+      </div>
+    </div>
+    <div class="card-error" id="cardError" hidden></div>
+  </section>
+
+  <div class="main-actions">
+    <button class="btn primary" id="btnPick">🎲 점심 뽑기</button>
+    <button class="btn" id="btnDecide" hidden>여기로 결정!</button>
+  </div>
+  <div class="count" id="count"></div>
+
+  <section class="history">
+    <h3>최근 점심</h3>
+    <ul id="historyList"></ul>
+  </section>
+</div>
+
+<!-- 설정 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-body">
+    <div class="sheet-head"><b>점심 조건</b><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+
+    <label class="lbl">어디서 찾을까요?</label>
+    <div class="seg" id="segArea">
+      <button data-v="here">지금 내 위치</button>
+      <button data-v="fixed">정해 둔 곳</button>
+    </div>
+    <div class="fixed-box" id="fixedBox" hidden>
+      <div class="place-now" id="placeNow">아직 정한 곳이 없어요</div>
+      <div class="row">
+        <input id="placeQuery" placeholder="회사·건물·역 이름 (예: 강남역)" enterkeyhint="search">
+        <button class="btn sm" id="btnPlaceSearch">찾기</button>
+      </div>
+      <ul class="place-results" id="placeResults"></ul>
+      <button class="btn sm ghost wide" id="btnPlaceHere">📍 지금 서 있는 곳으로 정하기</button>
+    </div>
+
+    <label class="lbl">얼마나 걸어갈까요?</label>
+    <div class="seg" id="segRadius">
+      <button data-v="300">5분<small>300m</small></button>
+      <button data-v="600">10분<small>600m</small></button>
+      <button data-v="1000">15분<small>1km</small></button>
+    </div>
+
+    <label class="lbl">가격대</label>
+    <div class="seg" id="segPrice">
+      <button data-v="1">가볍게<small>~9천원</small></button>
+      <button data-v="2">보통<small>~1.3만원</small></button>
+      <button data-v="3">든든하게<small>1.3만원~</small></button>
+      <button data-v="0">상관없음</button>
+    </div>
+    <p class="hint">카카오 지도에는 가격 정보가 없어서, 음식 종류로 가격대를 어림잡아요 (분식·국밥은 가볍게, 고기·일식은 든든하게 등).</p>
+
+    <label class="lbl">빼고 싶은 것</label>
+    <div class="chips" id="chipsExclude"></div>
+
+    <label class="lbl">다시 안 나오게</label>
+    <div class="seg" id="segRepeat">
+      <button data-v="0">상관없음</button>
+      <button data-v="3">3일</button>
+      <button data-v="7">일주일</button>
+    </div>
+    <p class="hint">"여기로 결정!"한 식당은 이 기간 동안 다시 뽑히지 않아요.</p>
+
+    <button class="btn primary wide" data-close>저장</button>
+    <button class="btn ghost wide sm" id="btnShareLink">이 조건으로 키링 주소 만들기</button>
+    <div class="share-out" id="shareOut" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
