@@ -41,6 +41,14 @@ create table if not exists parking.cards (
 );
 alter table parking.cards enable row level security; -- 직접 읽기·쓰기 막음 (아래 함수로만)
 
+-- 응급 정보 (선택): 응급 버튼을 누른 사람에게만 보여줌
+alter table parking.cards
+  add column if not exists blood_owner    text,
+  add column if not exists blood_child    text,
+  add column if not exists ice_phone      text,
+  add column if not exists medical        text,
+  add column if not exists last_emergency timestamptz;
+
 -- ---------- 내부 도우미 ----------
 create or replace function parking.setting(name text) returns text
 language sql stable security definer set search_path = '' as $$
@@ -220,7 +228,9 @@ begin
   select * into c from parking.cards where id = p_id;
   if c.chat_id is null then perform parking.sync_links(); select * into c from parking.cards where id = p_id; end if;
   return json_build_object('ok', true, 'plate', c.plate, 'phone', c.phone, 'note', c.note,
-                           'linked', c.chat_id is not null, 'bot', parking.bot_name());
+                           'linked', c.chat_id is not null, 'bot', parking.bot_name(),
+                           'blood_owner', c.blood_owner, 'blood_child', c.blood_child,
+                           'ice_phone', c.ice_phone, 'medical', c.medical);
 end $$;
 
 -- 정보 고치기 (비밀번호 바꾸기 포함)
@@ -299,13 +309,64 @@ begin
   return json_build_object('ok', true, 'phone', c.phone);
 end $$;
 
+-- 응급 정보 저장 (카드 주인)
+create or replace function public.card_emergency_set(p_id text, p_pin text, p_blood_owner text, p_blood_child text, p_ice_phone text, p_medical text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare e text; d text := parking.digits(p_ice_phone);
+begin
+  e := parking.check_pin(p_id, p_pin);
+  if e is not null then return json_build_object('ok', false, 'error', e); end if;
+  if coalesce(p_blood_owner, '') !~ '^((A|B|O|AB)[+-])?$' or coalesce(p_blood_child, '') !~ '^((A|B|O|AB)[+-])?$' then
+    return json_build_object('ok', false, 'error', 'BAD_BLOOD');
+  end if;
+  if d <> '' and not parking.phone_ok(d) then return json_build_object('ok', false, 'error', 'BAD_PHONE'); end if;
+  update parking.cards
+     set blood_owner = nullif(p_blood_owner, ''),
+         blood_child = nullif(p_blood_child, ''),
+         ice_phone   = nullif(d, ''),
+         medical     = nullif(left(trim(coalesce(p_medical, '')), 80), '')
+   where id = p_id;
+  return json_build_object('ok', true);
+end $$;
+
+-- 응급 버튼 (누구나): 차주에게 응급 알림 + 응급 정보 보여주기
+create or replace function public.card_emergency(p_id text, p_visitor text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare c parking.cards; d text := parking.digits(p_visitor); sent boolean := false; msg text; kb jsonb; r jsonb;
+begin
+  select * into c from parking.cards where id = p_id;
+  if not found then return json_build_object('ok', false, 'error', 'NOT_REGISTERED'); end if;
+  if c.chat_id is null then
+    perform parking.sync_links();
+    select * into c from parking.cards where id = p_id;
+  end if;
+  if c.chat_id is not null and (c.last_emergency is null or c.last_emergency < now() - interval '30 seconds') then
+    msg := '🚨 <b>응급 상황 버튼이 눌렸어요!</b>' || chr(10) || chr(10)
+        || case when coalesce(c.plate, '') <> '' then '차량  <b>' || parking.esc(c.plate) || '</b>' || chr(10) else '' end
+        || '누른 분  ' || case when parking.phone_ok(d) then '<b>' || parking.pretty_phone(d) || '</b>' else '번호 없음' end || chr(10)
+        || '시간  ' || to_char(now() at time zone 'Asia/Seoul', 'MM"월" DD"일" HH24:MI') || chr(10) || chr(10)
+        || '바로 확인해 주세요.';
+    kb := case when parking.phone_ok(d) then jsonb_build_object('inline_keyboard', jsonb_build_array(jsonb_build_array(
+            jsonb_build_object('text', '📞 누른 분께 전화', 'url', parking.setting('site') || 'call.html#n=' || d || '&c=' || parking.urlenc(coalesce(c.plate, '')) || '&a=call'))))
+          else null end;
+    r := parking.tg('sendMessage', jsonb_strip_nulls(jsonb_build_object('chat_id', c.chat_id, 'text', msg, 'parse_mode', 'HTML', 'reply_markup', kb)));
+    sent := coalesce((r->>'ok')::boolean, false);
+    if sent then update parking.cards set last_emergency = now() where id = p_id; end if;
+  end if;
+  return json_build_object('ok', true, 'notified', sent or (c.last_emergency is not null and c.last_emergency >= now() - interval '30 seconds'),
+                           'plate', c.plate, 'phone', c.phone, 'ice_phone', c.ice_phone,
+                           'blood_owner', c.blood_owner, 'blood_child', c.blood_child, 'medical', c.medical);
+end $$;
+
 -- 권한: 내부 도우미는 막고, 페이지용 함수만 공개
 revoke all on all functions in schema parking from public;
 revoke all on function public.card_info(text), public.card_register(text, text, text, text, text),
   public.card_owner(text, text), public.card_update(text, text, text, text, text, text),
   public.card_link(text, text), public.card_test(text, text), public.card_reset(text, text),
-  public.card_alert(text, text, text) from public;
+  public.card_alert(text, text, text), public.card_emergency_set(text, text, text, text, text, text),
+  public.card_emergency(text, text) from public;
 grant execute on function public.card_info(text), public.card_register(text, text, text, text, text),
   public.card_owner(text, text), public.card_update(text, text, text, text, text, text),
   public.card_link(text, text), public.card_test(text, text), public.card_reset(text, text),
-  public.card_alert(text, text, text) to anon, authenticated;
+  public.card_alert(text, text, text), public.card_emergency_set(text, text, text, text, text, text),
+  public.card_emergency(text, text) to anon, authenticated;
