@@ -3,44 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#E2411E">
+<meta name="theme-color" content="#FFF1CC">
 <title>점심 뽑기 키링</title>
-<meta name="description" content="키링에 폰을 대면 정해 둔 지역과 가격 안에서 오늘 점심 한 곳을 골라 줘요.">
+<meta name="description" content="키링에 폰을 대고 손잡이를 돌리면 오늘 점심 캡슐이 나와요.">
 <meta property="og:title" content="점심 뽑기 키링">
-<meta property="og:description" content="오늘 점심 뭐 먹지? 키링이 골라 줄게요.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E2411E'/%3E%3Ccircle cx='22' cy='32' r='9' fill='none' stroke='%23FFF8EE' stroke-width='5'/%3E%3Cpath d='M31 32h20' stroke='%23FFF8EE' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:description" content="오늘 점심 뭐 먹지? 손잡이를 돌려 보세요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E8402B'/%3E%3Cpath d='M14 32a18 18 0 0 1 36 0z' fill='%23FFC93C'/%3E%3Cpath d='M14 32a18 18 0 0 0 36 0z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="hero">
-  <h1>오늘 점심 뭐 먹지?</h1>
-  <p>키링에 폰을 대면 열리는 페이지예요. 지역과 가격만 정해 두면 매번 한 곳을 골라 드려요.</p>
-</header>
-
 <main class="wrap">
-  <!-- 식권 -->
-  <section class="ticket" id="ticket">
-    <div class="t-top">
-      <svg class="key" viewBox="0 0 40 24" aria-hidden="true"><circle cx="11" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M19 12h18" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
-      <span id="tDate">점심 식권</span>
+  <header class="head">
+    <h1>오늘 점심 뭐 먹지?</h1>
+    <p id="today"></p>
+  </header>
+
+  <!-- 뽑기 기계 -->
+  <section class="machine" id="machine">
+    <div class="dome">
+      <div class="balls" id="balls"></div>
+      <div class="glare"></div>
     </div>
-    <div class="t-body" id="tBody">
-      <span class="badge" id="tType">?</span>
-      <h2 class="t-name" id="tName">두구두구…</h2>
-      <div class="t-menu" id="tMenu">키링을 대거나 아래 버튼을 눌러 주세요</div>
+    <div class="neck"></div>
+    <div class="body">
+      <div class="plate">점심 뽑기 <small id="coin">1회 무료</small></div>
+      <div class="controls">
+        <button class="knob" id="knob" aria-label="손잡이 돌리기"><span class="bar"></span></button>
+        <div class="chute"><div class="cap drop" id="drop" hidden><i class="top"></i><i class="bot"></i></div></div>
+      </div>
     </div>
-    <div class="t-cut"></div>
-    <dl class="t-info">
-      <div><dt>가격</dt><dd id="tPrice">-</dd></div>
-      <div><dt>거리</dt><dd id="tWalk">-</dd></div>
-      <div><dt>지역</dt><dd id="tArea">-</dd></div>
+    <div class="feet"><i></i><i></i></div>
+  </section>
+  <button class="btn primary" id="btnTurn">손잡이 돌리기</button>
+
+  <!-- 결과 -->
+  <section class="prize" id="prize" hidden>
+    <div class="p-head"><span class="dot" id="pDot"></span><span>당첨! 오늘 점심은</span></div>
+    <span class="badge" id="pType"></span>
+    <h2 class="p-name" id="pName"></h2>
+    <div class="p-menu" id="pMenu"></div>
+    <dl class="p-info">
+      <div><dt>가격</dt><dd id="pPrice"></dd></div>
+      <div><dt>거리</dt><dd id="pWalk"></dd></div>
+      <div><dt>지역</dt><dd id="pArea"></dd></div>
     </dl>
-    <p class="t-tip" id="tTip"></p>
-    <button class="btn primary" id="btnPick">점심 뽑기</button>
-    <a class="btn line" id="btnMap" target="_blank" rel="noopener" hidden>지도 보기</a>
+    <p class="p-tip" id="pTip"></p>
+    <div class="p-actions">
+      <button class="btn line" id="btnAgain">다시 뽑기</button>
+      <a class="btn dark" id="btnMap" target="_blank" rel="noopener">지도 보기</a>
+    </div>
   </section>
 
   <!-- 조건 -->
@@ -52,7 +66,7 @@
 
     <h3>가격대</h3>
     <div class="price-read"><span><b id="pMin"></b> 부터</span><span><b id="pMax"></b> 까지</span></div>
-    <div class="range" id="range">
+    <div class="range">
       <div class="track"><div class="fill" id="pFill"></div></div>
       <input type="range" id="rMin" aria-label="최소 가격">
       <input type="range" id="rMax" aria-label="최대 가격">
