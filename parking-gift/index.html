@@ -25,6 +25,7 @@
   .linkbtn { background: none; border: 0; color: var(--sub); font: 500 13px "Noto Sans KR", sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
   .danger { color: var(--bad) !important; border-color: rgba(255,93,93,.4) !important; }
   #vVisit h1 { margin-bottom: 20px; }
+  label.lbl.phone-lbl { font-size: 20px; color: #fff; font-weight: 900; text-align: center; margin-bottom: 12px; }
   .gift-hero { font-size: 54px; text-align: center; margin: 6px 0 4px; }
 </style>
 </head>
@@ -128,7 +129,7 @@
     <div class="card" id="visitCard">
       <form id="visitForm" autocomplete="off">
         <div class="center"><div class="plate-view hidden" id="plateView"><div class="band"></div><span id="plateText"></span></div></div>
-        <label class="lbl" for="visitorPhone">내 전화번호</label>
+        <label class="lbl phone-lbl" for="visitorPhone">전화번호 남겨 주세요.</label>
         <input class="tel-in" id="visitorPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
         <div class="field" style="margin-top:18px">
           <label class="lbl">전할 말</label>
