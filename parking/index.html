@@ -631,18 +631,24 @@
     do { g.font = `900 ${ts}px ${F}`; } while (widest() > W - 180 && (ts -= 4) > 60);
     g.fillStyle = '#ffffff';
     title.forEach((t, i) => g.fillText(t, 90, 375 + i * Math.round(ts * 1.12)));
-    g.fillStyle = '#aab1bd'; g.font = `500 46px ${F}`;
+    g.fillStyle = '#c3c8d1'; g.font = `500 58px ${F}`;
     g.fillText(sub, 90, 375 + Math.round(ts * 1.12) + 76);
 
-    const qs = 700, qx = (W - qs) / 2, qy = 650;
+    const qs = 640, qx = (W - qs) / 2, qy = 640;
     g.fillStyle = '#ffffff'; roundRect(g, qx, qy, qs, qs, 44); g.fill();
     const qc = qrToCanvas(qr, qs - 80, 0);
     g.imageSmoothingEnabled = false;
     g.drawImage(qc, qx + (qs - qc.width) / 2, qy + (qs - qc.height) / 2);
 
     g.textAlign = 'center';
-    g.fillStyle = '#ffc83d'; g.font = `900 58px ${F}`;
-    g.fillText('① QR 찍기   ② 내 번호 남기기', W / 2, 1530);
+    // 단계 안내: 큰 흰 글씨 두 줄
+    const steps = ['① QR 찍기', '② 내 번호 남기기'];
+    let ss = 116;
+    do { g.font = `900 ${ss}px ${F}`; } while (Math.max(...steps.map((t) => g.measureText(t).width)) > W - 160 && (ss -= 4) > 60);
+    g.fillStyle = '#ffffff';
+    const sw = Math.max(...steps.map((t) => g.measureText(t).width));
+    g.textAlign = 'left';
+    steps.forEach((t, i) => g.fillText(t, (W - sw) / 2, 1455 + i * Math.round(ss * 1.15)));
     return c;
   }
   function downloadCanvas(canvas, name) {
