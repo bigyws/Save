@@ -25,18 +25,6 @@
   .linkbtn { background: none; border: 0; color: var(--sub); font: 500 13px "Noto Sans KR", sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
   .danger { color: var(--bad) !important; border-color: rgba(255,93,93,.4) !important; }
   #vVisit h1 { margin-bottom: 20px; }
-  .btn.sos { background: transparent; color: #ff7a7a; border: 2px solid rgba(255,93,93,.65); margin-top: 12px; }
-  .btn.red { background: #e5383b; color: #fff; font-size: 20px; padding: 18px; }
-  #sosCard h2 { color: #ff7a7a; font-size: 22px; margin: 0 0 6px; text-align: center; }
-  .info-list { margin: 16px 0 0; padding: 0; list-style: none; }
-  .info-list li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .info-list li span:first-child { color: var(--sub); flex: none; }
-  .info-list li b { text-align: right; }
-  select.input { appearance: none; -webkit-appearance: none; }
-  details.emer { margin-top: 18px; border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; background: var(--bg2); }
-  details.emer summary { cursor: pointer; padding: 14px 0; font-weight: 700; color: #ff9a9a; list-style: none; }
-  details.emer summary::-webkit-details-marker { display: none; }
-  details.emer[open] { padding-bottom: 14px; }
   #ownerNote { color: var(--accent); font-weight: 700; font-size: 18px; }
   label.lbl.phone-lbl { font-size: 23px; color: #fff; font-weight: 900; text-align: center; margin-bottom: 12px; }
   .gift-hero { font-size: 54px; text-align: center; margin: 6px 0 4px; }
@@ -107,22 +95,6 @@
         </div>
         <div class="hint">나중에 차량번호·전화번호를 바꿀 때 써요. 꼭 기억해 두세요.</div>
       </div>
-      <details class="emer">
-        <summary>🚑 응급 정보 넣기 (선택) ▾</summary>
-        <div class="two">
-          <div><label class="lbl" for="rBloodOwner">차주 혈액형</label><select class="input" id="rBloodOwner"><option value="">선택 안 함</option><option value="A+">A형 Rh+</option><option value="B+">B형 Rh+</option><option value="O+">O형 Rh+</option><option value="AB+">AB형 Rh+</option><option value="A-">A형 Rh-</option><option value="B-">B형 Rh-</option><option value="O-">O형 Rh-</option><option value="AB-">AB형 Rh-</option></select></div>
-          <div><label class="lbl" for="rBloodChild">아이 혈액형</label><select class="input" id="rBloodChild"><option value="">선택 안 함</option><option value="A+">A형 Rh+</option><option value="B+">B형 Rh+</option><option value="O+">O형 Rh+</option><option value="AB+">AB형 Rh+</option><option value="A-">A형 Rh-</option><option value="B-">B형 Rh-</option><option value="O-">O형 Rh-</option><option value="AB-">AB형 Rh-</option></select></div>
-        </div>
-        <div class="field">
-          <label class="lbl" for="rIce">비상 연락처 (가족 등)</label>
-          <input class="input" id="rIce" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13">
-        </div>
-        <div class="field">
-          <label class="lbl" for="rMedical">지병·알레르기 등 메모</label>
-          <input class="input" id="rMedical" maxlength="80" placeholder="예) 당뇨, 페니실린 알레르기">
-        </div>
-        <div class="hint">🚨 응급 버튼을 누른 사람에게만 보여요. 알려져도 괜찮은 내용만 넣어 주세요.</div>
-      </details>
       <button class="btn" id="rSave" type="button">카드 등록하기</button>
       <div class="msg" id="rMsg1"></div>
     </div>
@@ -171,19 +143,8 @@
         </div>
         <button class="btn" id="sendBtn" type="submit">🔔 차주에게 알리기</button>
         <div class="msg" id="visitMsg"></div>
-        <button class="btn sos" id="sosBtn" type="button">🚨 응급 상황 시 누르세요</button>
         <div class="hint center">입력한 번호는 차주에게만 전달됩니다.</div>
       </form>
-    </div>
-
-    <div class="card reveal hidden" id="sosCard">
-      <h2>🚨 응급 상황</h2>
-      <p class="sub center" id="sosNotice">차주에게 응급 알림을 보내는 중…</p>
-      <a class="btn red" href="tel:119">📞 119 전화하기</a>
-      <a class="btn hidden" id="sosOwner" href="#">📞 차주에게 전화</a>
-      <a class="btn dark hidden" id="sosIce" href="#">📞 비상 연락처 (가족)</a>
-      <ul class="info-list hidden" id="sosInfo"></ul>
-      <button class="btn ghost" id="sosBack" type="button">← 돌아가기</button>
     </div>
 
     <div class="card reveal hidden" id="sentCard">
@@ -254,25 +215,6 @@
       </div>
 
       <div class="card">
-        <h2 style="font-size:17px;margin:0 0 12px">🚑 응급 정보 (선택)</h2>
-        <div class="two">
-          <div><label class="lbl" for="oBloodOwner">차주 혈액형</label><select class="input" id="oBloodOwner"><option value="">선택 안 함</option><option value="A+">A형 Rh+</option><option value="B+">B형 Rh+</option><option value="O+">O형 Rh+</option><option value="AB+">AB형 Rh+</option><option value="A-">A형 Rh-</option><option value="B-">B형 Rh-</option><option value="O-">O형 Rh-</option><option value="AB-">AB형 Rh-</option></select></div>
-          <div><label class="lbl" for="oBloodChild">아이 혈액형</label><select class="input" id="oBloodChild"><option value="">선택 안 함</option><option value="A+">A형 Rh+</option><option value="B+">B형 Rh+</option><option value="O+">O형 Rh+</option><option value="AB+">AB형 Rh+</option><option value="A-">A형 Rh-</option><option value="B-">B형 Rh-</option><option value="O-">O형 Rh-</option><option value="AB-">AB형 Rh-</option></select></div>
-        </div>
-        <div class="field">
-          <label class="lbl" for="oIce">비상 연락처 (가족 등)</label>
-          <input class="input" id="oIce" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13">
-        </div>
-        <div class="field">
-          <label class="lbl" for="oMedical">지병·알레르기 등 메모</label>
-          <input class="input" id="oMedical" maxlength="80" placeholder="예) 당뇨, 페니실린 알레르기">
-        </div>
-        <div class="hint">🚨 응급 버튼을 누른 사람에게만 보여요. 알려져도 괜찮은 내용만 넣어 주세요.</div>
-        <button class="btn" id="oEmerSave" type="button">응급 정보 저장</button>
-        <div class="msg" id="oMsgEmer"></div>
-      </div>
-
-      <div class="card">
         <button class="btn ghost sm" id="oView" type="button" style="margin-top:0">카드 화면 보기</button>
         <button class="btn ghost sm" id="oLogout" type="button">이 폰에서 로그아웃</button>
         <button class="btn ghost sm danger" id="oReset" type="button">카드 초기화 (다른 분께 다시 선물)</button>
@@ -324,7 +266,7 @@
     const m = s.match(/(\d{2,3})([가-힣])(\d{4})$/);
     return m ? m[1] + m[2] + ' ' + m[3] : null;
   }
-  ['rPhone', 'oPhone', 'visitorPhone', 'rIce', 'oIce'].forEach((id) => $(id).addEventListener('input', (e) => liveFormat(e.target)));
+  ['rPhone', 'oPhone', 'visitorPhone'].forEach((id) => $(id).addEventListener('input', (e) => liveFormat(e.target)));
   ['rPin', 'rPin2', 'oPin', 'oNewPin'].forEach((id) => $(id).addEventListener('input', (e) => (e.target.value = digitsOf(e.target.value).slice(0, 4))));
 
   const ERR = {
@@ -334,7 +276,6 @@
     BAD_PHONE: '전화번호를 확인해 주세요.',
     BAD_PIN_FORMAT: '비밀번호는 숫자 4자리예요.',
     BAD_ID: '카드 QR이 올바르지 않아요.',
-    BAD_BLOOD: '혈액형을 다시 골라 주세요.',
     NOT_LINKED: '아직 텔레그램 알림이 연결되지 않았어요.',
     NOT_REGISTERED: '아직 등록되지 않은 카드예요.',
     NOT_FOUND: '등록된 카드가 아니에요.',
@@ -356,15 +297,6 @@
   const pinOf = () => { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } };
   const savePin = (p) => { try { p ? localStorage.setItem(PIN_KEY, p) : localStorage.removeItem(PIN_KEY); } catch (e) {} };
   const tgUrl = () => `https://t.me/${bot}?start=${CARD}`;
-  const bloodText = (v) => (v ? v.replace(/^(A|B|O|AB)([+-])$/, '$1형 Rh$2') : '');
-  function emerArgs(px, pin) {
-    return { p_id: CARD, p_pin: pin, p_blood_owner: $(px + 'BloodOwner').value, p_blood_child: $(px + 'BloodChild').value,
-             p_ice_phone: digitsOf($(px + 'Ice').value), p_medical: $(px + 'Medical').value.trim() };
-  }
-  function emerCheck(px) {
-    const ice = $(px + 'Ice').value.trim();
-    return ice && !isPhone(ice) ? '비상 연락처 번호를 확인해 주세요. 비워 두셔도 돼요.' : null;
-  }
 
   /* ---------- 그림 안내 (텔레그램 시작 누르기) ---------- */
   $('rGuide').innerHTML = `
@@ -397,15 +329,12 @@
       pin = $('rPin').value;
       if (!/^\d{4}$/.test(pin)) return say(m, '비밀번호는 숫자 4자리로 정해 주세요.');
       if (pin !== $('rPin2').value) return say(m, '비밀번호 확인이 달라요. 다시 넣어 주세요.');
-      const ee = emerCheck('r'); if (ee) return say(m, ee);
       busy($('rSave'), true, '카드 등록하기', '등록하는 중…');
       const r = await api('card_register', { p_id: CARD, p_pin: pin, p_plate: plate, p_phone: digitsOf(phone), p_note: $('rNote').value.trim() });
       busy($('rSave'), false, '카드 등록하기');
       if (!r.ok) return say(m, errText(r));
       savePin(pin);
       bot = r.bot || bot;
-      const ea = emerArgs('r', pin);
-      if (ea.p_blood_owner || ea.p_blood_child || ea.p_ice_phone || ea.p_medical) await api('card_emergency_set', ea);
       $('rTgBtn').href = tgUrl();
       say(m, `✓ ${plate} 등록됨`, true);
       $('rStep1').classList.add('done');
@@ -479,30 +408,6 @@
     };
     $('resendBtn').onclick = () => { $('sentCard').classList.add('hidden'); $('visitCard').classList.remove('hidden'); msg.textContent = ''; };
     $('toOwner').onclick = startOwner;
-    $('sosBtn').onclick = async () => {
-      if (!confirm('응급 상황인가요?\n차주에게 응급 알림이 가고, 응급 연락처가 보여요.')) return;
-      $('visitCard').classList.add('hidden'); $('sentCard').classList.add('hidden');
-      $('sosCard').classList.remove('hidden');
-      $('sosNotice').textContent = '차주에게 응급 알림을 보내는 중…';
-      window.scrollTo({ top: $('sosCard').offsetTop - 16, behavior: 'smooth' });
-      const v = isPhone(phoneIn.value) ? digitsOf(phoneIn.value) : '';
-      const r = await api('card_emergency', { p_id: CARD, p_visitor: v });
-      if (!r.ok) { $('sosNotice').textContent = '차주에게 알리지 못했어요. 119에 먼저 전화해 주세요.'; return; }
-      $('sosNotice').textContent = r.notified ? '✓ 차주에게 응급 알림을 보냈어요.' : '차주에게 알리지 못했어요. 119에 먼저 전화해 주세요.';
-      if (r.phone) { $('sosOwner').href = 'tel:' + r.phone; $('sosOwner').classList.remove('hidden'); }
-      if (r.ice_phone) { $('sosIce').href = 'tel:' + r.ice_phone; $('sosIce').classList.remove('hidden'); }
-      const rows = [];
-      if (r.plate) rows.push(['차량', r.plate]);
-      if (r.blood_owner) rows.push(['차주 혈액형', bloodText(r.blood_owner)]);
-      if (r.blood_child) rows.push(['아이 혈액형', bloodText(r.blood_child)]);
-      if (r.ice_phone) rows.push(['비상 연락처', prettyPhone(r.ice_phone)]);
-      if (r.medical) rows.push(['메모', r.medical]);
-      const ul = $('sosInfo');
-      ul.innerHTML = '';
-      rows.forEach(([k, val]) => { const li = document.createElement('li'); li.innerHTML = '<span></span><b></b>'; li.children[0].textContent = k; li.children[1].textContent = val; ul.appendChild(li); });
-      ul.classList.toggle('hidden', !rows.length);
-    };
-    $('sosBack').onclick = () => { $('sosCard').classList.add('hidden'); $('visitCard').classList.remove('hidden'); };
   }
 
   /* ---------- 카드 주인 ---------- */
@@ -535,18 +440,6 @@
     $('oPhone').value = d.phone ? prettyPhone(d.phone) : '';
     $('oNote').value = d.note || '';
     $('oNewPin').value = '';
-    $('oBloodOwner').value = d.blood_owner || '';
-    $('oBloodChild').value = d.blood_child || '';
-    $('oIce').value = d.ice_phone ? prettyPhone(d.ice_phone) : '';
-    $('oMedical').value = d.medical || '';
-    $('oEmerSave').onclick = async () => {
-      const m = $('oMsgEmer');
-      const ee = emerCheck('o'); if (ee) return say(m, ee);
-      busy($('oEmerSave'), true, '응급 정보 저장', '저장하는 중…');
-      const r = await api('card_emergency_set', emerArgs('o', pin));
-      busy($('oEmerSave'), false, '응급 정보 저장');
-      r.ok ? say(m, '✓ 응급 정보를 저장했어요', true) : say(m, errText(r));
-    };
     const setTg = (linked) => {
       $('oTgStatus').classList.toggle('ok', linked);
       $('oTgText').textContent = linked ? '연결됨 · 알림을 받고 있어요' : '아직 연결 안 됨 · 아래 버튼으로 연결하세요';
