@@ -17,6 +17,7 @@
 <body>
 <main class="wrap">
   <header class="head">
+    <button class="sound" id="btnSound" aria-label="소리 켜기/끄기">🔊</button>
     <h1>오늘 점심 뭐 먹지?</h1>
     <p id="today"></p>
   </header>
@@ -38,6 +39,13 @@
     <div class="feet"><i></i><i></i></div>
   </section>
   <button class="btn primary" id="btnTurn">손잡이 돌리기</button>
+
+  <!-- 찜 -->
+  <section class="saved" id="saved">
+    <div class="saved-head"><h2>찜한 점심 <small id="savedCount">0/3</small></h2></div>
+    <ul class="saved-list" id="savedList"></ul>
+    <button class="btn line wide" id="btnPickSaved" hidden>찜한 곳 중에서 뽑기</button>
+  </section>
 
   <!-- 조건 -->
   <section class="panel">
@@ -82,6 +90,7 @@
       <button class="btn line" id="rAgain">다시 뽑기</button>
       <a class="btn primary" id="rMap" target="_blank" rel="noopener">지도 보기</a>
     </div>
+    <button class="btn heart" id="rHeart">♡ 찜하기</button>
     <button class="r-close" id="rOk">닫기</button>
   </div>
 </div>
@@ -89,6 +98,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="restaurants.js"></script>
+<script src="sound.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -91,11 +91,13 @@
   function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
   function lock(on) { busy = on; ["btnTurn", "rAgain"].forEach(function (id) { $(id).disabled = on; }); }
 
-  function turn() {
+  var snd = window.LunchSound || { turn: function () {}, thud: function () {}, wiggle: function () {}, fanfare: function () {}, heart: function () {} };
+
+  function turn(fromSaved) {
     if (busy) return;
-    var pool = matches();
-    if (!pool.length) { toast("통이 비었어요. 조건을 넓혀 보세요"); return; }
-    var cand = pool.length > 1 ? pool.filter(function (r) { return r !== last; }) : pool;
+    var pool = fromSaved === true ? saved.slice() : matches();
+    if (!pool.length) { toast(fromSaved === true ? "찜한 점심이 없어요" : "통이 비었어요. 조건을 넓혀 보세요"); return; }
+    var cand = pool.length > 1 ? pool.filter(function (r) { return !last || r.name !== last.name; }) : pool;
     var choice = cand[Math.floor(Math.random() * cand.length)];
     var capColor = CAPSULE[Math.floor(Math.random() * CAPSULE.length)];
     lock(true); timers = [];
@@ -104,7 +106,7 @@
     drop.hidden = true; drop.classList.remove("fall", "open");
     turns++;
     $("knob").style.transform = "rotate(" + (turns * 720) + "deg)";
-    scramble(); m.classList.add("shake");
+    scramble(); m.classList.add("shake"); snd.turn();
     // 드르륵 드르륵 (1.3초)
     buzz([90, 40, 90, 40, 90, 40, 90, 40, 90, 40, 90, 40, 140]);
 
@@ -112,7 +114,7 @@
       m.classList.remove("shake"); m.classList.add("thud");
       drop.style.setProperty("--c", capColor);
       drop.hidden = false; void drop.offsetWidth; drop.classList.add("fall");
-      buzz(180);   // 쿵!
+      buzz(180); snd.thud();   // 쿵!
     });
     at(1900, function () { m.classList.remove("thud"); openReveal(choice, capColor); });
   }
@@ -132,12 +134,12 @@
     }
     $("confetti").innerHTML = html;
     // 두근두근 세 번 흔들고 → 펑!
-    [700, 1150, 1600].forEach(function (t) {
-      at(t, function () { cap.classList.remove("wiggle"); void cap.offsetWidth; cap.classList.add("wiggle"); buzz(60); });
+    [700, 1150, 1600].forEach(function (t, k) {
+      at(t, function () { cap.classList.remove("wiggle"); void cap.offsetWidth; cap.classList.add("wiggle"); buzz(60); snd.wiggle(k); });
     });
     at(2050, function () {
       rv.classList.add("open");
-      buzz([400, 80, 120, 60, 120]);   // 팡! 다다
+      buzz([400, 80, 120, 60, 120]); snd.fanfare();   // 팡! 다다
       show(r); last = r;
     });
     at(2400, function () { lock(false); });
@@ -150,12 +152,49 @@
     $("drop").hidden = true; $("drop").classList.remove("fall", "open");   // 나온 캡슐 치우기
     if (again) setTimeout(turn, 300);
   }
+  /* ---------- 찜 (최대 3개) ---------- */
+  var MAX_SAVED = 3;
+  var saved = store.get("saved", []);
+  function isSaved(r) { return saved.some(function (x) { return x.name === r.name; }); }
+  function mapUrl(r) { return r.map || "https://map.kakao.com/?q=" + encodeURIComponent(r.area + " " + r.name); }
+  function renderHeart() {
+    var on = last && isSaved(last), b = $("rHeart");
+    b.classList.toggle("on", !!on);
+    b.textContent = on ? "♥ 찜했어요" : "♡ 찜하기 (" + saved.length + "/" + MAX_SAVED + ")";
+  }
+  function toggleSave() {
+    if (!last) return;
+    if (isSaved(last)) {
+      saved = saved.filter(function (x) { return x.name !== last.name; });
+    } else {
+      if (saved.length >= MAX_SAVED) return toast("찜은 " + MAX_SAVED + "개까지예요. 아래에서 하나 지우고 다시 찜해 주세요");
+      saved.push(last); snd.heart(); buzz(40);
+      var b = $("rHeart"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse");
+    }
+    store.set("saved", saved); renderHeart(); renderSaved();
+  }
+  function renderSaved() {
+    var html = "";
+    for (var i = 0; i < MAX_SAVED; i++) {
+      var r = saved[i];
+      html += r ? '<li><span class="heart-dot">♥</span><span class="tx"><b>' + esc(r.name) + "</b><small>" +
+          esc(r.type + " · " + (r.menu || "") + " · " + won(r.price) + " · 도보 " + r.walk + "분") + "</small></span>" +
+          '<a href="' + esc(mapUrl(r)) + '" target="_blank" rel="noopener">지도</a><button data-i="' + i + '" aria-label="찜 지우기">✕</button></li>'
+        : '<li class="empty">♡ 뽑은 뒤 찜하기를 누르면 여기에 담겨요</li>';
+    }
+    $("savedList").innerHTML = html;
+    $("savedCount").textContent = saved.length + "/" + MAX_SAVED;
+    $("btnPickSaved").hidden = saved.length < 2;
+  }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
   function show(r) {
+    setTimeout(renderHeart, 0);
     $("rPrice").textContent = won(r.price);
     $("rWalk").textContent = "도보 " + r.walk + "분";
     $("rArea").textContent = r.area;
     $("rTip").textContent = r.tip || "";
-    $("rMap").href = r.map || "https://map.kakao.com/?q=" + encodeURIComponent(r.area + " " + r.name);
+    $("rMap").href = mapUrl(r);
   }
 
   var tt;
@@ -177,8 +216,18 @@
     var b = e.target.closest("button"); if (!b) return;
     toggle(s.types, b.dataset.v); save(); renderAll();
   });
-  $("btnTurn").addEventListener("click", turn);
-  $("knob").addEventListener("click", turn);
+  $("btnTurn").addEventListener("click", function () { turn(); });
+  $("knob").addEventListener("click", function () { turn(); });
+  $("btnPickSaved").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(function () { turn(true); }, 350); });
+  $("rHeart").addEventListener("click", toggleSave);
+  $("savedList").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    saved.splice(+b.dataset.i, 1); store.set("saved", saved); renderSaved();
+  });
+  var sb = $("btnSound");
+  function renderSound() { var on = snd.isOn ? snd.isOn() : false; sb.textContent = on ? "🔊" : "🔇"; sb.setAttribute("aria-pressed", on); }
+  sb.addEventListener("click", function () { if (snd.toggle) snd.toggle(); renderSound(); });
+  renderSound(); renderSaved();
   $("rOk").addEventListener("click", function () { if (!busy) closeReveal(false); });
   $("rAgain").addEventListener("click", function () { if (!busy) closeReveal(true); });
   renderAll();
