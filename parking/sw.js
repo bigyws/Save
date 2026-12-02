@@ -1,5 +1,5 @@
 // 잠시 주차 QR: 한 번 열면 인터넷이 약해도 열리도록 저장
-const CACHE = 'parking-qr-v6';
+const CACHE = 'parking-qr-v7';
 const FILES = ['./', './index.html', './qrcode.js', './call.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', (e) => {
