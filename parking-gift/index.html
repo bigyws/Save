@@ -24,6 +24,9 @@
   .mini-guide .slide { flex: 0 0 236px; scroll-snap-align: center; }
   .linkbtn { background: none; border: 0; color: var(--sub); font: 500 13px "Noto Sans KR", sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
   .danger { color: var(--bad) !important; border-color: rgba(255,93,93,.4) !important; }
+  #vVisit h1 { margin-bottom: 20px; }
+  #ownerNote { color: var(--accent); font-weight: 700; font-size: 18px; }
+  label.lbl.phone-lbl { font-size: 23px; color: #fff; font-weight: 900; text-align: center; margin-bottom: 12px; }
   .gift-hero { font-size: 54px; text-align: center; margin: 6px 0 4px; }
 </style>
 </head>
@@ -122,13 +125,12 @@
   <section id="vVisit" class="hidden">
     <div><span class="badge"><span class="p-mark">P</span>주차 연락</span></div>
     <h1>잠시 주차 중입니다</h1>
-    <p class="lead" id="visitLead">차를 빼야 하시면 <b>내 전화번호</b>를 남겨 주세요. 차주에게 바로 알림이 가고, 차주가 전화나 문자로 연락드립니다.</p>
     <div class="note" id="noteBox"><span class="q">“</span><span id="ownerNote"></span></div>
 
     <div class="card" id="visitCard">
       <form id="visitForm" autocomplete="off">
         <div class="center"><div class="plate-view hidden" id="plateView"><div class="band"></div><span id="plateText"></span></div></div>
-        <label class="lbl" for="visitorPhone">내 전화번호</label>
+        <label class="lbl phone-lbl" for="visitorPhone">전화번호 남겨 주세요.</label>
         <input class="tel-in" id="visitorPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
         <div class="field" style="margin-top:18px">
           <label class="lbl">전할 말</label>
@@ -368,7 +370,6 @@
     show('vVisit');
     $('ownerNote').textContent = info.note || '잠시 주차합니다. 번호 남겨주시면 바로 연락드릴게요.';
     if (info.plate) { $('plateText').textContent = info.plate; $('plateView').classList.remove('hidden'); }
-    if (info.callable) $('visitLead').innerHTML = '차를 빼야 하시면 <b>내 전화번호</b>를 남겨 주세요. 차주에게 알림이 가고, 남기신 뒤에는 <b>차주에게 바로 전화</b>할 수도 있어요.';
     let words = '차 좀 빼주세요', timer = null;
     const phoneIn = $('visitorPhone'), msg = $('visitMsg'), btn = $('sendBtn');
     try { const last = localStorage.getItem('parking-my-phone'); if (last) phoneIn.value = prettyPhone(last); } catch (e) {}
