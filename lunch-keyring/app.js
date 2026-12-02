@@ -8,6 +8,7 @@
   var LIST = window.RESTAURANTS || [];
   var TYPES = ["한식", "중식", "일식", "분식", "양식", "국밥"];
   var COLOR = { "한식": "#E8402B", "중식": "#FFB400", "일식": "#3B82F6", "분식": "#FF6FA5", "양식": "#22A06B", "국밥": "#8B5CF6" };
+  var CAPSULE = ["#E8402B", "#FF8A1F", "#FFC93C", "#9BD13B", "#22A06B", "#22B8CF", "#3B82F6", "#6366F1", "#8B5CF6", "#FF6FA5", "#F472B6", "#14B8A6"];
   var P_MIN = 5000, P_MAX = 20000, P_STEP = 1000;
 
   var store = {
@@ -37,15 +38,15 @@
       var hw = Math.sqrt(50 * 50 - (y - 50) * (y - 50)) - c - 3;
       for (var x = 50 - hw + (row % 2 ? c : 0); x <= 50 + hw + 0.01; x += CAP) out.push([x, y]);
     }
-    return out;
+    return out.slice(0, Math.round(out.length * 2 / 3));   // 아래쪽부터 2/3만
   })();
   function renderBalls() {
     var pool = matches(), html = "";
     SLOTS.forEach(function (sl, i) {
-      var r = pool.length ? pool[(i * 7) % pool.length] : null;
+      var r = pool.length ? CAPSULE[(i * 5) % CAPSULE.length] : null;
       var jx = ((i * 37) % 7) - 3, jy = ((i * 53) % 5) - 2;   // 조금씩 흐트러지게
       html += '<div class="cap' + (r ? "" : " ghost") + '" style="left:' + (sl[0] - CAP / 2 + jx * .3) + "%;top:" + (sl[1] - CAP / 2 + jy * .3) + "%;" +
-        (r ? "--c:" + COLOR[r.type] + ";" : "") + "--r:" + ((i * 47) % 360) + 'deg"><i class="top"></i><i class="bot"></i></div>';
+        (r ? "--c:" + r + ";" : "") + "--r:" + ((i * 47) % 360) + 'deg"><i class="top"></i><i class="bot"></i></div>';
     });
     $("balls").innerHTML = html;
   }
@@ -88,7 +89,7 @@
   var last = null, busy = false, turns = 0, timers = [];
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
-  function lock(on) { busy = on; ["btnTurn", "btnAgain"].forEach(function (id) { $(id).disabled = on; }); }
+  function lock(on) { busy = on; ["btnTurn", "rAgain"].forEach(function (id) { $(id).disabled = on; }); }
 
   function turn() {
     if (busy) return;
@@ -96,6 +97,7 @@
     if (!pool.length) { toast("통이 비었어요. 조건을 넓혀 보세요"); return; }
     var cand = pool.length > 1 ? pool.filter(function (r) { return r !== last; }) : pool;
     var choice = cand[Math.floor(Math.random() * cand.length)];
+    var capColor = CAPSULE[Math.floor(Math.random() * CAPSULE.length)];
     lock(true); timers = [];
 
     var m = $("machine"), drop = $("drop");
@@ -108,21 +110,21 @@
 
     at(1350, function () {
       m.classList.remove("shake"); m.classList.add("thud");
-      drop.style.setProperty("--c", COLOR[choice.type]);
+      drop.style.setProperty("--c", capColor);
       drop.hidden = false; void drop.offsetWidth; drop.classList.add("fall");
       buzz(180);   // 쿵!
     });
-    at(1900, function () { m.classList.remove("thud"); openReveal(choice); });
+    at(1900, function () { m.classList.remove("thud"); openReveal(choice, capColor); });
   }
 
-  function openReveal(r) {
+  function openReveal(r, capColor) {
     var rv = $("reveal"), cap = $("bigCap");
     rv.classList.remove("open"); rv.hidden = false;
-    cap.style.setProperty("--c", COLOR[r.type]);
+    cap.style.setProperty("--c", capColor);
     $("rType").textContent = r.type; $("rType").style.background = COLOR[r.type];
-    $("rName").textContent = r.name; $("rMenu").textContent = (r.menu || "") + " · " + won(r.price);
+    $("rName").textContent = r.name; $("rMenu").textContent = r.menu || "";
     // 색종이
-    var cols = ["#FFD54A", "#FF6FA5", "#3B82F6", "#22A06B", "#fff", COLOR[r.type]], html = "";
+    var cols = CAPSULE.concat(["#fff", capColor]), html = "";
     for (var i = 0; i < 70; i++) {
       var ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 260;
       html += '<i style="--c:' + cols[i % cols.length] + ";--x:" + (Math.cos(ang) * dist).toFixed(0) + "px;--y:" +
@@ -145,21 +147,15 @@
     $("reveal").hidden = true; $("reveal").classList.remove("open"); lock(false);
     $("btnTurn").textContent = "한 번 더 돌리기";
     $("coin").textContent = turns + "번째 뽑기";
-    if (again) { window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(turn, 350); }
-    else $("prize").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("drop").hidden = true; $("drop").classList.remove("fall", "open");   // 나온 캡슐 치우기
+    if (again) setTimeout(turn, 300);
   }
   function show(r) {
-    var p = $("prize");
-    p.style.setProperty("--c", COLOR[r.type]);
-    p.hidden = true; void p.offsetWidth; p.hidden = false;
-    $("pType").textContent = r.type;
-    $("pName").textContent = r.name;
-    $("pMenu").textContent = r.menu || "";
-    $("pPrice").textContent = won(r.price);
-    $("pWalk").textContent = "도보 " + r.walk + "분";
-    $("pArea").textContent = r.area;
-    $("pTip").textContent = r.tip || "";
-    $("btnMap").href = r.map || "https://map.kakao.com/?q=" + encodeURIComponent(r.area + " " + r.name);
+    $("rPrice").textContent = won(r.price);
+    $("rWalk").textContent = "도보 " + r.walk + "분";
+    $("rArea").textContent = r.area;
+    $("rTip").textContent = r.tip || "";
+    $("rMap").href = r.map || "https://map.kakao.com/?q=" + encodeURIComponent(r.area + " " + r.name);
   }
 
   var tt;
@@ -183,7 +179,6 @@
   });
   $("btnTurn").addEventListener("click", turn);
   $("knob").addEventListener("click", turn);
-  $("btnAgain").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(turn, 350); });
   $("rOk").addEventListener("click", function () { if (!busy) closeReveal(false); });
   $("rAgain").addEventListener("click", function () { if (!busy) closeReveal(true); });
   renderAll();

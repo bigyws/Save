@@ -68,20 +68,7 @@ button{border:0;background:none;cursor:pointer}
 .btn:active{transform:translateY(2px)}
 .btn:disabled{opacity:.6}
 
-/* ---------- 당첨 ---------- */
-.prize{margin-top:22px;background:#fff;border-radius:24px;padding:22px;box-shadow:0 20px 40px -24px rgba(120,60,10,.5);border-top:10px solid var(--c,#E8402B);animation:rise .45s cubic-bezier(.2,1.3,.4,1)}
-@keyframes rise{from{transform:translateY(24px) scale(.96);opacity:0}}
-.p-head{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:15px;font-weight:700}
-.dot{width:14px;height:14px;border-radius:50%;background:var(--c,#E8402B)}
-.badge{display:inline-block;margin-top:14px;padding:5px 13px;border-radius:99px;background:var(--c,#E8402B);color:#fff;font-weight:900;font-size:14px}
-.p-name{font-size:clamp(32px,9vw,40px);line-height:1.15;margin:10px 0 6px;word-break:keep-all}
-.p-menu{font-size:18px;color:#3A302B}
-.p-info{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin:18px 0 0;padding-top:16px;border-top:2px dashed var(--line)}
-.p-info dt{font-size:14px;color:var(--sub);margin-bottom:4px}
-.p-info dd{margin:0;font-weight:900;font-size:19px;white-space:nowrap;letter-spacing:-.02em}
-.p-tip{margin:14px 0 0;font-size:16px;color:var(--sub)}
-.p-tip:empty{display:none}
-.p-actions{display:flex;gap:8px;margin-top:18px}
+.badge{display:inline-block;padding:5px 13px;border-radius:99px;background:var(--c,#E8402B);color:#fff;font-weight:900;font-size:14px}
 
 /* ---------- 조건 ---------- */
 .panel{margin-top:22px;background:#fff;border-radius:24px;padding:24px 22px 22px;box-shadow:0 10px 30px -24px rgba(120,60,10,.5)}
@@ -143,7 +130,13 @@ button{border:0;background:none;cursor:pointer}
 .r-text .badge{margin-top:14px}
 .r-name{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-size:clamp(40px,12vw,56px);line-height:1.1;margin:10px 0 8px;word-break:keep-all;text-shadow:0 4px 0 rgba(0,0,0,.35)}
 .r-menu{font-size:19px;opacity:.9}
-.r-actions{display:flex;gap:8px;margin-top:28px}
+.r-info{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin:22px 0 0;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.1);text-align:left}
+.r-info dt{font-size:13px;opacity:.7;margin-bottom:3px}
+.r-info dd{margin:0;font-weight:900;font-size:17px;white-space:nowrap}
+.r-tip{margin:12px 0 0;font-size:15px;opacity:.85}
+.r-tip:empty{display:none}
+.r-actions{display:flex;gap:8px;margin-top:20px}
+.r-close{margin-top:14px;color:#fff;opacity:.7;font-size:15px;padding:8px 16px;text-decoration:underline;text-underline-offset:3px}
 .r-actions .btn.primary{margin-top:0}
 
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}

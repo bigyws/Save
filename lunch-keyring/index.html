@@ -39,24 +39,6 @@
   </section>
   <button class="btn primary" id="btnTurn">손잡이 돌리기</button>
 
-  <!-- 결과 -->
-  <section class="prize" id="prize" hidden>
-    <div class="p-head"><span class="dot" id="pDot"></span><span>당첨! 오늘 점심은</span></div>
-    <span class="badge" id="pType"></span>
-    <h2 class="p-name" id="pName"></h2>
-    <div class="p-menu" id="pMenu"></div>
-    <dl class="p-info">
-      <div><dt>가격</dt><dd id="pPrice"></dd></div>
-      <div><dt>거리</dt><dd id="pWalk"></dd></div>
-      <div><dt>지역</dt><dd id="pArea"></dd></div>
-    </dl>
-    <p class="p-tip" id="pTip"></p>
-    <div class="p-actions">
-      <button class="btn line" id="btnAgain">다시 뽑기</button>
-      <a class="btn dark" id="btnMap" target="_blank" rel="noopener">지도 보기</a>
-    </div>
-  </section>
-
   <!-- 조건 -->
   <section class="panel">
     <h2>내 점심 조건</h2>
@@ -90,10 +72,17 @@
     <span class="badge" id="rType"></span>
     <div class="r-name" id="rName"></div>
     <div class="r-menu" id="rMenu"></div>
+    <dl class="r-info">
+      <div><dt>가격</dt><dd id="rPrice"></dd></div>
+      <div><dt>거리</dt><dd id="rWalk"></dd></div>
+      <div><dt>지역</dt><dd id="rArea"></dd></div>
+    </dl>
+    <p class="r-tip" id="rTip"></p>
     <div class="r-actions">
       <button class="btn line" id="rAgain">다시 뽑기</button>
-      <button class="btn primary" id="rOk">여기로 갈래요</button>
+      <a class="btn primary" id="rMap" target="_blank" rel="noopener">지도 보기</a>
     </div>
+    <button class="r-close" id="rOk">닫기</button>
   </div>
 </div>
 
