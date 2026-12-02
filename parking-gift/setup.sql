@@ -5,6 +5,7 @@
 --    (선물받은 분들이 모두 이 봇 하나로 알림을 받습니다)
 -- 2) Supabase 대시보드 > SQL Editor > New query 에 통째로 붙여넣고 Run 을 누르세요.
 -- 3) 다시 실행해도 괜찮습니다. 등록된 카드는 지워지지 않습니다.
+--    토큰을 이미 넣었다면 '여기에-봇-토큰' 그대로 실행해도 기존 토큰이 유지됩니다.
 -- ============================================================
 
 create extension if not exists http with schema extensions;
@@ -13,12 +14,18 @@ create schema if not exists parking;
 revoke all on schema parking from public;
 
 create table if not exists parking.settings (k text primary key, v text not null);
+insert into parking.settings (k, v) values ('bot_token', '여기에-봇-토큰')
+on conflict (k) do update set v = excluded.v where excluded.v <> '여기에-봇-토큰';
 insert into parking.settings (k, v) values
-  ('bot_token', '여기에-봇-토큰'),
   ('tg_base',   'https://api.telegram.org'),
   ('site',      'https://bigyws.github.io/Save/parking/')
 on conflict (k) do update set v = excluded.v;
 delete from parking.settings where k = 'bot_name'; -- 봇이 바뀌었을 수 있으니 다시 확인
+
+-- 텔레그램을 부르는 동안 기다리는 시간 (기본 3초는 짧아서 15초로)
+alter role anon set statement_timeout = '15s';
+alter role authenticated set statement_timeout = '15s';
+notify pgrst, 'reload config';
 
 create table if not exists parking.cards (
   id         text primary key check (id ~ '^[a-z0-9]{8,16}$'),
@@ -44,6 +51,7 @@ create or replace function parking.tg(method text, body jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r jsonb;
 begin
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '6');
   select (extensions.http_post(
             parking.setting('tg_base') || '/bot' || parking.setting('bot_token') || '/' || method,
             body::text, 'application/json')).content::jsonb
@@ -119,25 +127,33 @@ end $$;
 -- 봇에 온 "/start 카드번호" 메시지를 모두 읽어 카드와 텔레그램을 연결
 create or replace function parking.sync_links() returns void
 language plpgsql security definer set search_path = '' as $$
-declare r jsonb; u jsonb; card text; chat bigint; last_id bigint := null;
+declare r jsonb; last_id bigint; card text; chat bigint; prev bigint;
 begin
-  r := parking.tg('getUpdates', '{"limit":100,"allowed_updates":["message"]}'::jsonb);
+  r := parking.tg('getUpdates', '{"limit":100,"timeout":0,"allowed_updates":["message"]}'::jsonb);
   if coalesce((r->>'ok')::boolean, false) is not true then return; end if;
-  for u in select * from jsonb_array_elements(coalesce(r->'result', '[]'::jsonb)) loop
-    last_id := greatest(coalesce(last_id, 0), (u->>'update_id')::bigint);
-    card := substring(u->'message'->>'text' from '^/start\s+([a-z0-9]{8,16})\s*$');
-    chat := (u->'message'->'chat'->>'id')::bigint;
-    if card is not null and chat is not null and (u->'message'->'chat'->>'type') = 'private' then
+  select max((u->>'update_id')::bigint) into last_id from jsonb_array_elements(coalesce(r->'result', '[]'::jsonb)) u;
+  if last_id is null then return; end if;
+  -- 같은 메시지를 두 번 처리하지 않도록 먼저 '읽음' 처리
+  perform parking.tg('getUpdates', jsonb_build_object('offset', last_id + 1, 'limit', 1, 'timeout', 0));
+  for card, chat in
+    select distinct on (x.card) x.card, x.chat from (
+      select substring(u->'message'->>'text' from '^/start\s+([a-z0-9]{8,16})\s*$') as card,
+             (u->'message'->'chat'->>'id')::bigint as chat,
+             (u->>'update_id')::bigint as uid
+        from jsonb_array_elements(r->'result') u
+       where (u->'message'->'chat'->>'type') = 'private') x
+     where x.card is not null and x.chat is not null
+     order by x.card, x.uid desc
+  loop
+    select chat_id into prev from parking.cards where id = card;
+    if found then
       update parking.cards set chat_id = chat where id = card;
-      if found then
+      if prev is distinct from chat then
         perform parking.tg('sendMessage', jsonb_build_object('chat_id', chat,
           'text', '✅ 주차 카드 알림이 연결됐어요!' || chr(10) || '누군가 QR을 찍고 번호를 남기면 여기로 알려드릴게요.'));
       end if;
     end if;
   end loop;
-  if last_id is not null then
-    perform parking.tg('getUpdates', jsonb_build_object('offset', last_id + 1, 'limit', 1, 'timeout', 0));
-  end if;
 end $$;
 
 create or replace function parking.send_alert(c parking.cards, visitor text, words text, test boolean) returns boolean
@@ -170,6 +186,10 @@ begin
   select * into c from parking.cards where id = p_id;
   if not found then
     return json_build_object('ok', true, 'registered', false, 'bot', parking.bot_name());
+  end if;
+  if c.chat_id is null then
+    perform parking.sync_links();
+    select * into c from parking.cards where id = p_id;
   end if;
   return json_build_object('ok', true, 'registered', true, 'plate', c.plate, 'note', c.note,
                            'linked', c.chat_id is not null, 'callable', c.phone is not null);
@@ -262,8 +282,12 @@ create or replace function public.card_alert(p_id text, p_visitor text, p_words 
 language plpgsql security definer set search_path = '' as $$
 declare c parking.cards; d text := parking.digits(p_visitor); wait int;
 begin
-  select * into c from parking.cards where id = p_id for update;
+  select * into c from parking.cards where id = p_id;
   if not found then return json_build_object('ok', false, 'error', 'NOT_REGISTERED'); end if;
+  if c.chat_id is null then
+    perform parking.sync_links();
+    select * into c from parking.cards where id = p_id;
+  end if;
   if c.chat_id is null then return json_build_object('ok', false, 'error', 'NOT_LINKED'); end if;
   if not parking.phone_ok(d) then return json_build_object('ok', false, 'error', 'BAD_PHONE'); end if;
   if c.last_alert is not null and c.last_alert > now() - interval '30 seconds' then
