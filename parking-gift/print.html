@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="robots" content="noindex">
+<title>선물용 주차카드 인쇄</title>
+<link rel="icon" href="../parking/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .designs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .design {
+    position: relative; background: var(--bg2); border: 2px solid var(--line); border-radius: 14px;
+    padding: 8px; cursor: pointer; transition: border-color .15s;
+  }
+  .design.on { border-color: var(--accent); }
+  .design img { width: 100%; display: block; border-radius: 8px; aspect-ratio: 12 / 17; background: #1d2230; }
+  .design .tick {
+    position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(0,0,0,.55); border: 2px solid #fff; display: grid; place-items: center; font-weight: 900; color: transparent;
+  }
+  .design.on .tick { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .design .meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
+  .design .meta b { font-size: 13px; }
+  .count { display: flex; align-items: center; gap: 4px; }
+  .count button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+  .count span { min-width: 22px; text-align: center; font-weight: 900; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg button { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font: 700 15px "Noto Sans KR", sans-serif; cursor: pointer; }
+  .seg button.on { border-color: var(--accent); color: var(--accent); background: rgba(255,200,61,.1); }
+  .seg small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; }
+  .total { text-align: center; color: var(--sub); font-size: 14px; margin-top: 14px; }
+  .total b { color: var(--accent); }
+  #preview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  #preview img { width: 100%; border-radius: 6px; display: block; cursor: pointer; }
+  .wrap { max-width: 520px; }
+
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    html, body { background: #fff !important; }
+    .wrap, .toast { display: none !important; }
+    #printArea { display: block; }
+    .sheet { width: 210mm; height: 297mm; page-break-after: always; break-after: page; display: grid; place-items: center; overflow: hidden; }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+    .sheet.one img { width: 196mm; height: 277.6mm; }
+    .sheet.four { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; padding: 6mm; gap: 4mm; }
+    .sheet.four img { width: 96mm; height: 136mm; }
+    .sheet img { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><span class="badge"><span class="p-mark">P</span>선물용 주차카드</span></div>
+  <h1>빈 카드 먼저<br>인쇄하기</h1>
+  <p class="lead">카드마다 <b>다른 QR</b>이 들어가요. 선물받은 분이 처음 QR을 찍으면 <b>차량번호·전화번호를 등록</b>하고, 그다음부터 주차 연락 카드로 쓰입니다.</p>
+
+  <div class="card">
+    <label class="lbl">1. 문구 고르기 (눌러서 선택, 개수 조절)</label>
+    <div class="designs" id="designs"></div>
+  </div>
+
+  <div class="card">
+    <label class="lbl">2. A4 한 장에</label>
+    <div class="seg" id="layout">
+      <button type="button" data-n="1" class="on">1개 (크게)<small>앞유리용 큰 카드</small></button>
+      <button type="button" data-n="4">4개 (작게)<small>잘라서 나눠주기</small></button>
+    </div>
+    <div class="total" id="total"></div>
+    <button class="btn" id="makeBtn" type="button">카드 만들기</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card hidden" id="readyCard">
+    <label class="lbl" id="readyLbl"></label>
+    <button class="btn" id="printBtn" type="button">🖨 인쇄 / PDF로 저장</button>
+    <div class="hint" style="text-align:center">인쇄 창에서 <b>배경 그래픽</b>을 켜 주세요. 카드를 누르면 그림 파일로 받아요.</div>
+    <div id="preview"></div>
+  </div>
+
+  <footer><a href="./">선물 카드 안내</a> · <a href="../parking/">내 주차 QR 만들기</a></footer>
+</div>
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../parking/qrcode.js"></script>
+<script src="card.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const DESIGNS = window.PARKING_DESIGNS;
+  const counts = {}; DESIGNS.forEach((d) => (counts[d.id] = d.id <= 5 ? 1 : 0));
+  let perPage = 1;
+  const BASE = new URL('./', location.href).href;
+  const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
+  function newCode() {
+    const b = crypto.getRandomValues(new Uint8Array(10));
+    return Array.from(b, (x) => ABC[x % ABC.length]).join('');
+  }
+
+  // 문구 선택 칸
+  $('designs').innerHTML = DESIGNS.map((d) => `
+    <div class="design" data-id="${d.id}">
+      <img alt="${d.title.join(' ')}">
+      <div class="tick">✓</div>
+      <div class="meta"><b>${d.id === 6 ? '내 카드 문구' : d.id + '번'}</b>
+        <div class="count"><button type="button" data-d="-1">−</button><span>0</span><button type="button" data-d="1">+</button></div>
+      </div>
+    </div>`).join('');
+  function paint() {
+    document.querySelectorAll('.design').forEach((el) => {
+      const n = counts[el.dataset.id];
+      el.classList.toggle('on', n > 0);
+      el.querySelector('.count span').textContent = n;
+    });
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const pages = Math.ceil(total / perPage);
+    $('total').innerHTML = total ? `카드 <b>${total}장</b> · A4 <b>${pages}장</b>` : '문구를 하나 이상 골라 주세요';
+    $('makeBtn').disabled = !total;
+  }
+  $('designs').addEventListener('click', (e) => {
+    const box = e.target.closest('.design'); if (!box) return;
+    const id = box.dataset.id;
+    const btn = e.target.closest('button');
+    if (btn) counts[id] = Math.max(0, Math.min(50, counts[id] + Number(btn.dataset.d)));
+    else counts[id] = counts[id] ? 0 : 1;
+    paint();
+  });
+  $('layout').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    perPage = Number(b.dataset.n);
+    document.querySelectorAll('#layout button').forEach((x) => x.classList.toggle('on', x === b));
+    paint();
+  });
+  paint();
+
+  // 미리보기 그림
+  (async () => {
+    for (const d of DESIGNS) {
+      const c = await drawParkingCard(BASE + '?c=sample0000', d, 'sample0000');
+      document.querySelector(`.design[data-id="${d.id}"] img`).src = c.toDataURL('image/jpeg', 0.7);
+    }
+  })();
+
+  // 카드 만들기
+  let made = [];
+  $('makeBtn').onclick = async () => {
+    const btn = $('makeBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>만드는 중…';
+    made = [];
+    try {
+      for (const d of DESIGNS) {
+        for (let i = 0; i < counts[d.id]; i++) {
+          const code = newCode();
+          const c = await drawParkingCard(BASE + '?c=' + code, d, code);
+          made.push({ code, design: d.id, url: c.toDataURL('image/png') });
+        }
+      }
+      const area = $('printArea');
+      area.innerHTML = '';
+      for (let i = 0; i < made.length; i += perPage) {
+        const sheet = document.createElement('div');
+        sheet.className = 'sheet ' + (perPage === 1 ? 'one' : 'four');
+        sheet.innerHTML = made.slice(i, i + perPage).map((m) => `<img src="${m.url}" alt="">`).join('');
+        area.appendChild(sheet);
+      }
+      $('preview').innerHTML = made.map((m, i) => `<img src="${m.url}" data-i="${i}" alt="카드 ${m.code}">`).join('');
+      $('readyLbl').textContent = `카드 ${made.length}장 준비 완료 (A4 ${Math.ceil(made.length / perPage)}장)`;
+      $('readyCard').classList.remove('hidden');
+      try {
+        const log = JSON.parse(localStorage.getItem('gift-cards') || '[]');
+        made.forEach((m) => log.push({ code: m.code, design: m.design, at: Date.now() }));
+        localStorage.setItem('gift-cards', JSON.stringify(log));
+      } catch (e) {}
+      $('readyCard').scrollIntoView({ behavior: 'smooth' });
+      toast('카드를 만들었어요');
+    } finally {
+      btn.innerHTML = '카드 다시 만들기'; btn.disabled = false;
+    }
+  };
+  $('preview').addEventListener('click', (e) => {
+    const img = e.target.closest('img'); if (!img) return;
+    const m = made[img.dataset.i];
+    const a = document.createElement('a'); a.href = m.url; a.download = `주차카드_${m.design}번_${m.code}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('printBtn').onclick = () => window.print();
+})();
+</script>
+</body>
+</html>
