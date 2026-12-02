@@ -40,26 +40,61 @@
     }
     return out.slice(0, Math.round(out.length * 2 / 3));   // 아래쪽부터 2/3만
   })();
-  function renderBalls() {
-    var pool = matches(), html = "";
-    SLOTS.forEach(function (sl, i) {
-      var r = pool.length ? CAPSULE[(i * 5) % CAPSULE.length] : null;
-      var jx = ((i * 37) % 7) - 3, jy = ((i * 53) % 5) - 2;   // 조금씩 흐트러지게
-      html += '<div class="cap' + (r ? "" : " ghost") + '" style="left:' + (sl[0] - CAP / 2 + jx * .3) + "%;top:" + (sl[1] - CAP / 2 + jy * .3) + "%;" +
-        (r ? "--c:" + r + ";" : "") + "--r:" + ((i * 47) % 360) + 'deg"><i class="top"></i><i class="bot"></i></div>';
-    });
-    $("balls").innerHTML = html;
+  // 통 안에 남은 캡슐 색들 (뽑을 때마다 하나씩 빠지고, 적어지면 다시 채워요)
+  var REFILL_AT = 5;
+  var inDome = fullDome();
+  function fullDome() { return SLOTS.map(function (_, i) { return CAPSULE[(i * 5 + Math.floor(Math.random() * 3)) % CAPSULE.length]; }); }
+  function placeAt(el, i, jitter) {   // 아래쪽 자리부터 차곡차곡 (중력)
+    var sl = SLOTS[i], jx = jitter ? ((i * 37) % 7 - 3) * .3 : 0, jy = jitter ? ((i * 53) % 5 - 2) * .3 : 0;
+    el.style.left = (sl[0] - CAP / 2 + jx) + "%"; el.style.top = (sl[1] - CAP / 2 + jy) + "%";
   }
-  function scramble() {   // 돌릴 때마다 캡슐 자리를 섞고 흔들림 방향을 새로
-    var caps = $("balls").children, order = SLOTS.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; });
+  function renderBalls(dropIn) {
+    var empty = !matches().length, box = $("balls");
+    box.innerHTML = inDome.map(function (c, i) {
+      return '<div class="cap' + (empty ? " ghost" : "") + '" style="' + (empty ? "" : "--c:" + c + ";") + "--r:" + ((i * 47) % 360) + 'deg"><i class="top"></i><i class="bot"></i></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.children, function (el, i) {
+      if (dropIn) {   // 위에서 우르르 쏟아지며 채워지기
+        el.style.left = (SLOTS[i][0] - CAP / 2) + "%"; el.style.top = (-20 - Math.random() * 40) + "%";
+        el.style.transitionDelay = (Math.random() * .5).toFixed(2) + "s";
+      } else placeAt(el, i, true);
+    });
+    if (dropIn) requestAnimationFrame(function () { requestAnimationFrame(function () {
+      Array.prototype.forEach.call(box.children, function (el, i) { placeAt(el, i, true); });
+      setTimeout(function () { Array.prototype.forEach.call(box.children, function (el) { el.style.transitionDelay = ""; }); }, 1300);
+    }); });
+  }
+  function scramble() {   // 돌릴 때 남은 캡슐끼리 자리를 섞고 흔들림 방향을 새로
+    var caps = $("balls").children, order = [];
+    for (var k = 0; k < caps.length; k++) order.push(k);
+    order.sort(function () { return Math.random() - .5; });
     Array.prototype.forEach.call(caps, function (el, i) {
-      var sl = SLOTS[order[i]];
-      el.style.left = (sl[0] - CAP / 2) + "%"; el.style.top = (sl[1] - CAP / 2) + "%";
+      placeAt(el, order[i], false);
       el.style.setProperty("--dx", (Math.random() * 16 - 8).toFixed(1) + "px");
       el.style.setProperty("--dy", (-8 - Math.random() * 22).toFixed(1) + "px");
       el.style.setProperty("--rot", (Math.random() * 120 - 60).toFixed(0) + "deg");
       el.style.animationDelay = (-Math.random() * .2).toFixed(2) + "s";
     });
+  }
+  function takeOne() {   // 맨 아래 출구 쪽 캡슐 하나를 빼서 그 색을 돌려줘요
+    var box = $("balls"), caps = box.children, pick = 0, best = -1;
+    Array.prototype.forEach.call(caps, function (el, i) { var t = parseFloat(el.style.top); if (t > best) { best = t; pick = i; } });
+    var el = caps[pick], color = inDome[pick];
+    if (el) {
+      el.style.transition = "top .35s ease-in, left .35s ease-in, opacity .35s";
+      el.style.left = (50 - CAP / 2) + "%"; el.style.top = "100%"; el.style.opacity = "0";
+      setTimeout(function () { el.remove(); settle(); }, 360);
+    }
+    inDome.splice(pick, 1);
+    return color;
+  }
+  function settle() {   // 빠진 자리로 남은 캡슐들이 내려앉기
+    Array.prototype.forEach.call($("balls").children, function (el, i) { placeAt(el, i, true); });
+  }
+  function refillIfLow() {
+    if (inDome.length > REFILL_AT) return;
+    inDome = fullDome(); renderBalls(true);
+    toast("캡슐을 다시 가득 채웠어요");
   }
 
   /* ---------- 조건 화면 ---------- */
@@ -99,7 +134,7 @@
     if (!pool.length) { toast(fromSaved === true ? "찜한 점심이 없어요" : "통이 비었어요. 조건을 넓혀 보세요"); return; }
     var cand = pool.length > 1 ? pool.filter(function (r) { return !last || r.name !== last.name; }) : pool;
     var choice = cand[Math.floor(Math.random() * cand.length)];
-    var capColor = CAPSULE[Math.floor(Math.random() * CAPSULE.length)];
+    var capColor = null;
     lock(true); timers = [];
 
     var m = $("machine"), drop = $("drop");
@@ -112,6 +147,7 @@
 
     at(1350, function () {
       m.classList.remove("shake"); m.classList.add("thud");
+      capColor = takeOne() || CAPSULE[Math.floor(Math.random() * CAPSULE.length)];
       drop.style.setProperty("--c", capColor);
       drop.hidden = false; void drop.offsetWidth; drop.classList.add("fall");
       buzz(180); snd.thud();   // 쿵!
@@ -148,9 +184,11 @@
     timers.forEach(clearTimeout); timers = [];
     $("reveal").hidden = true; $("reveal").classList.remove("open"); lock(false);
     $("btnTurn").textContent = "한 번 더 돌리기";
-    $("coin").textContent = turns + "번째 뽑기";
+    $("coin").textContent = "남은 캡슐 " + inDome.length + "개";
     $("drop").hidden = true; $("drop").classList.remove("fall", "open");   // 나온 캡슐 치우기
-    if (again) setTimeout(turn, 300);
+    var low = inDome.length <= REFILL_AT;
+    setTimeout(refillIfLow, again ? 0 : 400);
+    if (again) setTimeout(turn, low ? 1500 : 300);
   }
   /* ---------- 찜 (최대 3개) ---------- */
   var MAX_SAVED = 3;
@@ -228,6 +266,7 @@
   function renderSound() { var on = snd.isOn ? snd.isOn() : false; sb.textContent = on ? "🔊" : "🔇"; sb.setAttribute("aria-pressed", on); }
   sb.addEventListener("click", function () { if (snd.toggle) snd.toggle(); renderSound(); });
   renderSound(); renderSaved();
+  $("coin").textContent = "남은 캡슐 " + inDome.length + "개";
   $("rOk").addEventListener("click", function () { if (!busy) closeReveal(false); });
   $("rAgain").addEventListener("click", function () { if (!busy) closeReveal(true); });
   renderAll();
