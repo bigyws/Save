@@ -53,6 +53,24 @@ def text_path(text, weight, size, x, y_base):
         cx += F['hmtx'][g][0] * k
     return out
 
+
+RING = 0.11   # 동그라미 링 굵기 (글자 크기 대비)
+def circled_line(text, weight, size, x, y_base):
+    """'① QR 찍기' 처럼 맨 앞 동그라미 숫자를 굵은 링으로 직접 그림"""
+    F = FONTS[weight]; k = size / F['upm']
+    first, rest = text[0], text[1:]
+    adv = F['hmtx'][F['cmap'][ord(first)]][0] * k
+    digit = str(ord(first) - 0x245F)
+    cx, cy = x + adv / 2, (H - y_base) + 0.38 * size     # PS 좌표 (위가 +)
+    ro = 0.45 * size; ri = ro - RING * size
+    out = [f'{cx+ro:.2f} {cy:.2f} m', f'{cx:.2f} {cy:.2f} {ro:.2f} 0 360 arc', 'h',
+           f'{cx+ri:.2f} {cy:.2f} m', f'{cx:.2f} {cy:.2f} {ri:.2f} 360 0 arcn', 'h']
+    ds = size * 0.62
+    dw = width(digit, 900, ds)
+    out += text_path(digit, 900, ds, cx - dw / 2, H - (cy - CAP * ds / 1000 / 2))
+    out += text_path(rest, weight, size, x + adv, y_base)
+    return out
+
 def rrect(x, y, w, h, r):
     X, Y = x, H - y - h   # 아래 왼쪽
     return [f'{X+r:.2f} {Y:.2f} m', f'{X+w:.2f} {Y:.2f} {X+w:.2f} {Y+h:.2f} {r:.2f} arct',
@@ -79,7 +97,7 @@ def card(did, title, sub, code):
     st = fit(steps, 116, 900, W - 160, 60)
     sw = max(width(t, 900, st) for t in steps)
     sy = qy + qs + 175
-    for i, t in enumerate(steps): holes += text_path(t, 900, st, (W - sw) / 2, sy + i * round(st * 1.15))
+    for i, t in enumerate(steps): holes += circled_line(t, 900, st, (W - sw) / 2, sy + i * round(st * 1.15))
 
     if GLOW: holes += rrect(qx, qy, qs, qs, 44)   # QR 판도 투명
     # 1) 배경 그라데이션 (흰 글씨 자리는 뚫림)
