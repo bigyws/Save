@@ -28,8 +28,8 @@
 ## 처음 한 번 설정
 
 1. **Supabase**: 선물용 주차카드와 같은 프로젝트를 써도 됩니다(이미 `config.js` 에 그 주소가 들어 있음). 새로 만들려면 https://supabase.com → New project (Region: Seoul) 후 Project URL·publishable 키를 `config.js` 에 넣기.
-2. **SQL Editor** → New query → `setup.sql` 통째로 붙여넣기 → 맨 위 설명대로 `'여기에-학교-이름'`, `'여기에-관리자-비밀번호'`, `'여기에-경비실-비밀번호'` 세 곳을 바꾸고 **Run**.
+2. **SQL Editor** → New query → `setup.sql` 통째로 붙여넣기 → **맨 위 세 줄**(학교 이름·관리자 비밀번호·경비실 비밀번호)의 작은따옴표 안 글자만 바꾸고 **Run** → 아래 결과 표에 '예'가 세 개 나오면 성공.
 3. 방문 관리에 관리자 비밀번호로 들어가 **경비실 QR 인쇄**.
 
-- 비밀번호·학교 이름을 바꾸려면 그 부분만 바꿔 `setup.sql` 을 다시 Run (등록된 방문은 그대로).
+- 비밀번호·학교 이름을 바꾸려면 맨 위 세 줄에 새 값을 넣어 `setup.sql` 을 다시 Run (등록된 방문은 그대로, '여기에-…' 그대로 둔 항목은 유지).
 - QR 안내문 사진이 밖에 퍼져서 QR을 바꾸고 싶으면 SQL Editor에서 `delete from school.settings where k = 'gate_key';` 실행 후 `setup.sql` 다시 Run → 새 QR 인쇄.

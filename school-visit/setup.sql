@@ -1,15 +1,21 @@
 -- ============================================================
 -- 학부모 방문 QR: Supabase에서 한 번만 실행하는 설정
 --
--- 1) 아래 세 곳을 바꾸세요.
---      '여기에-학교-이름'        → 예) 행복초등학교
---      '여기에-관리자-비밀번호'  → 방문 등록하는 선생님·행정실용 (6자 이상)
---      '여기에-경비실-비밀번호'  → 경비실 화면용 (보기만 가능, 4자 이상)
--- 2) Supabase 대시보드 > SQL Editor > New query 에 통째로 붙여넣고 Run.
--- 3) 다시 실행해도 괜찮습니다. 등록된 방문은 지워지지 않습니다.
---    '여기에-…' 를 그대로 둔 채 실행하면 이미 넣은 값이 유지됩니다.
+-- ▼▼▼ 아래 세 줄의 '작은따옴표 안 글자'만 바꾸세요 ▼▼▼
+-- ============================================================
+create temp table if not exists sv_input (school_name text, admin_pw text, guard_pw text);
+truncate sv_input;
+insert into sv_input values (
+  '여기에-학교-이름',          -- 학교 이름        예) '행복초등학교'
+  '여기에-관리자-비밀번호',    -- 관리자 비밀번호  예) 'school2026'  (선생님·행정실용)
+  '여기에-경비실-비밀번호'     -- 경비실 비밀번호  예) 'gate1234'    (경비실용, 보기만 가능)
+);
+-- ============================================================
+-- ▲▲▲ 여기까지만 바꾸고, 오른쪽 아래 Run 을 누르세요 ▲▲▲
 --
--- 주차카드와 같은 Supabase 프로젝트에 실행해도 됩니다 (school 이라는 별도 칸에 저장).
+-- · 다시 실행해도 괜찮습니다. 등록된 방문은 지워지지 않습니다.
+-- · '여기에-…' 를 그대로 둔 항목은 이미 넣어 둔 값이 유지됩니다.
+-- · 주차카드와 같은 Supabase 프로젝트에 실행해도 됩니다 (school 이라는 별도 칸에 저장).
 -- ============================================================
 
 create schema if not exists school;
@@ -23,18 +29,19 @@ language sql immutable as $$
 $$;
 
 insert into school.settings (k, v)
-select 'school_name', '여기에-학교-이름'
-on conflict (k) do update set v = excluded.v where excluded.v <> '여기에-학교-이름';
+select 'school_name', trim(school_name) from sv_input
+ where trim(school_name) <> '' and school_name <> '여기에-학교-이름'
+on conflict (k) do update set v = excluded.v;
 
 insert into school.settings (k, v)
-select 'admin_hash', school.hash('admin', '여기에-관리자-비밀번호')
-on conflict (k) do update set v = excluded.v
- where excluded.v <> school.hash('admin', '여기에-관리자-비밀번호');
+select 'admin_hash', school.hash('admin', admin_pw) from sv_input
+ where admin_pw <> '' and admin_pw <> '여기에-관리자-비밀번호'
+on conflict (k) do update set v = excluded.v;
 
 insert into school.settings (k, v)
-select 'guard_hash', school.hash('guard', '여기에-경비실-비밀번호')
-on conflict (k) do update set v = excluded.v
- where excluded.v <> school.hash('guard', '여기에-경비실-비밀번호');
+select 'guard_hash', school.hash('guard', guard_pw) from sv_input
+ where guard_pw <> '' and guard_pw <> '여기에-경비실-비밀번호'
+on conflict (k) do update set v = excluded.v;
 
 -- 경비실 QR에 들어가는 열쇠 (처음 한 번 무작위로 만들고 그대로 유지)
 insert into school.settings (k, v)
@@ -280,3 +287,12 @@ grant execute on function public.sv_login(text), public.sv_list(text, date),
   public.sv_save(text, bigint, date, text, text, text, text, text, text, text),
   public.sv_delete(text, bigint), public.sv_mark(text, bigint, boolean),
   public.sv_checkin(text, text), public.sv_gate(text) to anon, authenticated;
+
+-- 페이지가 새 함수를 바로 찾도록 알림
+notify pgrst, 'reload schema';
+
+-- 설정 결과 확인: 아래 표에 '예' 가 세 개 나오면 성공입니다
+select coalesce(school.setting('school_name'), '(아직 없음)') as "학교 이름",
+       case when school.setting('admin_hash') is not null then '예' else '아니요 - 관리자 비밀번호를 넣으세요' end as "관리자 비밀번호 설정됨",
+       case when school.setting('guard_hash') is not null then '예' else '아니요 - 경비실 비밀번호를 넣으세요' end as "경비실 비밀번호 설정됨",
+       case when to_regprocedure('public.sv_login(text)') is not null then '예' else '아니요' end as "프로그램 설치됨";
