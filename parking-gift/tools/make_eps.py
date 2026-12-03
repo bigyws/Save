@@ -54,7 +54,7 @@ def text_path(text, weight, size, x, y_base):
     return out
 
 
-RING = 0.11   # 동그라미 링 굵기 (글자 크기 대비)
+RING = 0.09   # 동그라미 링 굵기: 글자 굵기(약 0.18)의 절반
 def circled_line(text, weight, size, x, y_base):
     """'① QR 찍기' 처럼 맨 앞 동그라미 숫자를 굵은 링으로 직접 그림"""
     F = FONTS[weight]; k = size / F['upm']
