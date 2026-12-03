@@ -58,3 +58,10 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 
 - 카드 인쇄: https://bigyws.github.io/Save/parking-gift/print.html
 - 처음 한 번: Supabase에서 `parking-gift/setup.sql` 실행, 주소와 공개 키를 `parking-gift/config.js` 에 넣기
+
+## 학부모 방문 QR
+
+전날 학교에서 학부모 방문(이름·휴대폰 번호·학생·만날 분)을 등록해 두면, 당일 학부모가 경비실 QR을 찍고 번호를 넣었을 때 초록색 **방문 승인** 화면이 뜹니다. 경비실 화면에서는 오늘 방문과 입실 여부가 실시간으로 보입니다. 자세한 내용은 `school-visit/README.md`.
+
+- 방문 관리(관리자·경비실): https://bigyws.github.io/Save/school-visit/admin.html
+- 처음 한 번: Supabase SQL Editor에서 `school-visit/setup.sql` 실행 (학교 이름·관리자 비밀번호·경비실 비밀번호 넣기) → 관리자 화면에서 **경비실 QR 인쇄**
