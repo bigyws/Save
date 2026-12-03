@@ -44,7 +44,7 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 
 ## 점심 뽑기 키링
 
-키링에 폰을 대면 정해 둔 지역·가격대·종류 안에서 오늘 점심 한 곳을 캡슐 뽑기 기계로 뽑아 줍니다. 자세한 내용은 `lunch-keyring/README.md`.
+키링에 폰을 대면 고른 동네(또는 지금 위치) 근처 식당을 카카오 지도에서 찾아 캡슐 뽑기 기계로 오늘 점심 한 곳을 뽑아 줍니다. 자세한 내용은 `lunch-keyring/README.md`.
 
-- 키링 주소: `https://bigyws.github.io/Save/lunch-keyring/?tag=1`
-- 식당 목록(메뉴·가격·도보 시간·팁)은 `lunch-keyring/restaurants.js`에서 고칩니다. 지금은 예시 16곳.
+- 키링 주소: `https://bigyws.github.io/Save/lunch-keyring/?tag=1` (동네를 넣으려면 `&place=신림동`)
+- 처음 한 번 `lunch-keyring/config.js`에 카카오 JavaScript 키를 넣습니다. 비워 두면 체험 모드(예시 식당).

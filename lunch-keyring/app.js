@@ -1,33 +1,156 @@
 /* 점심 뽑기 키링 — 캡슐 뽑기 기계
- * 키링(?tag=1)으로 열면 바로 한 번 돌려요. 조건(지역·가격대·종류)은 이 폰에 저장돼요.
- * 식당 목록은 restaurants.js 에서 고칩니다.
+ * 고른 동네(또는 지금 위치) 근처 식당을 카카오 지도에서 찾아 그중 하나를 뽑아요.
+ * config.js 에 카카오 JavaScript 키가 없으면 restaurants.js 예시로 움직이는 체험 모드예요.
+ * 키링 주소에 동네를 넣어 둘 수 있어요: ?tag=1&place=신림동 (lat, lng, r 은 선택)
  */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var LIST = window.RESTAURANTS || [];
-  var TYPES = ["한식", "중식", "일식", "분식", "양식", "국밥"];
-  var COLOR = { "한식": "#E8402B", "중식": "#FFB400", "일식": "#3B82F6", "분식": "#FF6FA5", "양식": "#22A06B", "국밥": "#8B5CF6" };
+  var KEY = ((window.LUNCH_CONFIG || {}).KAKAO_JS_KEY || "").trim();
+  var DEMO = !KEY;
+  var TYPES = ["한식", "중식", "일식", "양식", "분식", "국밥", "아시아", "패스트푸드"];
+  var COLOR = { "한식": "#E8402B", "중식": "#FFB400", "일식": "#3B82F6", "양식": "#22A06B", "분식": "#FF6FA5",
+                "국밥": "#8B5CF6", "아시아": "#14B8A6", "패스트푸드": "#FF8A1F", "기타": "#8A7F78" };
   var CAPSULE = ["#E8402B", "#FF8A1F", "#FFC93C", "#9BD13B", "#22A06B", "#22B8CF", "#3B82F6", "#6366F1", "#8B5CF6", "#FF6FA5", "#F472B6", "#14B8A6"];
-  var P_MIN = 5000, P_MAX = 20000, P_STEP = 1000;
+  var RADII = { 300: "5분", 600: "10분", 1000: "15분" };
 
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem("lunch." + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem("lunch." + k, JSON.stringify(v)); } catch (e) {} }
   };
 
-  var areas = LIST.reduce(function (a, r) { if (a.indexOf(r.area) < 0) a.push(r.area); return a; }, []);
-  var s = Object.assign({ areas: [], types: [], min: 7000, max: 12000 }, store.get("cond", {}));
-  s.areas = s.areas.filter(function (a) { return areas.indexOf(a) >= 0; });
-  if (!s.areas.length && areas.length) s.areas = [areas[0]];
-  function save() { store.set("cond", s); }
+  /* ---------- 조건 ---------- */
+  // mode: here(지금 위치) | place(정해 둔 동네),  place: { name, sub, lat, lng }
+  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [] }, store.get("cond2", {}));
+  var q = new URLSearchParams(location.search);
+  var urlPlace = null;   // 키링 주소에 넣어 둔 동네 — 처음 열 때 한 번만 적용
+  if (!store.get("cond2", null)) {
+    if (q.get("r") && RADII[q.get("r")]) s.radius = +q.get("r");
+    if (q.get("place")) {
+      s.mode = "place";
+      if (q.get("lat") && q.get("lng")) s.place = { name: q.get("place"), sub: "", lat: +q.get("lat"), lng: +q.get("lng") };
+      else urlPlace = q.get("place");
+    }
+  }
+  function save() { store.set("cond2", s); }
 
-  function won(n) { return n.toLocaleString("ko-KR") + "원"; }
-  function matches() {
-    return LIST.filter(function (r) {
-      return s.areas.indexOf(r.area) >= 0 && r.price >= s.min && r.price <= s.max &&
-        (!s.types.length || s.types.indexOf(r.type) >= 0);
+  /* ---------- 카카오 지도 ---------- */
+  var sdk = null;
+  function kakao() {
+    if (sdk) return sdk;
+    sdk = new Promise(function (ok, no) {
+      var el = document.createElement("script");
+      el.src = "https://dapi.kakao.com/v2/maps/sdk.js?appkey=" + encodeURIComponent(KEY) + "&libraries=services&autoload=false";
+      el.onload = function () { window.kakao.maps.load(function () { ok(window.kakao); }); };
+      el.onerror = function () { sdk = null; no(new Error("카카오 지도를 불러오지 못했어요. 키와 사이트 도메인 등록을 확인해 주세요.")); };
+      document.head.appendChild(el);
     });
+    return sdk;
+  }
+  function searchPlaceName(text) {   // 동네·역·건물 이름 → 좌표 후보
+    if (DEMO) return Promise.resolve([{ name: text, sub: "체험 모드 (예시 식당이 나와요)", lat: 37.4842, lng: 126.9297 }]);
+    return kakao().then(function (k) {
+      return new Promise(function (ok) {
+        var ps = new k.maps.services.Places(), geo = new k.maps.services.Geocoder(), out = [];
+        geo.addressSearch(text, function (res, st) {   // "신림동" 같은 행정동 먼저
+          if (st === k.maps.services.Status.OK) res.slice(0, 2).forEach(function (r) {
+            out.push({ name: lastWord(r.address_name), sub: r.address_name, lat: +r.y, lng: +r.x });
+          });
+          ps.keywordSearch(text, function (data, st2) {   // 역·건물·회사
+            if (st2 === k.maps.services.Status.OK) data.slice(0, 5).forEach(function (p) {
+              out.push({ name: p.place_name, sub: p.road_address_name || p.address_name, lat: +p.y, lng: +p.x });
+            });
+            ok(out);
+          });
+        });
+      });
+    });
+  }
+  function lastWord(t) { var a = String(t).trim().split(/\s+/); return a[a.length - 1]; }
+
+  function typeOf(cat) {
+    if (/국밥|해장국|설렁탕|곰탕|감자탕|순대/.test(cat)) return "국밥";
+    if (/> 한식/.test(cat)) return "한식";
+    if (/> 중식/.test(cat)) return "중식";
+    if (/> 일식/.test(cat)) return "일식";
+    if (/> 양식/.test(cat)) return "양식";
+    if (/> 분식/.test(cat)) return "분식";
+    if (/아시아음식/.test(cat)) return "아시아";
+    if (/패스트푸드|치킨|피자/.test(cat)) return "패스트푸드";
+    return "기타";
+  }
+  var SKIP = /술집|카페|간식|제과|베이커리|디저트|아이스크림/;   // 점심 식당이 아닌 것
+  function dongOf(addr) {
+    var parts = String(addr || "").split(/\s+/);
+    for (var i = parts.length - 1; i >= 0; i--) if (/(동|읍|면|가|리)$/.test(parts[i]) && !/^\d/.test(parts[i])) return parts[i];
+    return parts[2] || parts[1] || "";
+  }
+
+  function centerNow() {
+    if (s.mode === "place") {
+      if (s.place) return Promise.resolve(s.place);
+      return Promise.reject(new Error("아래 '내 점심 조건'에서 동네를 정해 주세요."));
+    }
+    return new Promise(function (ok, no) {
+      var fallback = function () { DEMO ? ok({ name: "내 위치", lat: 37.4842, lng: 126.9297 }) : no(new Error("위치 권한을 허용하거나, 동네를 정해 주세요.")); };
+      if (!navigator.geolocation) return fallback();
+      navigator.geolocation.getCurrentPosition(function (p) { ok({ name: "내 위치", lat: p.coords.latitude, lng: p.coords.longitude }); },
+        fallback, { enableHighAccuracy: true, timeout: 10000, maximumAge: 120000 });
+    });
+  }
+
+  function fetchNearby(c) {
+    if (DEMO) {
+      return Promise.resolve((window.RESTAURANTS || []).map(function (r) {
+        return { name: r.name, type: r.type, menu: r.menu, dist: r.walk * 67, walk: r.walk,
+                 area: s.mode === "place" && s.place ? s.place.name : r.area, tip: r.tip, map: "" };
+      }).filter(function (r) { return r.dist <= s.radius + 80; }));
+    }
+    return kakao().then(function (k) {
+      var ps = new k.maps.services.Places(), all = [];
+      return new Promise(function (ok, no) {
+        (function page(n) {
+          ps.categorySearch("FD6", function (data, st, pg) {
+            if (st === k.maps.services.Status.OK) { all = all.concat(data); if (pg.hasNextPage && n < 3) return page(n + 1); return ok(all); }
+            if (st === k.maps.services.Status.ZERO_RESULT) return ok(all);
+            no(new Error("식당을 찾지 못했어요. 잠시 뒤 다시 해 주세요."));
+          }, { location: new k.maps.LatLng(c.lat, c.lng), radius: s.radius, page: n, sort: k.maps.services.SortBy.DISTANCE });
+        })(1);
+      });
+    }).then(function (list) {
+      return list.filter(function (p) { return !SKIP.test(p.category_name || ""); }).map(function (p) {
+        var cat = p.category_name || "", seg = cat.split(">"), menu = seg[seg.length - 1].trim(), d = +p.distance || 0;
+        var type = typeOf(cat);
+        return { name: p.place_name, type: type, menu: menu === "음식점" || menu === type ? "" : menu,
+                 dist: d, walk: Math.max(1, Math.round(d / 67)), area: dongOf(p.address_name),
+                 tip: p.road_address_name || p.address_name || "", phone: p.phone, map: p.place_url };
+      });
+    });
+  }
+
+  var places = [], loadState = "idle", loadKey = "", loadErr = "", loading = null;
+  function ensurePlaces() {
+    return centerNow().then(function (c) {
+      var key = c.lat.toFixed(4) + "," + c.lng.toFixed(4) + "," + s.radius;
+      if (key === loadKey && loadState === "ok") return places;
+      if (key === loadKey && loading) return loading;
+      loadKey = key; loadState = "loading"; renderMatch();
+      loading = fetchNearby(c).then(function (list) {
+        places = list; loadState = "ok"; loading = null; renderMatch(); renderBalls(); return list;
+      }, function (e) { loadState = "error"; loadErr = e.message; loading = null; renderMatch(); throw e; });
+      return loading;
+    });
+  }
+  function refresh() {   // 조건이 바뀌면 다시 찾기
+    loadKey = ""; loadState = "idle";
+    if (s.mode === "place" && !s.place) { renderMatch(); return; }
+    if (s.mode === "here" && !askedHere) { renderMatch(); return; }   // 위치 권한은 돌릴 때 물어봐요
+    ensurePlaces().catch(function () {});
+  }
+  var askedHere = false;
+
+  function matches() {
+    return places.filter(function (r) { return !s.types.length || s.types.indexOf(r.type) >= 0; });
   }
 
   /* ---------- 유리통 속 캡슐 ---------- */
@@ -49,7 +172,7 @@
     el.style.left = (sl[0] - CAP / 2 + jx) + "%"; el.style.top = (sl[1] - CAP / 2 + jy) + "%";
   }
   function renderBalls(dropIn) {
-    var empty = !matches().length, box = $("balls");
+    var empty = loadState === "ok" && !matches().length, box = $("balls");
     box.innerHTML = inDome.map(function (c, i) {
       return '<div class="cap' + (empty ? " ghost" : "") + '" style="' + (empty ? "" : "--c:" + c + ";") + "--r:" + ((i * 47) % 360) + 'deg"><i class="top"></i><i class="bot"></i></div>';
     }).join("");
@@ -105,19 +228,53 @@
     }).join("");
   }
   function toggle(arr, v) { var i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
-  function renderPrice() {
-    $("pMin").textContent = won(s.min);
-    $("pMax").textContent = s.max >= P_MAX ? won(P_MAX) + "+" : won(s.max);
-    var a = (s.min - P_MIN) / (P_MAX - P_MIN) * 100, b = (s.max - P_MIN) / (P_MAX - P_MIN) * 100;
-    $("pFill").style.left = a + "%"; $("pFill").style.width = (b - a) + "%";
-  }
+  function seg(id, val) { Array.prototype.forEach.call($(id).children, function (b) { b.classList.toggle("on", String(val) === b.dataset.v); }); }
+  function whereText() { return s.mode === "here" ? "지금 내 위치" : s.place ? s.place.name : ""; }
   function renderMatch() {
-    var n = matches().length;
-    $("match").innerHTML = n ? "조건에 맞는 식당 <b>" + n + "곳</b>" : "조건에 맞는 식당이 없어요. 가격대나 지역을 넓혀 보세요.";
+    var m = $("match"), where = whereText(), n = matches().length, total = places.length;
+    if (s.mode === "place" && !s.place) m.innerHTML = "어느 동네에서 점심 드세요? 위에서 동네를 찾아 골라 주세요.";
+    else if (loadState === "loading") m.innerHTML = esc(where) + " 근처 식당 찾는 중…";
+    else if (loadState === "error") m.innerHTML = esc(loadErr);
+    else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 식당 <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "")
+      : total ? "고른 종류의 식당이 없어요. 종류를 더 골라 보세요." : "근처에 식당이 없어요. 걸어갈 거리를 늘려 보세요.";
+    else m.innerHTML = "손잡이를 돌리면 지금 위치 근처에서 찾아요.";
+  }
+  function renderPlace() {
+    $("placeBox").hidden = s.mode !== "place";
+    $("placeNow").innerHTML = s.place ? "🏘️ " + esc(s.place.name) + (s.place.sub ? "<small>" + esc(s.place.sub) + "</small>" : "") : "아직 정한 동네가 없어요";
   }
   function renderAll() {
-    chips("chipsArea", areas, s.areas); chips("chipsType", TYPES, s.types, true);
-    renderPrice(); renderMatch(); renderBalls();
+    seg("segMode", s.mode); seg("segRadius", s.radius); renderPlace();
+    chips("chipsType", TYPES, s.types, true);
+    renderMatch(); renderBalls();
+  }
+  function doPlaceSearch() {
+    var text = $("placeQuery").value.trim(); if (!text) return;
+    $("placeResults").innerHTML = "<li><small>찾는 중…</small></li>";
+    searchPlaceName(text).then(function (list) {
+      $("placeResults").innerHTML = list.length ? list.map(function (p, i) {
+        return '<li><button data-i="' + i + '">' + esc(p.name) + "<small>" + esc(p.sub || "") + "</small></button></li>";
+      }).join("") : "<li><small>찾지 못했어요. 다른 이름으로 찾아보세요.</small></li>";
+      $("placeResults").onclick = function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        s.place = list[+b.dataset.i]; s.mode = "place"; save();
+        $("placeResults").innerHTML = ""; $("placeQuery").value = "";
+        renderAll(); refresh(); toast(s.place.name + " 근처에서 찾을게요");
+      };
+    }).catch(function (e) { $("placeResults").innerHTML = ""; toast(e.message); });
+  }
+  function makeLink() {
+    var u = new URL(location.href.split(/[?#]/)[0]);
+    u.searchParams.set("tag", "1");
+    if (s.mode === "place" && s.place) {
+      u.searchParams.set("place", s.place.name);
+      u.searchParams.set("lat", s.place.lat.toFixed(5)); u.searchParams.set("lng", s.place.lng.toFixed(5));
+    }
+    u.searchParams.set("r", s.radius);
+    var t = u.toString(), out = $("linkOut");
+    out.hidden = false;
+    out.textContent = t + "  (" + new TextEncoder().encode(t).length + "바이트" + (s.mode === "here" ? " · 지금 위치 모드라 동네는 안 들어가요" : "") + ")";
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("키링 주소를 복사했어요"); }, function () {});
   }
 
   /* ---------- 돌리기 ---------- */
@@ -130,6 +287,14 @@
 
   function turn(fromSaved) {
     if (busy) return;
+    if (fromSaved !== true && loadState !== "ok") {   // 아직 근처 식당을 안 찾았으면 먼저 찾기
+      askedHere = true;
+      var bt = $("btnTurn"), label = bt.textContent;
+      bt.textContent = "근처 식당 찾는 중…"; lock(true);
+      ensurePlaces().then(function () { bt.textContent = label; lock(false); turn(); },
+        function (e) { bt.textContent = label; lock(false); toast(e.message); document.querySelector(".panel").scrollIntoView({ behavior: "smooth" }); });
+      return;
+    }
     var pool = fromSaved === true ? saved.slice() : matches();
     if (!pool.length) { toast(fromSaved === true ? "찜한 점심이 없어요" : "통이 비었어요. 조건을 넓혀 보세요"); return; }
     var cand = pool.length > 1 ? pool.filter(function (r) { return !last || r.name !== last.name; }) : pool;
@@ -159,7 +324,7 @@
     var rv = $("reveal"), cap = $("bigCap");
     rv.classList.remove("open"); rv.hidden = false;
     cap.style.setProperty("--c", capColor);
-    $("rType").textContent = r.type; $("rType").style.background = COLOR[r.type];
+    $("rType").textContent = r.type; $("rType").style.background = COLOR[r.type] || COLOR["기타"];
     $("rName").textContent = r.name; $("rMenu").textContent = r.menu || "";
     // 색종이
     var cols = CAPSULE.concat(["#fff", capColor]), html = "";
@@ -194,7 +359,8 @@
   var MAX_SAVED = 3;
   var saved = store.get("saved", []);
   function isSaved(r) { return saved.some(function (x) { return x.name === r.name; }); }
-  function mapUrl(r) { return r.map || "https://map.kakao.com/?q=" + encodeURIComponent(r.area + " " + r.name); }
+  function mapUrl(r) { return r.map || "https://map.kakao.com/?q=" + encodeURIComponent((r.area || "") + " " + r.name); }
+  function distText(m) { return m >= 1000 ? (m / 1000).toFixed(1) + "km" : Math.round(m) + "m"; }
   function renderHeart() {
     var on = last && isSaved(last), b = $("rHeart");
     b.classList.toggle("on", !!on);
@@ -216,7 +382,7 @@
     for (var i = 0; i < MAX_SAVED; i++) {
       var r = saved[i];
       html += r ? '<li><span class="heart-dot">♥</span><span class="tx"><b>' + esc(r.name) + "</b><small>" +
-          esc(r.type + " · " + (r.menu || "") + " · " + won(r.price) + " · 도보 " + r.walk + "분") + "</small></span>" +
+          esc([r.type, r.menu, r.area, "도보 " + r.walk + "분"].filter(Boolean).join(" · ")) + "</small></span>" +
           '<a href="' + esc(mapUrl(r)) + '" target="_blank" rel="noopener">지도</a><button data-i="' + i + '" aria-label="찜 지우기">✕</button></li>'
         : '<li class="empty">♡ 뽑은 뒤 찜하기를 누르면 여기에 담겨요</li>';
     }
@@ -228,9 +394,9 @@
 
   function show(r) {
     setTimeout(renderHeart, 0);
-    $("rPrice").textContent = won(r.price);
-    $("rWalk").textContent = "도보 " + r.walk + "분";
-    $("rArea").textContent = r.area;
+    $("rWalk").textContent = r.walk + "분";
+    $("rDist").textContent = distText(r.dist || r.walk * 67);
+    $("rArea").textContent = r.area || "-";
     $("rTip").textContent = r.tip || "";
     $("rMap").href = mapUrl(r);
   }
@@ -241,19 +407,25 @@
   /* ---------- 시작 ---------- */
   var d = new Date();
   $("today").textContent = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + "일월화수목금토"[d.getDay()] + "요일 · 손잡이를 돌려 보세요";
-  [$("rMin"), $("rMax")].forEach(function (el) { el.min = P_MIN; el.max = P_MAX; el.step = P_STEP; });
-  $("rMin").value = s.min; $("rMax").value = s.max;
-  $("rMin").addEventListener("input", function () { s.min = Math.min(+this.value, s.max - P_STEP); this.value = s.min; renderPrice(); renderMatch(); renderBalls(); save(); });
-  $("rMax").addEventListener("input", function () { s.max = Math.max(+this.value, s.min + P_STEP); this.value = s.max; renderPrice(); renderMatch(); renderBalls(); save(); });
-  $("chipsArea").addEventListener("click", function (e) {
+  $("demoBar").hidden = !DEMO;
+  $("segMode").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
-    if (s.areas.length === 1 && s.areas[0] === b.dataset.v) return toast("지역은 하나 이상 골라 주세요");
-    toggle(s.areas, b.dataset.v); save(); renderAll();
+    s.mode = b.dataset.v; save(); renderAll();
+    if (s.mode === "here") askedHere = true;
+    refresh();
+    if (s.mode === "place" && !s.place) $("placeQuery").focus();
+  });
+  $("segRadius").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    s.radius = +b.dataset.v; save(); renderAll(); refresh();
   });
   $("chipsType").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     toggle(s.types, b.dataset.v); save(); renderAll();
   });
+  $("btnPlaceSearch").addEventListener("click", doPlaceSearch);
+  $("placeQuery").addEventListener("keydown", function (e) { if (e.key === "Enter") doPlaceSearch(); });
+  $("btnLink").addEventListener("click", makeLink);
   $("btnTurn").addEventListener("click", function () { turn(); });
   $("knob").addEventListener("click", function () { turn(); });
   $("btnPickSaved").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(function () { turn(true); }, 350); });
@@ -270,5 +442,13 @@
   $("rOk").addEventListener("click", function () { if (!busy) closeReveal(false); });
   $("rAgain").addEventListener("click", function () { if (!busy) closeReveal(true); });
   renderAll();
-  if (new URLSearchParams(location.search).get("tag")) setTimeout(turn, 400);
+  // 키링 주소에 동네 이름만 있으면 처음 한 번 좌표를 찾아 저장
+  var start = urlPlace ? searchPlaceName(urlPlace).then(function (list) {
+    if (list[0]) { s.place = { name: urlPlace, sub: list[0].sub, lat: list[0].lat, lng: list[0].lng }; save(); renderAll(); }
+  }).catch(function () {}) : Promise.resolve();
+  if (store.get("cond2", null) === null) save();
+  start.then(function () {
+    if (q.get("tag")) setTimeout(turn, 400);
+    else refresh();
+  });
 })();

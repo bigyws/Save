@@ -22,6 +22,8 @@
     <p id="today"></p>
   </header>
 
+  <div class="demo" id="demoBar" hidden>체험 모드 · 예시 식당으로 보여 드려요. <code>config.js</code>에 카카오 키를 넣으면 고른 동네의 진짜 식당이 나와요.</div>
+
   <!-- 뽑기 기계 -->
   <section class="machine" id="machine">
     <div class="dome">
@@ -51,21 +53,33 @@
   <section class="panel">
     <h2>내 점심 조건</h2>
 
-    <h3>지역</h3>
-    <div class="chips" id="chipsArea"></div>
+    <h3>어디서 찾을까요?</h3>
+    <div class="seg" id="segMode">
+      <button data-v="here">📍 내 위치</button>
+      <button data-v="place">🏘️ 동네 정하기</button>
+    </div>
+    <div class="place-box" id="placeBox" hidden>
+      <div class="place-now" id="placeNow"></div>
+      <div class="row">
+        <input id="placeQuery" placeholder="예: 신림동, 신림역" enterkeyhint="search">
+        <button class="btn sm" id="btnPlaceSearch">찾기</button>
+      </div>
+      <ul class="place-results" id="placeResults"></ul>
+    </div>
 
-    <h3>가격대</h3>
-    <div class="price-read"><span><b id="pMin"></b> 부터</span><span><b id="pMax"></b> 까지</span></div>
-    <div class="range">
-      <div class="track"><div class="fill" id="pFill"></div></div>
-      <input type="range" id="rMin" aria-label="최소 가격">
-      <input type="range" id="rMax" aria-label="최대 가격">
+    <h3>얼마나 걸어갈까요?</h3>
+    <div class="seg" id="segRadius">
+      <button data-v="300">5분<small>300m</small></button>
+      <button data-v="600">10분<small>600m</small></button>
+      <button data-v="1000">15분<small>1km</small></button>
     </div>
 
     <h3>먹고 싶은 종류 <small>(안 고르면 전부)</small></h3>
     <div class="chips" id="chipsType"></div>
 
     <p class="match" id="match"></p>
+    <button class="link-btn" id="btnLink">이 조건으로 키링 주소 만들기</button>
+    <div class="link-out" id="linkOut" hidden></div>
   </section>
 </main>
 
@@ -81,9 +95,9 @@
     <div class="r-name" id="rName"></div>
     <div class="r-menu" id="rMenu"></div>
     <dl class="r-info">
-      <div><dt>가격</dt><dd id="rPrice"></dd></div>
-      <div><dt>거리</dt><dd id="rWalk"></dd></div>
-      <div><dt>지역</dt><dd id="rArea"></dd></div>
+      <div><dt>걸어서</dt><dd id="rWalk"></dd></div>
+      <div><dt>거리</dt><dd id="rDist"></dd></div>
+      <div><dt>동네</dt><dd id="rArea"></dd></div>
     </dl>
     <p class="r-tip" id="rTip"></p>
     <div class="r-actions">
@@ -97,6 +111,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
 <script src="restaurants.js"></script>
 <script src="sound.js"></script>
 <script src="app.js"></script>
