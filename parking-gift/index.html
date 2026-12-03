@@ -26,6 +26,7 @@
   .linkbtn { background: none; border: 0; color: var(--sub); font: 500 13px "Noto Sans KR", sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
   .danger { color: var(--bad) !important; border-color: rgba(255,93,93,.4) !important; }
   #vVisit h1 { margin-bottom: 20px; }
+  #footCode { display: inline-block; padding: 12px 18px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #ownerNote { color: var(--accent); font-weight: 700; font-size: 18px; }
   label.lbl.phone-lbl { font-size: 23px; color: #fff; font-weight: 900; text-align: center; margin-bottom: 12px; }
   .gift-hero { font-size: 54px; text-align: center; margin: 6px 0 4px; }
@@ -161,7 +162,7 @@
       </div>
       <button class="btn ghost" id="resendBtn" type="button" disabled>다시 알리기</button>
     </div>
-    <div class="center" style="margin-top:18px"><button class="linkbtn" id="toOwner" type="button">카드 주인이세요? 카드 관리</button></div>
+    <div class="center hidden" id="ownerLinkBox" style="margin-top:18px"><button class="linkbtn" id="toOwner" type="button">카드 주인이세요? 카드 관리</button></div>
   </section>
 
   <!-- 카드 주인: 관리 -->
@@ -409,6 +410,8 @@
     };
     $('resendBtn').onclick = () => { $('sentCard').classList.add('hidden'); $('visitCard').classList.remove('hidden'); msg.textContent = ''; };
     $('toOwner').onclick = startOwner;
+    // 카드 관리 버튼은 등록·로그인한 폰에서만 보임
+    $('ownerLinkBox').classList.toggle('hidden', !pinOf());
   }
 
   /* ---------- 카드 주인 ---------- */
@@ -495,6 +498,12 @@
   async function boot() {
     if (!CARD) return show('vIntro');
     $('footCode').textContent = 'No. ' + CARD.toUpperCase();
+    // 숨은 입구: 카드 번호를 3번 연달아 누르면 카드 관리
+    let taps = 0, tapTimer = null;
+    $('footCode').addEventListener('click', () => {
+      taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 1200);
+      if (taps >= 3 && info && info.registered) { taps = 0; startOwner(); }
+    });
     if (!/^[a-z0-9]{8,16}$/.test(CARD)) { $('errTitle').textContent = '카드 QR이 올바르지 않아요'; $('errText').textContent = 'QR을 다시 찍어 주세요.'; return show('vError'); }
     if (!CFG.url || !CFG.key) { $('errTitle').textContent = '카드 준비 중이에요'; $('errText').textContent = '아직 카드 서비스 설정이 끝나지 않았어요. 카드를 주신 분께 알려 주세요.'; return show('vError'); }
     info = await api('card_info', { p_id: CARD });
