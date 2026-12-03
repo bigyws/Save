@@ -15,6 +15,7 @@
 <style>
   .center { text-align: center; }
   .pin-in { letter-spacing: .5em; text-align: center; font-size: 26px; font-weight: 900; }
+  #rPin2::placeholder { font-size: 15px; letter-spacing: 0; font-weight: 700; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .status { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font-size: 14px; }
   .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; }
@@ -91,7 +92,7 @@
         <label class="lbl">카드 비밀번호 (숫자 4자리)</label>
         <div class="two">
           <input class="input pin-in" id="rPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
-          <input class="input pin-in" id="rPin2" type="password" inputmode="numeric" maxlength="4" placeholder="확인" autocomplete="new-password">
+          <input class="input pin-in" id="rPin2" type="password" inputmode="numeric" maxlength="4" placeholder="비밀번호 재입력" autocomplete="new-password">
         </div>
         <div class="hint">나중에 차량번호·전화번호를 바꿀 때 써요. 꼭 기억해 두세요.</div>
       </div>
