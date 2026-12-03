@@ -4,6 +4,7 @@ from fontTools.ttLib import TTCollection
 from fontTools.pens.basePen import BasePen
 
 OUT = sys.argv[1]
+GLOW = len(sys.argv) > 2 and sys.argv[2] == 'glow'
 W, H = 1200, 1700
 SCALE = 595.2756 / W           # A4 폭 210mm 에 맞춤
 BASE = 'https://bigyws.github.io/Save/parking-gift/?c='
@@ -80,6 +81,7 @@ def card(did, title, sub, code):
     sy = qy + qs + 175
     for i, t in enumerate(steps): holes += text_path(t, 900, st, (W - sw) / 2, sy + i * round(st * 1.15))
 
+    if GLOW: holes += rrect(qx, qy, qs, qs, 44)   # QR 판도 투명
     # 1) 배경 그라데이션 (흰 글씨 자리는 뚫림)
     ps += ['gsave', f'0 0 m {W} 0 l {W} {H} l 0 {H} l h'] + holes + ['eoclip newpath',
            f'<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 {H} 0 0] /Extend [true true]',
@@ -91,10 +93,10 @@ def card(did, title, sub, code):
     ps += [f'{rgb("#1a1400")} setrgbcolor'] + text_path('P', 900, 92, 150 - pw / 2, 164 + CAP * 92 / 1000 / 2) + ['fill']
     ps += [f'{rgb("#ffc83d")} setrgbcolor'] + text_path('PARKING CONTACT', 700, 40, 240, 162 + CAP * 40 / 1000 / 2) + ['fill']
     # 3) QR (흰 판 + 검은 칸)
-    ps += ['1 1 1 setrgbcolor'] + rrect(qx, qy, qs, qs, 44) + ['fill']
+    if not GLOW: ps += ['1 1 1 setrgbcolor'] + rrect(qx, qy, qs, qs, 44) + ['fill']
     q = segno.make(BASE + code, error='m', boost_error=False)
     m = [list(r) for r in q.matrix]; n = len(m)
-    cell = int((qs - 80) // n); ox = qx + (qs - cell * n) / 2; oy = qy + (qs - cell * n) / 2
+    cell = int((qs - (130 if GLOW else 80)) // n); ox = qx + (qs - cell * n) / 2; oy = qy + (qs - cell * n) / 2
     ps.append('0 0 0 setrgbcolor')
     for r in range(n):
         c0 = None
@@ -117,7 +119,7 @@ def card(did, title, sub, code):
 os.makedirs(OUT, exist_ok=True)
 for did, title, sub in DESIGNS:
     code = ''.join(ABC[secrets.randbelow(len(ABC))] for _ in range(10))
-    name = f'주차카드_{did}번_{code}.eps'
+    name = f'주차카드_{did}번_{code}' + ('_축광' if GLOW else '') + '.eps'
     with open(os.path.join(OUT, name), 'w', encoding='latin-1', errors='ignore') as f:
         f.write(card(did, title, sub, code))
     print(name)
