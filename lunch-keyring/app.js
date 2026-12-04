@@ -21,7 +21,7 @@
 
   /* ---------- 조건 ---------- */
   // mode: here(지금 위치) | place(정해 둔 동네),  place: { name, sub, lat, lng }
-  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [], price: 0 }, store.get("cond2", {}));
+  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [], price: 0, pick: "hot" }, store.get("cond2", {}));
   var q = new URLSearchParams(location.search);
   var urlPlace = null;   // 키링 주소에 넣어 둔 동네 — 처음 열 때 한 번만 적용
   if (!store.get("cond2", null)) {
@@ -101,12 +101,28 @@
 
   function fetchNearby(c) {
     if (DEMO) {
-      return Promise.resolve((window.RESTAURANTS || []).map(function (r) {
-        return { name: r.name, type: r.type, menu: r.menu, dist: r.walk * 67, walk: r.walk,
-                 area: s.mode === "place" && s.place ? s.place.name : r.area, tip: r.tip, map: "" };
+      return Promise.resolve((window.RESTAURANTS || []).map(function (r, i) {
+        return { name: r.name, type: r.type, menu: r.menu, dist: r.walk * 67, walk: r.walk, price: r.price,
+                 area: s.mode === "place" && s.place ? s.place.name : r.area, tip: r.tip, map: "",
+                 hot: i % 3 === 0 ? i / 3 + 1 : 0 };   // 체험 모드: 예시로 몇 곳을 '맛집'으로
       }).filter(function (r) { return r.dist <= s.radius + 80; }));
     }
+    var hotRank = {};   // 카카오맵에서 '맛집'으로 찾았을 때의 순위 (리뷰·인기 많은 곳이 위에 나와요)
     return kakao().then(function (k) {
+      var ps = new k.maps.services.Places(), rank = 0;
+      var hot = new Promise(function (ok) {
+        (function page(n) {
+          ps.keywordSearch("맛집", function (data, st, pg) {
+            if (st === k.maps.services.Status.OK) {
+              data.forEach(function (p) { if (!hotRank[p.id]) hotRank[p.id] = ++rank; });
+              if (pg.hasNextPage && n < 3) return page(n + 1);
+            }
+            ok();
+          }, { location: new k.maps.LatLng(c.lat, c.lng), radius: s.radius, page: n, category_group_code: "FD6", sort: k.maps.services.SortBy.ACCURACY });
+        })(1);
+      });
+      return hot.then(function () { return k; });
+    }).then(function (k) {
       var ps = new k.maps.services.Places(), all = [];
       return new Promise(function (ok, no) {
         (function page(n) {
@@ -123,7 +139,7 @@
         var type = typeOf(cat);
         return { name: p.place_name, type: type, menu: menu === "음식점" || menu === type ? "" : menu,
                  dist: d, walk: Math.max(1, Math.round(d / 67)), area: dongOf(p.address_name),
-                 tip: p.road_address_name || p.address_name || "", phone: p.phone, map: p.place_url };
+                 tip: p.road_address_name || p.address_name || "", phone: p.phone, map: p.place_url, hot: hotRank[p.id] || 0 };
       });
     });
   }
@@ -171,6 +187,15 @@
   function tierOf(r) { var k = knownPrice(r); return k ? (k.price < 9000 ? 1 : k.price <= 13000 ? 2 : 3) : estTier(r); }
   function won(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
   function priceLine(r) { var k = knownPrice(r); return k ? won(k.price) : TIER[estTier(r)] + "(어림)"; }
+
+  // 맛집 위주: 카카오맵 '맛집' 검색 상위 10곳은 6배, 그 밖의 맛집 검색 결과는 3배 잘 나와요
+  function weightOf(r) { return !r.hot ? 1 : r.hot <= 10 ? 6 : 3; }
+  function weightedPick(list) {
+    var sum = 0; list.forEach(function (r) { sum += weightOf(r); });
+    var x = Math.random() * sum;
+    for (var i = 0; i < list.length; i++) { x -= weightOf(list[i]); if (x < 0) return list[i]; }
+    return list[list.length - 1];
+  }
 
   function matches() {
     return places.filter(function (r) {
@@ -260,7 +285,8 @@
     if (s.mode === "place" && !s.place) m.innerHTML = "어느 동네에서 점심 드세요? 위에서 동네를 찾아 골라 주세요.";
     else if (loadState === "loading") m.innerHTML = esc(where) + " 근처 식당 찾는 중…";
     else if (loadState === "error") m.innerHTML = esc(loadErr);
-    else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 식당 <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "")
+    else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 식당 <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "") +
+        (function () { var h = matches().filter(function (r) { return r.hot; }).length; return h ? " · 🔥맛집 " + h + "곳" : ""; })()
       : total ? "조건에 맞는 식당이 없어요. 가격대나 종류를 넓혀 보세요." : "근처에 식당이 없어요. 걸어갈 거리를 늘려 보세요.";
     else m.innerHTML = "손잡이를 돌리면 지금 위치 근처에서 찾아요.";
   }
@@ -269,7 +295,7 @@
     $("placeNow").innerHTML = s.place ? "🏘️ " + esc(s.place.name) + (s.place.sub ? "<small>" + esc(s.place.sub) + "</small>" : "") : "아직 정한 동네가 없어요";
   }
   function renderAll() {
-    seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); renderPlace();
+    seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); seg("segPick", s.pick); renderPlace();
     chips("chipsType", TYPES, s.types, true);
     renderMatch(); renderBalls();
   }
@@ -323,7 +349,7 @@
     var pool = fromSaved === true ? saved.slice() : matches();
     if (!pool.length) { toast(fromSaved === true ? "찜한 점심이 없어요" : "통이 비었어요. 조건을 넓혀 보세요"); return; }
     var cand = pool.length > 1 ? pool.filter(function (r) { return !last || r.name !== last.name; }) : pool;
-    var choice = cand[Math.floor(Math.random() * cand.length)];
+    var choice = fromSaved === true || s.pick === "even" ? cand[Math.floor(Math.random() * cand.length)] : weightedPick(cand);
     var capColor = null;
     lock(true); timers = [];
 
@@ -351,6 +377,8 @@
     cap.style.setProperty("--c", capColor);
     $("rType").textContent = r.type; $("rType").style.background = COLOR[r.type] || COLOR["기타"];
     $("rName").textContent = r.name; $("rMenu").textContent = r.menu || "";
+    $("rHot").hidden = !r.hot;
+    $("rHot").textContent = r.hot && r.hot <= 10 ? "🔥 카카오맵 맛집 검색 " + r.hot + "위" : "🔥 카카오맵 맛집 검색에 나오는 곳";
     // 색종이
     var cols = CAPSULE.concat(["#fff", capColor]), html = "";
     for (var i = 0; i < 70; i++) {
@@ -452,8 +480,15 @@
     toast(price ? "가격을 적어 뒀어요. 다음에도 보여요" : "적어 둔 가격을 지웠어요");
   }
 
+  function fitName() {   // 긴 식당 이름은 글씨를 줄여 한 화면에 다 보이게
+    var el = $("rName"); el.style.fontSize = "";
+    var size = parseFloat(getComputedStyle(el).fontSize), lines = function () { return Math.round(el.scrollHeight / (size * 1.1)); };
+    while (size > 22 && (el.scrollWidth > el.clientWidth + 1 || lines() > 2)) { size -= 2; el.style.fontSize = size + "px"; }
+  }
+
   function show(r) {
     setTimeout(renderHeart, 0);
+    requestAnimationFrame(fitName);
     renderPrice(r);
     $("rWalk").textContent = r.walk + "분";
     $("rDist").textContent = distText(r.dist || r.walk * 67);
@@ -475,6 +510,10 @@
     if (s.mode === "here") askedHere = true;
     refresh();
     if (s.mode === "place" && !s.place) $("placeQuery").focus();
+  });
+  $("segPick").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    s.pick = b.dataset.v; save(); renderAll();
   });
   $("segPrice").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
