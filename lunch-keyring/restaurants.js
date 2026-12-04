@@ -17,5 +17,7 @@ window.RESTAURANTS = [
   { name: "예시 냉면",     area: "천호",   type: "한식", menu: "물냉면",        price: 12000, walk: 7,  tip: "겨울엔 온면도 있어요" },
   { name: "예시 짜장",     area: "천호",   type: "중식", menu: "간짜장",        price: 8000,  walk: 5,  tip: "" },
   { name: "예시 우동",     area: "천호",   type: "일식", menu: "튀김 우동",     price: 9000,  walk: 6,  tip: "" },
-  { name: "예시 설렁탕",   area: "천호",   type: "국밥", menu: "설렁탕",        price: 11000, walk: 9,  tip: "깍두기 국물 넣어 드세요" }
+  { name: "예시 설렁탕",   area: "천호",   type: "국밥", menu: "설렁탕",        price: 11000, walk: 9,  tip: "깍두기 국물 넣어 드세요" },
+  { name: "예시 이자카야", area: "미사",   type: "술집", menu: "꼬치 모둠",     price: 18000, walk: 6,  tip: "저녁 6시 전엔 자리 넉넉해요" },
+  { name: "예시 호프",     area: "천호",   type: "술집", menu: "치킨+생맥주",   price: 16000, walk: 5,  tip: "" }
 ];

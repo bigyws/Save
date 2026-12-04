@@ -10,7 +10,7 @@
   var DEMO = !KEY;
   var TYPES = ["한식", "중식", "일식", "양식", "분식", "국밥", "아시아", "패스트푸드"];
   var COLOR = { "한식": "#E8402B", "중식": "#FFB400", "일식": "#3B82F6", "양식": "#22A06B", "분식": "#FF6FA5",
-                "국밥": "#8B5CF6", "아시아": "#14B8A6", "패스트푸드": "#FF8A1F", "기타": "#8A7F78" };
+                "국밥": "#8B5CF6", "아시아": "#14B8A6", "패스트푸드": "#FF8A1F", "술집": "#D97706", "기타": "#8A7F78" };
   var CAPSULE = ["#E8402B", "#FF8A1F", "#FFC93C", "#9BD13B", "#22A06B", "#22B8CF", "#3B82F6", "#6366F1", "#8B5CF6", "#FF6FA5", "#F472B6", "#14B8A6"];
   var RADII = { 300: "5분", 600: "10분", 1000: "15분" };
 
@@ -21,11 +21,12 @@
 
   /* ---------- 조건 ---------- */
   // mode: here(지금 위치) | place(정해 둔 동네),  place: { name, sub, lat, lng }
-  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [], price: 0, pick: "hot" }, store.get("cond2", {}));
+  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [], price: 0, pick: "hot", bar: false }, store.get("cond2", {}));
   var q = new URLSearchParams(location.search);
   var urlPlace = null;   // 키링 주소에 넣어 둔 동네 — 처음 열 때 한 번만 적용
   if (!store.get("cond2", null)) {
     if (q.get("r") && RADII[q.get("r")]) s.radius = +q.get("r");
+    if (q.get("bar") === "1") s.bar = true;
     if (q.get("place")) {
       s.mode = "place";
       if (q.get("lat") && q.get("lng")) s.place = { name: q.get("place"), sub: "", lat: +q.get("lat"), lng: +q.get("lng") };
@@ -70,6 +71,7 @@
   function lastWord(t) { var a = String(t).trim().split(/\s+/); return a[a.length - 1]; }
 
   function typeOf(cat) {
+    if (/술집/.test(cat)) return "술집";
     if (/국밥|해장국|설렁탕|곰탕|감자탕|순대/.test(cat)) return "국밥";
     if (/> 한식/.test(cat)) return "한식";
     if (/> 중식/.test(cat)) return "중식";
@@ -80,7 +82,7 @@
     if (/패스트푸드|치킨|피자/.test(cat)) return "패스트푸드";
     return "기타";
   }
-  var SKIP = /술집|카페|간식|제과|베이커리|디저트|아이스크림/;   // 식사하는 식당이 아닌 것
+  var SKIP = /카페|간식|제과|베이커리|디저트|아이스크림/;   // 식사하는 식당이 아닌 것
   function dongOf(addr) {
     var parts = String(addr || "").split(/\s+/);
     for (var i = parts.length - 1; i >= 0; i--) if (/(동|읍|면|가|리)$/.test(parts[i]) && !/^\d/.test(parts[i])) return parts[i];
@@ -200,6 +202,7 @@
 
   function matches() {
     return places.filter(function (r) {
+      if (r.type === "술집" && !s.bar) return false;   // 술집은 "포함"일 때만
       return (!s.types.length || s.types.indexOf(r.type) >= 0) && (!s.price || tierOf(r) === s.price);
     });
   }
@@ -296,8 +299,8 @@
     $("placeNow").innerHTML = s.place ? "🏘️ " + esc(s.place.name) + (s.place.sub ? "<small>" + esc(s.place.sub) + "</small>" : "") : "아직 정한 동네가 없어요";
   }
   function renderAll() {
-    seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); seg("segPick", s.pick); renderPlace();
-    chips("chipsType", TYPES, s.types, true);
+    seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); seg("segPick", s.pick); seg("segBar", s.bar ? 1 : 0); renderPlace();
+    chips("chipsType", s.bar ? TYPES.concat("술집") : TYPES, s.types, true);
     renderMatch(); renderBalls();
   }
   function doPlaceSearch() {
@@ -323,6 +326,7 @@
       u.searchParams.set("lat", s.place.lat.toFixed(5)); u.searchParams.set("lng", s.place.lng.toFixed(5));
     }
     u.searchParams.set("r", s.radius);
+    if (s.bar) u.searchParams.set("bar", "1");
     var t = u.toString(), out = $("linkOut");
     out.hidden = false;
     out.textContent = t + "  (" + new TextEncoder().encode(t).length + "바이트" + (s.mode === "here" ? " · 지금 위치 모드라 동네는 안 들어가요" : "") + ")";
@@ -525,6 +529,12 @@
   $("segRadius").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     s.radius = +b.dataset.v; save(); renderAll(); refresh();
+  });
+  $("segBar").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    s.bar = b.dataset.v === "1";
+    if (!s.bar) s.types = s.types.filter(function (x) { return x !== "술집"; });
+    save(); renderAll();
   });
   $("chipsType").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
