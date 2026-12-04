@@ -21,7 +21,7 @@
 
   /* ---------- 조건 ---------- */
   // mode: here(지금 위치) | place(정해 둔 동네),  place: { name, sub, lat, lng }
-  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [] }, store.get("cond2", {}));
+  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [], price: 0 }, store.get("cond2", {}));
   var q = new URLSearchParams(location.search);
   var urlPlace = null;   // 키링 주소에 넣어 둔 동네 — 처음 열 때 한 번만 적용
   if (!store.get("cond2", null)) {
@@ -149,8 +149,33 @@
   }
   var askedHere = false;
 
+  /* ---------- 가격 ---------- */
+  // 카카오에는 가격이 없어서: 내가 적어 둔 가격 → 없으면 음식 종류로 어림
+  var TIER = { 1: "~9천원", 2: "9천~1.3만원", 3: "1.3만원~" };
+  var CHEAP = /분식|김밥|떡볶이|국수|칼국수|라면|우동|도시락|샌드위치|토스트|햄버거|버거|패스트푸드|국밥|순대|해장국|만두|죽|덮밥|짜장|백반|기사식당|푸드코트|쌀국수|감자탕/;
+  var PRICEY = /육류|고기|삼겹살|소고기|한우|갈비|한정식|초밥|참치|횟집|생선회|스테이크|이탈리안|프랑스|오마카세|해산물|장어|뷔페|샤브샤브|양꼬치|곱창|막창|대게|복어|코스/;
+  var myPrices = store.get("prices", {});   // { 식당키: { menu, price } }
+  function priceKey(r) { return r.map || r.name + "|" + (r.area || ""); }
+  function knownPrice(r) {
+    var m = myPrices[priceKey(r)];
+    if (m && m.price) return { menu: m.menu, price: m.price, mine: true };
+    if (r.price) return { menu: r.menu, price: r.price, mine: false };
+    return null;
+  }
+  function estTier(r) {
+    var t = (r.menu || "") + " " + r.name + " " + r.type;
+    if (CHEAP.test(t)) return 1;
+    if (PRICEY.test(t)) return 3;
+    return 2;
+  }
+  function tierOf(r) { var k = knownPrice(r); return k ? (k.price < 9000 ? 1 : k.price <= 13000 ? 2 : 3) : estTier(r); }
+  function won(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
+  function priceLine(r) { var k = knownPrice(r); return k ? won(k.price) : TIER[estTier(r)] + "(어림)"; }
+
   function matches() {
-    return places.filter(function (r) { return !s.types.length || s.types.indexOf(r.type) >= 0; });
+    return places.filter(function (r) {
+      return (!s.types.length || s.types.indexOf(r.type) >= 0) && (!s.price || tierOf(r) === s.price);
+    });
   }
 
   /* ---------- 유리통 속 캡슐 ---------- */
@@ -236,7 +261,7 @@
     else if (loadState === "loading") m.innerHTML = esc(where) + " 근처 식당 찾는 중…";
     else if (loadState === "error") m.innerHTML = esc(loadErr);
     else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 식당 <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "")
-      : total ? "고른 종류의 식당이 없어요. 종류를 더 골라 보세요." : "근처에 식당이 없어요. 걸어갈 거리를 늘려 보세요.";
+      : total ? "조건에 맞는 식당이 없어요. 가격대나 종류를 넓혀 보세요." : "근처에 식당이 없어요. 걸어갈 거리를 늘려 보세요.";
     else m.innerHTML = "손잡이를 돌리면 지금 위치 근처에서 찾아요.";
   }
   function renderPlace() {
@@ -244,7 +269,7 @@
     $("placeNow").innerHTML = s.place ? "🏘️ " + esc(s.place.name) + (s.place.sub ? "<small>" + esc(s.place.sub) + "</small>" : "") : "아직 정한 동네가 없어요";
   }
   function renderAll() {
-    seg("segMode", s.mode); seg("segRadius", s.radius); renderPlace();
+    seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); renderPlace();
     chips("chipsType", TYPES, s.types, true);
     renderMatch(); renderBalls();
   }
@@ -382,7 +407,7 @@
     for (var i = 0; i < MAX_SAVED; i++) {
       var r = saved[i];
       html += r ? '<li><span class="heart-dot">♥</span><span class="tx"><b>' + esc(r.name) + "</b><small>" +
-          esc([r.type, r.menu, r.area, "도보 " + r.walk + "분"].filter(Boolean).join(" · ")) + "</small></span>" +
+          esc([priceLine(r), r.type, r.area, "도보 " + r.walk + "분"].filter(Boolean).join(" · ")) + "</small></span>" +
           '<a href="' + esc(mapUrl(r)) + '" target="_blank" rel="noopener">지도</a><button data-i="' + i + '" aria-label="찜 지우기">✕</button></li>'
         : '<li class="empty">♡ 뽑은 뒤 찜하기를 누르면 여기에 담겨요</li>';
     }
@@ -392,8 +417,44 @@
   }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
+  function renderPrice(r) {
+    var k = knownPrice(r);
+    if (k) {
+      $("rPrice").textContent = (k.menu ? k.menu + " " : "") + won(k.price);
+      $("rPriceNote").textContent = k.mine ? "내가 적어 둔 가격" : "예시 가격";
+      $("rPriceEdit").textContent = "✏️ 고치기";
+    } else {
+      $("rPrice").textContent = TIER[estTier(r)];
+      $("rPriceNote").textContent = "음식 종류로 어림한 가격이에요";
+      $("rPriceEdit").textContent = "✏️ 가격 적기";
+    }
+    $("priceForm").hidden = true;
+  }
+  function openPriceForm() {
+    if (!last) return;
+    var k = knownPrice(last), f = $("priceForm");
+    f.hidden = !f.hidden;
+    if (!f.hidden) {
+      $("pfMenu").value = k && k.menu ? k.menu : (last.menu || "");
+      $("pfPrice").value = k ? k.price : "";
+      $("pfPrice").focus();
+    }
+  }
+  function savePrice(e) {
+    e.preventDefault();
+    if (!last) return;
+    var price = Math.round(+$("pfPrice").value || 0), key = priceKey(last);
+    if (price && (price < 1000 || price > 200000)) return toast("가격을 다시 확인해 주세요");
+    if (price) myPrices[key] = { menu: $("pfMenu").value.trim().slice(0, 20), price: price };
+    else delete myPrices[key];
+    store.set("prices", myPrices);
+    renderPrice(last); renderSaved(); renderMatch();
+    toast(price ? "가격을 적어 뒀어요. 다음에도 보여요" : "적어 둔 가격을 지웠어요");
+  }
+
   function show(r) {
     setTimeout(renderHeart, 0);
+    renderPrice(r);
     $("rWalk").textContent = r.walk + "분";
     $("rDist").textContent = distText(r.dist || r.walk * 67);
     $("rArea").textContent = r.area || "-";
@@ -415,6 +476,12 @@
     refresh();
     if (s.mode === "place" && !s.place) $("placeQuery").focus();
   });
+  $("segPrice").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    s.price = +b.dataset.v; save(); renderAll();
+  });
+  $("rPriceEdit").addEventListener("click", openPriceForm);
+  $("priceForm").addEventListener("submit", savePrice);
   $("segRadius").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     s.radius = +b.dataset.v; save(); renderAll(); refresh();

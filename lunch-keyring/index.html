@@ -74,6 +74,15 @@
       <button data-v="1000">15분<small>1km</small></button>
     </div>
 
+    <h3>가격대</h3>
+    <div class="seg" id="segPrice">
+      <button data-v="0">상관없음<small>전부</small></button>
+      <button data-v="1">가볍게<small>~9천원</small></button>
+      <button data-v="2">보통<small>~1.3만원</small></button>
+      <button data-v="3">든든하게<small>1.3만원~</small></button>
+    </div>
+    <p class="hint">내가 적어 둔 가격이 있으면 그 가격으로, 없으면 음식 종류로 어림해서 골라요.</p>
+
     <h3>먹고 싶은 종류 <small>(안 고르면 전부)</small></h3>
     <div class="chips" id="chipsType"></div>
 
@@ -94,6 +103,15 @@
     <span class="badge" id="rType"></span>
     <div class="r-name" id="rName"></div>
     <div class="r-menu" id="rMenu"></div>
+    <div class="r-price">
+      <span class="pv"><b id="rPrice"></b><small id="rPriceNote"></small></span>
+      <button id="rPriceEdit">✏️ 가격 적기</button>
+    </div>
+    <form class="price-form" id="priceForm" hidden>
+      <input id="pfMenu" placeholder="메뉴 (예: 순대국)" maxlength="20" autocomplete="off">
+      <input id="pfPrice" type="number" inputmode="numeric" min="0" step="500" placeholder="가격(원)">
+      <button type="submit">저장</button>
+    </form>
     <dl class="r-info">
       <div><dt>걸어서</dt><dd id="rWalk"></dd></div>
       <div><dt>거리</dt><dd id="rDist"></dd></div>
