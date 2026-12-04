@@ -1,15 +1,22 @@
 -- ============================================================
 -- 학부모 방문 QR: Supabase에서 한 번만 실행하는 설정
 --
--- 1) 아래 세 곳을 바꾸세요.
---      '여기에-학교-이름'        → 예) 행복초등학교
---      '여기에-관리자-비밀번호'  → 방문 등록하는 선생님·행정실용 (6자 이상)
---      '여기에-경비실-비밀번호'  → 경비실 화면용 (보기만 가능, 4자 이상)
--- 2) Supabase 대시보드 > SQL Editor > New query 에 통째로 붙여넣고 Run.
--- 3) 다시 실행해도 괜찮습니다. 등록된 방문은 지워지지 않습니다.
---    '여기에-…' 를 그대로 둔 채 실행하면 이미 넣은 값이 유지됩니다.
+-- ▼▼▼ 아래 세 줄의 '작은따옴표 안 글자'만 바꾸세요 ▼▼▼
+-- ============================================================
+create temp table if not exists sv_input (school_name text, admin_pw text, guard_pw text);
+truncate sv_input;
+insert into sv_input values (
+  '여기에-학교-이름',          -- 학교 이름        예) '행복초등학교'
+  '여기에-관리자-비밀번호',    -- 관리자 비밀번호  예) 'school2026'  (선생님·행정실용)
+  '여기에-경비실-비밀번호'     -- 경비실 비밀번호  예) 'gate1234'    (경비실용, 보기만 가능)
+);
+-- ============================================================
+-- ▲▲▲ 여기까지만 바꾸고, 오른쪽 아래 Run 을 누르세요 ▲▲▲
 --
--- 주차카드와 같은 Supabase 프로젝트에 실행해도 됩니다 (school 이라는 별도 칸에 저장).
+-- · 다시 실행해도 괜찮습니다. 등록된 방문은 지워지지 않습니다.
+-- · '여기에-…' 를 그대로 둔 항목은 이미 넣어 둔 값이 유지됩니다.
+-- · 비밀번호를 비워 둔 채 실행해도 됩니다: 방문 관리 화면을 처음 열 때 '처음 설정' 화면에서 정할 수 있어요.
+-- · 주차카드와 같은 Supabase 프로젝트에 실행해도 됩니다 (school 이라는 별도 칸에 저장).
 -- ============================================================
 
 create schema if not exists school;
@@ -23,18 +30,19 @@ language sql immutable as $$
 $$;
 
 insert into school.settings (k, v)
-select 'school_name', '여기에-학교-이름'
-on conflict (k) do update set v = excluded.v where excluded.v <> '여기에-학교-이름';
+select 'school_name', trim(school_name) from sv_input
+ where trim(school_name) <> '' and school_name <> '여기에-학교-이름'
+on conflict (k) do update set v = excluded.v;
 
 insert into school.settings (k, v)
-select 'admin_hash', school.hash('admin', '여기에-관리자-비밀번호')
-on conflict (k) do update set v = excluded.v
- where excluded.v <> school.hash('admin', '여기에-관리자-비밀번호');
+select 'admin_hash', school.hash('admin', admin_pw) from sv_input
+ where admin_pw <> '' and admin_pw <> '여기에-관리자-비밀번호'
+on conflict (k) do update set v = excluded.v;
 
 insert into school.settings (k, v)
-select 'guard_hash', school.hash('guard', '여기에-경비실-비밀번호')
-on conflict (k) do update set v = excluded.v
- where excluded.v <> school.hash('guard', '여기에-경비실-비밀번호');
+select 'guard_hash', school.hash('guard', guard_pw) from sv_input
+ where guard_pw <> '' and guard_pw <> '여기에-경비실-비밀번호'
+on conflict (k) do update set v = excluded.v;
 
 -- 경비실 QR에 들어가는 열쇠 (처음 한 번 무작위로 만들고 그대로 유지)
 insert into school.settings (k, v)
@@ -270,13 +278,76 @@ begin
   return json_build_object('ok', true, 'school', school.setting('school_name'));
 end $$;
 
+-- 설치 상태 (누구나): 처음 설정이 필요한지
+create or replace function public.sv_status() returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  return json_build_object('ok', true, 'needs_setup', school.setting('admin_hash') is null,
+                           'school', school.setting('school_name'));
+end $$;
+
+-- 처음 설정 (관리자 비밀번호가 아직 없을 때 한 번만): 학교 이름·관리자·경비실 비밀번호 정하기
+create or replace function public.sv_setup(p_school text, p_admin text, p_guard text) returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  if school.clip(p_school, 40) is null then return json_build_object('ok', false, 'error', 'NO_SCHOOL'); end if;
+  if char_length(coalesce(p_admin, '')) < 6 then return json_build_object('ok', false, 'error', 'SHORT_ADMIN'); end if;
+  if char_length(coalesce(p_guard, '')) < 4 then return json_build_object('ok', false, 'error', 'SHORT_GUARD'); end if;
+  if p_admin = p_guard then return json_build_object('ok', false, 'error', 'SAME_PW'); end if;
+  insert into school.settings (k, v) values ('admin_hash', school.hash('admin', p_admin)) on conflict (k) do nothing;
+  if not found then return json_build_object('ok', false, 'error', 'ALREADY'); end if;
+  insert into school.settings (k, v) values ('guard_hash', school.hash('guard', p_guard))
+  on conflict (k) do update set v = excluded.v;
+  insert into school.settings (k, v) values ('school_name', school.clip(p_school, 40))
+  on conflict (k) do update set v = excluded.v;
+  return json_build_object('ok', true);
+end $$;
+
+-- 학교 이름·비밀번호 바꾸기 (관리자만). 빈 칸은 그대로 둠
+create or replace function public.sv_change(p_pw text, p_school text, p_new_admin text, p_new_guard text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r text := school.who(p_pw);
+begin
+  if r <> 'admin' then return json_build_object('ok', false, 'error', case when r = 'guard' then 'NO_RIGHT' else r end); end if;
+  if coalesce(p_new_admin, '') <> '' and char_length(p_new_admin) < 6 then return json_build_object('ok', false, 'error', 'SHORT_ADMIN'); end if;
+  if coalesce(p_new_guard, '') <> '' and char_length(p_new_guard) < 4 then return json_build_object('ok', false, 'error', 'SHORT_GUARD'); end if;
+  -- 관리자와 경비실 비밀번호가 같아지지 않게
+  if coalesce(p_new_admin, '') <> '' and (p_new_admin = p_new_guard
+       or (coalesce(p_new_guard, '') = '' and school.hash('guard', p_new_admin) = school.setting('guard_hash'))) then
+    return json_build_object('ok', false, 'error', 'SAME_PW'); end if;
+  if coalesce(p_new_guard, '') <> '' and coalesce(p_new_admin, '') = ''
+     and school.hash('admin', p_new_guard) = school.setting('admin_hash') then
+    return json_build_object('ok', false, 'error', 'SAME_PW'); end if;
+  if school.clip(p_school, 40) is not null then
+    update school.settings set v = school.clip(p_school, 40) where k = 'school_name';
+    if not found then insert into school.settings (k, v) values ('school_name', school.clip(p_school, 40)); end if;
+  end if;
+  if coalesce(p_new_admin, '') <> '' then update school.settings set v = school.hash('admin', p_new_admin) where k = 'admin_hash'; end if;
+  if coalesce(p_new_guard, '') <> '' then
+    insert into school.settings (k, v) values ('guard_hash', school.hash('guard', p_new_guard))
+    on conflict (k) do update set v = excluded.v;
+  end if;
+  return json_build_object('ok', true);
+end $$;
+
 -- 권한: 내부 도우미는 막고, 페이지용 함수만 공개
 revoke all on all functions in schema school from public;
 revoke all on function public.sv_login(text), public.sv_list(text, date),
   public.sv_save(text, bigint, date, text, text, text, text, text, text, text),
   public.sv_delete(text, bigint), public.sv_mark(text, bigint, boolean),
-  public.sv_checkin(text, text), public.sv_gate(text) from public;
+  public.sv_checkin(text, text), public.sv_gate(text),
+  public.sv_status(), public.sv_setup(text, text, text), public.sv_change(text, text, text, text) from public;
 grant execute on function public.sv_login(text), public.sv_list(text, date),
   public.sv_save(text, bigint, date, text, text, text, text, text, text, text),
   public.sv_delete(text, bigint), public.sv_mark(text, bigint, boolean),
-  public.sv_checkin(text, text), public.sv_gate(text) to anon, authenticated;
+  public.sv_checkin(text, text), public.sv_gate(text),
+  public.sv_status(), public.sv_setup(text, text, text), public.sv_change(text, text, text, text) to anon, authenticated;
+
+-- 페이지가 새 함수를 바로 찾도록 알림
+notify pgrst, 'reload schema';
+
+-- 설정 결과 확인: 아래 표에 '예' 가 세 개 나오면 성공입니다
+select coalesce(school.setting('school_name'), '(아직 없음)') as "학교 이름",
+       case when school.setting('admin_hash') is not null then '예' else '아직 - 방문 관리 화면의 처음 설정에서 정하세요' end as "관리자 비밀번호 설정됨",
+       case when school.setting('guard_hash') is not null then '예' else '아직 - 방문 관리 화면의 처음 설정에서 정하세요' end as "경비실 비밀번호 설정됨",
+       case when to_regprocedure('public.sv_login(text)') is not null then '예' else '아니요' end as "프로그램 설치됨";

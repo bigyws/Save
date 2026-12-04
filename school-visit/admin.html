@@ -75,6 +75,23 @@
       <div class="msg" id="loginMsg"></div>
       <button class="btn block" id="loginBtn" type="submit" style="margin-top:4px">들어가기</button>
     </form>
+    <p class="sub" style="text-align:center;margin-top:14px;font-size:14px">비밀번호를 바꾸려면 관리자로 들어가 <b>⚙️ 설정</b>을 누르세요.<br>안 들어가지나요? <a href="check.html"><b>설정 점검하기</b></a></p>
+  </section>
+
+  <!-- 처음 설정 -->
+  <section id="vSetup" class="login hidden">
+    <div class="badge">🏫 학부모 방문 QR</div>
+    <h1 style="margin-top:12px">처음 설정</h1>
+    <p class="sub">설치가 끝났어요! 학교 이름과 비밀번호 두 개를 정해 주세요. 나중에 언제든지 바꿀 수 있어요.</p>
+    <form class="card" id="setupForm">
+      <div class="f"><label class="lbl" for="sSchool">학교 이름</label><input id="sSchool" maxlength="40" required placeholder="행복초등학교"></div>
+      <div class="f"><label class="lbl" for="sAdmin">관리자 비밀번호 (선생님·행정실용, 6자 이상)</label><input id="sAdmin" type="password" autocomplete="new-password" required></div>
+      <div class="f"><label class="lbl" for="sAdmin2">관리자 비밀번호 한 번 더</label><input id="sAdmin2" type="password" autocomplete="new-password" required></div>
+      <div class="f"><label class="lbl" for="sGuard">경비실 비밀번호 (경비실용, 4자 이상, 보기만 가능)</label><input id="sGuard" type="password" autocomplete="new-password" required></div>
+      <p class="muted" style="margin:10px 0 0">💡 영어 소문자와 숫자로 정하면 편해요. 두 비밀번호를 종이에 적어 두세요.</p>
+      <div class="msg" id="setupMsg"></div>
+      <button class="btn block" id="setupBtn" type="submit" style="margin-top:4px">설정 마치고 들어가기</button>
+    </form>
   </section>
 
   <!-- 본 화면 -->
@@ -84,8 +101,25 @@
       <span class="badge" id="roleBadge"></span>
       <span class="sp"></span>
       <button class="btn ghost small" id="posterBtn" type="button">🖨️ 경비실 QR 인쇄</button>
+      <button class="btn ghost small" id="setBtn" type="button">⚙️ 설정</button>
       <button class="btn ghost small" id="logout" type="button">나가기</button>
     </header>
+
+    <form class="card hidden" id="setCard" style="margin-bottom:16px;max-width:560px">
+      <h2 style="margin:0 0 4px;font-size:18px">⚙️ 학교 이름 · 비밀번호 바꾸기</h2>
+      <p class="muted" style="margin:0 0 12px">바꾸지 않을 칸은 비워 두세요. 등록된 방문은 그대로 남아요.</p>
+      <div class="f"><label class="lbl" for="cSchool">학교 이름</label><input id="cSchool" maxlength="40"></div>
+      <div class="two f">
+        <div><label class="lbl" for="cAdmin">새 관리자 비밀번호</label><input id="cAdmin" type="password" autocomplete="new-password" placeholder="6자 이상"></div>
+        <div><label class="lbl" for="cAdmin2">한 번 더</label><input id="cAdmin2" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="f"><label class="lbl" for="cGuard">새 경비실 비밀번호</label><input id="cGuard" type="password" autocomplete="new-password" placeholder="4자 이상"></div>
+      <div class="msg" id="setMsg"></div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button class="btn" id="setSave" type="submit">저장</button>
+        <button class="btn ghost" id="setClose" type="button">닫기</button>
+      </div>
+    </form>
 
     <div class="grid">
       <!-- 등록 -->
@@ -156,15 +190,15 @@
 <script>
 (function () {
   const { api, $, esc, errText, dateKo, seoulToday, prettyPhone, phoneOk, phoneInput, store } = SV;
-  let PW = store.sget('sv_pw'), ROLE = '', GATE = '', DAY = '', poll = null, editId = null, list = [];
+  let PW = store.sget('sv_pw'), ROLE = '', GATE = '', DAY = '', SCHOOL = '', poll = null, editId = null, list = [];
 
-  const show = (id) => ['vLogin', 'vMain'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
+  const show = (id) => ['vLogin', 'vSetup', 'vMain'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
   phoneInput($('fPhone'));
 
   async function login(pw) {
     const r = await api('sv_login', { p_pw: pw });
     if (!r.ok) return r;
-    PW = pw; ROLE = r.role; GATE = r.gate_key || '';
+    PW = pw; ROLE = r.role; GATE = r.gate_key || ''; SCHOOL = r.school || '';
     store.sset('sv_pw', pw);
     document.title = r.school + ' 방문 관리';
     $('title').textContent = r.school + ' 방문 관리';
@@ -173,6 +207,7 @@
     $('roleBadge').textContent = admin ? '관리자' : '경비실';
     $('visitForm').classList.toggle('hidden', !admin);
     $('posterBtn').classList.toggle('hidden', !admin);
+    $('setBtn').classList.toggle('hidden', !admin);
     $('guardNote').classList.toggle('hidden', admin);
     document.querySelector('.grid').style.gridTemplateColumns = admin ? '' : '1fr';
     if (admin) { setupQr(); resetForm(); }
@@ -310,9 +345,51 @@
     if (d !== DAY) setDay(d); else load();
   });
 
+  /* ---------- 처음 설정 ---------- */
+  $('setupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('setupMsg');
+    if ($('sAdmin').value !== $('sAdmin2').value) { msg.textContent = '관리자 비밀번호 두 칸이 서로 달라요.'; return; }
+    $('setupBtn').disabled = true;
+    const r = await api('sv_setup', { p_school: $('sSchool').value, p_admin: $('sAdmin').value, p_guard: $('sGuard').value });
+    if (!r.ok) { $('setupBtn').disabled = false; msg.textContent = errText(r); if (r.error === 'ALREADY') setTimeout(() => location.reload(), 1500); return; }
+    await login($('sAdmin').value);
+    $('setupBtn').disabled = false;
+  });
+
+  /* ---------- 설정 (학교 이름·비밀번호 바꾸기) ---------- */
+  $('setBtn').addEventListener('click', () => {
+    const c = $('setCard'); c.classList.toggle('hidden');
+    ['cAdmin', 'cAdmin2', 'cGuard'].forEach((id) => { $(id).value = ''; });
+    $('cSchool').value = SCHOOL; $('setMsg').textContent = '';
+    if (!c.classList.contains('hidden')) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('setClose').addEventListener('click', () => $('setCard').classList.add('hidden'));
+  $('setCard').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('setMsg'); msg.className = 'msg';
+    const na = $('cAdmin').value, ng = $('cGuard').value, sc = $('cSchool').value.trim();
+    if (na !== $('cAdmin2').value) { msg.textContent = '새 관리자 비밀번호 두 칸이 서로 달라요.'; return; }
+    if (!na && !ng && (!sc || sc === SCHOOL)) { msg.textContent = '바꿀 내용을 넣어 주세요.'; return; }
+    $('setSave').disabled = true;
+    const r = await api('sv_change', { p_pw: PW, p_school: sc, p_new_admin: na, p_new_guard: ng });
+    $('setSave').disabled = false;
+    if (!r.ok) { msg.textContent = errText(r); return; }
+    if (na) { PW = na; store.sset('sv_pw', na); }
+    if (sc) { SCHOOL = sc; document.title = sc + ' 방문 관리'; $('title').textContent = sc + ' 방문 관리'; $('pSchool').textContent = sc; }
+    msg.className = 'msg ok';
+    msg.textContent = '✓ 저장했어요.' + (na ? ' 다음부터 새 관리자 비밀번호로 들어오세요.' : '') + (ng ? ' 경비실에 새 비밀번호를 알려 주세요.' : '');
+    ['cAdmin', 'cAdmin2', 'cGuard'].forEach((id) => { $(id).value = ''; });
+  });
+
   /* ---------- 시작 ---------- */
-  if (PW) login(PW).then((r) => { if (!r.ok) { store.sset('sv_pw', ''); show('vLogin'); } });
-  else { show('vLogin'); $('pw').focus(); }
+  (async () => {
+    const st = await api('sv_status', {});
+    if (st.ok && st.needs_setup) { show('vSetup'); if (st.school) $('sSchool').value = st.school; $('sSchool').focus(); return; }
+    if (!st.ok) { show('vLogin'); $('loginMsg').textContent = errText(st); return; }
+    if (PW) { const r = await login(PW); if (r.ok) return; store.sset('sv_pw', ''); }
+    show('vLogin'); $('pw').focus();
+  })();
 })();
 </script>
 </body>
