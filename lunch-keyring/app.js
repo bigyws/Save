@@ -54,7 +54,7 @@
         var ps = new k.maps.services.Places(), geo = new k.maps.services.Geocoder(), out = [];
         geo.addressSearch(text, function (res, st) {   // "신림동" 같은 행정동 먼저
           if (st === k.maps.services.Status.OK) res.slice(0, 2).forEach(function (r) {
-            out.push({ name: lastWord(r.address_name), sub: r.address_name, lat: +r.y, lng: +r.x });
+            out.push({ name: lastTwo(r.address_name), sub: r.address_name, lat: +r.y, lng: +r.x });
           });
           ps.keywordSearch(text, function (data, st2) {   // 역·건물·회사
             if (st2 === k.maps.services.Status.OK) data.slice(0, 5).forEach(function (p) {
@@ -66,6 +66,7 @@
       });
     });
   }
+  function lastTwo(t) { var a = String(t).trim().split(/\s+/); return a.slice(-2).join(" "); }   // "경기 하남시 신장동" → "하남시 신장동"
   function lastWord(t) { var a = String(t).trim().split(/\s+/); return a[a.length - 1]; }
 
   function typeOf(cat) {
