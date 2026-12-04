@@ -123,7 +123,7 @@ button{border:0;background:none;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;font-size:15px;font-weight:700;padding:12px 18px;border-radius:99px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* ---------- 당첨 연출 ---------- */
-.reveal{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(25,12,8,.9);overflow:hidden auto;padding:24px;animation:fade .25s}
+.reveal{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:safe center;background:rgba(25,12,8,.9);overflow:hidden auto;padding:24px;animation:fade .25s}
 @keyframes fade{from{opacity:0}}
 .rays{position:absolute;left:50%;top:42%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;border-radius:50%;
   background:repeating-conic-gradient(from 0deg,rgba(255,210,110,.13) 0 10deg,transparent 10deg 20deg);opacity:0;transform:scale(.3)}
@@ -156,7 +156,9 @@ button{border:0;background:none;cursor:pointer}
 @keyframes slam{from{transform:scale(2.4);opacity:0}}
 .r-hit{font-family:"Black Han Sans",sans-serif;font-size:30px;color:#FFD54A;letter-spacing:.06em;text-shadow:0 3px 0 #B92D1C}
 .r-text .badge{margin-top:14px}
-.r-name{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-size:clamp(40px,12vw,56px);line-height:1.1;margin:10px 0 8px;word-break:keep-all;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.r-name{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-size:clamp(40px,12vw,56px);line-height:1.1;margin:10px 0 8px;word-break:keep-all;overflow-wrap:anywhere;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.r-hot{display:block;width:fit-content;margin:10px auto 0;padding:4px 10px;border-radius:99px;background:rgba(255,213,74,.18);color:#FFD54A;font-size:13px;font-weight:700}
+.r-hot[hidden]{display:none}
 .r-menu{font-size:19px;opacity:.9}
 .r-info{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin:22px 0 0;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.1);text-align:left}
 .r-info dt{font-size:13px;opacity:.7;margin-bottom:3px}

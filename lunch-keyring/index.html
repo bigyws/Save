@@ -74,6 +74,13 @@
       <button data-v="1000">15분<small>1km</small></button>
     </div>
 
+    <h3>어떻게 뽑을까요?</h3>
+    <div class="seg" id="segPick">
+      <button data-v="hot">🔥 맛집 위주<small>리뷰 많은 곳 먼저</small></button>
+      <button data-v="even">🎲 골고루<small>모든 식당 같은 확률</small></button>
+    </div>
+    <p class="hint">맛집 위주: 카카오맵에서 "맛집"으로 검색했을 때 위에 나오는 식당(리뷰·인기 많은 곳)이 더 자주 뽑혀요.</p>
+
     <h3>가격대</h3>
     <div class="seg" id="segPrice">
       <button data-v="0">상관없음<small>전부</small></button>
@@ -101,6 +108,7 @@
   <div class="r-text" id="rText">
     <div class="r-hit">당첨!</div>
     <span class="badge" id="rType"></span>
+    <div class="r-hot" id="rHot" hidden></div>
     <div class="r-name" id="rName"></div>
     <div class="r-menu" id="rMenu"></div>
     <div class="r-price">
@@ -120,7 +128,7 @@
     <p class="r-tip" id="rTip"></p>
     <div class="r-actions">
       <button class="btn line" id="rAgain">다시 뽑기</button>
-      <a class="btn primary" id="rMap" target="_blank" rel="noopener">지도 보기</a>
+      <a class="btn primary" id="rMap" target="_blank" rel="noopener">지도·리뷰 보기</a>
     </div>
     <button class="btn heart" id="rHeart">♡ 찜하기</button>
     <button class="r-close" id="rOk">닫기</button>
