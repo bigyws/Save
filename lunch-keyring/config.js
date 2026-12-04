@@ -7,5 +7,5 @@
 // JavaScript 키는 등록한 도메인에서만 작동해서 공개돼도 괜찮아요.
 // 비워 두면 restaurants.js 의 예시 식당으로 움직이는 "체험 모드"가 돼요.
 window.LUNCH_CONFIG = {
-  KAKAO_JS_KEY: ""
+  KAKAO_JS_KEY: "f648686ca7cbfe461a08f1f3f13f0ca9"
 };
