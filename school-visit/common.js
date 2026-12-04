@@ -12,7 +12,12 @@
     BAD_KEY: '이 QR은 더 이상 쓰지 않아요. 경비실에 말씀해 주세요.',
     BUSY: '잠시 후 다시 시도해 주세요.',
     NET: '인터넷 연결을 확인하고 다시 시도해 주세요.',
-    SETUP: '아직 설정이 끝나지 않았어요. (config.js / setup.sql)'
+    SETUP: '아직 설정이 끝나지 않았어요. (config.js / setup.sql)',
+    NO_SCHOOL: '학교 이름을 넣어 주세요.',
+    SHORT_ADMIN: '관리자 비밀번호는 6자 이상으로 정해 주세요.',
+    SHORT_GUARD: '경비실 비밀번호는 4자 이상으로 정해 주세요.',
+    SAME_PW: '관리자와 경비실 비밀번호는 서로 다르게 정해 주세요.',
+    ALREADY: '이미 처음 설정이 끝났어요. 관리자 비밀번호로 들어가 주세요.'
   };
   async function api(fn, args) {
     if (!CFG.url || !CFG.key) return { ok: false, error: 'SETUP' };
