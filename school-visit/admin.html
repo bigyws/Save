@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>학부모 방문 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .sp { flex: 1; }
+  .login { max-width: 380px; margin: 12vh auto 0; }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .f + .f { margin-top: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two > div { min-width: 0; }
+  .nw { white-space: nowrap; }
+  .days { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .days .btn.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .days input[type=date] { width: auto; padding: 7px 10px; font-size: 14px; }
+  .stat { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .stat div { background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--sub); }
+  .stat b { font-size: 18px; color: var(--text); margin-left: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th { text-align: left; font-size: 12.5px; color: var(--sub); font-weight: 700; padding: 8px 8px; border-bottom: 1.5px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.in td { background: var(--ok-bg); }
+  .st { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .st.wait { background: #fff4e0; color: var(--warn); }
+  .st.in { background: var(--ok); color: #fff; }
+  .muted { color: var(--sub); font-size: 13px; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .empty { text-align: center; color: var(--sub); padding: 36px 0; }
+  .miss { margin-top: 14px; background: var(--bad-bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .miss b { color: var(--bad); }
+  .tblwrap { overflow-x: auto; }
+  .guard-note { background: #eef4ff; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+  .editing { outline: 3px solid rgba(31,95,209,.25); }
+  /* 경비실 QR 안내문 (인쇄용) */
+  #poster { display: none; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background: #fff; }
+    body > *:not(#poster) { display: none !important; }
+    #poster { display: flex !important; }
+  }
+  #poster { width: 210mm; height: 296mm; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18mm; color: #111; }
+  #poster .ps { font-size: 22pt; font-weight: 900; color: #1f5fd1; }
+  #poster h2 { font-size: 40pt; margin: 6mm 0 2mm; letter-spacing: -.02em; }
+  #poster p { font-size: 17pt; margin: 0 0 10mm; color: #333; }
+  #poster img { width: 120mm; height: 120mm; image-rendering: pixelated; border: 2mm solid #111; border-radius: 6mm; padding: 4mm; }
+  #poster ol { text-align: left; font-size: 16pt; margin: 10mm 0 0; line-height: 1.8; }
+  .qrprev { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
+  .qrprev img { width: 110px; height: 110px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; }
+  .qrprev a { word-break: break-all; font-size: 12px; color: var(--sub); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 로그인 -->
+  <section id="vLogin" class="login hidden">
+    <div class="badge">🏫 학부모 방문 QR</div>
+    <h1 style="margin-top:12px">방문 관리</h1>
+    <p class="sub">관리자 비밀번호로 들어오면 방문을 등록하고, 경비실 비밀번호로 들어오면 오늘 방문을 볼 수 있어요.</p>
+    <form class="card" id="loginForm">
+      <label class="lbl" for="pw">비밀번호</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <div class="msg" id="loginMsg"></div>
+      <button class="btn block" id="loginBtn" type="submit" style="margin-top:4px">들어가기</button>
+    </form>
+  </section>
+
+  <!-- 본 화면 -->
+  <section id="vMain" class="hidden">
+    <header>
+      <h1 id="title">학부모 방문 관리</h1>
+      <span class="badge" id="roleBadge"></span>
+      <span class="sp"></span>
+      <button class="btn ghost small" id="posterBtn" type="button">🖨️ 경비실 QR 인쇄</button>
+      <button class="btn ghost small" id="logout" type="button">나가기</button>
+    </header>
+
+    <div class="grid">
+      <!-- 등록 -->
+      <form class="card" id="visitForm">
+        <h2 style="margin:0 0 12px;font-size:18px" id="formTitle">방문 등록</h2>
+        <div class="two f">
+          <div><label class="lbl" for="fDate">방문 날짜</label><input id="fDate" type="date" required></div>
+          <div><label class="lbl" for="fTime">시간 (선택)</label><input id="fTime" type="time"></div>
+        </div>
+        <div class="two f">
+          <div><label class="lbl" for="fName">학부모 이름</label><input id="fName" maxlength="30" required placeholder="김영희"></div>
+          <div><label class="lbl" for="fPhone">휴대폰 번호</label><input id="fPhone" type="tel" inputmode="numeric" maxlength="13" required placeholder="010-0000-0000"></div>
+        </div>
+        <div class="f"><label class="lbl" for="fStudent">학생 (학년·반·이름)</label><input id="fStudent" maxlength="40" placeholder="3학년 2반 김민수"></div>
+        <div class="two f">
+          <div><label class="lbl" for="fTeacher">만날 분</label><input id="fTeacher" maxlength="30" placeholder="3-2 담임 박선생님" list="teacherList"></div>
+          <div><label class="lbl" for="fPurpose">방문 목적</label><input id="fPurpose" maxlength="60" placeholder="학부모 상담" list="purposeList"></div>
+        </div>
+        <div class="f"><label class="lbl" for="fMemo">메모 (경비실에만 보임)</label><textarea id="fMemo" maxlength="200" rows="2" placeholder="예: 차량 12가3456 / 주차 안내"></textarea></div>
+        <datalist id="purposeList"><option>학부모 상담</option><option>준비물 전달</option><option>조퇴·하교 동행</option><option>행사 참여</option><option>서류 제출</option></datalist>
+        <datalist id="teacherList"></datalist>
+        <div class="msg" id="formMsg"></div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn" style="flex:1" id="saveBtn" type="submit">등록하기</button>
+          <button class="btn ghost hidden" id="cancelEdit" type="button">취소</button>
+        </div>
+        <div class="qrprev" id="qrPrev"></div>
+      </form>
+
+      <!-- 목록 -->
+      <div class="card">
+        <div class="guard-note hidden" id="guardNote">경비실 화면이에요. 15초마다 자동으로 새로고침돼요. 학부모가 휴대폰이 없으면 <b>입실 처리</b>를 눌러 주세요.</div>
+        <div class="days" id="days">
+          <button class="btn ghost small" data-off="0" type="button">오늘</button>
+          <button class="btn ghost small" data-off="1" type="button">내일</button>
+          <input id="pick" type="date" aria-label="날짜 고르기">
+          <span class="sp" style="flex:1"></span>
+          <button class="btn ghost small" id="refresh" type="button">↻ 새로고침</button>
+        </div>
+        <h2 style="margin:0 0 10px;font-size:18px" id="listTitle"></h2>
+        <div class="stat" id="stat"></div>
+        <div class="tblwrap"><table>
+          <thead><tr><th>상태</th><th>시간</th><th>학부모</th><th>학생</th><th>만날 분 · 목적</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty hidden" id="empty">이 날 등록된 방문이 없어요.</div>
+        <div class="miss hidden" id="miss"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="poster">
+  <div class="ps" id="pSchool"></div>
+  <h2>학부모님 방문 확인</h2>
+  <p>휴대폰 카메라로 아래 QR을 찍어 주세요</p>
+  <img id="pQr" alt="방문 확인 QR">
+  <ol>
+    <li>카메라로 QR을 찍고 뜨는 주소를 누르세요</li>
+    <li>학교에 알려 주신 휴대폰 번호를 넣으세요</li>
+    <li>초록색 <b>방문 승인</b> 화면을 경비실에 보여 주세요</li>
+  </ol>
+</div>
+
+<script src="../parking/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const { api, $, esc, errText, dateKo, seoulToday, prettyPhone, phoneOk, phoneInput, store } = SV;
+  let PW = store.sget('sv_pw'), ROLE = '', GATE = '', DAY = '', poll = null, editId = null, list = [];
+
+  const show = (id) => ['vLogin', 'vMain'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
+  phoneInput($('fPhone'));
+
+  async function login(pw) {
+    const r = await api('sv_login', { p_pw: pw });
+    if (!r.ok) return r;
+    PW = pw; ROLE = r.role; GATE = r.gate_key || '';
+    store.sset('sv_pw', pw);
+    document.title = r.school + ' 방문 관리';
+    $('title').textContent = r.school + ' 방문 관리';
+    $('pSchool').textContent = r.school;
+    const admin = ROLE === 'admin';
+    $('roleBadge').textContent = admin ? '관리자' : '경비실';
+    $('visitForm').classList.toggle('hidden', !admin);
+    $('posterBtn').classList.toggle('hidden', !admin);
+    $('guardNote').classList.toggle('hidden', admin);
+    document.querySelector('.grid').style.gridTemplateColumns = admin ? '' : '1fr';
+    if (admin) { setupQr(); resetForm(); }
+    show('vMain');
+    setDay(admin ? seoulToday(1) : seoulToday(0));
+    return r;
+  }
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('loginBtn').disabled = true;
+    const r = await login($('pw').value);
+    $('loginBtn').disabled = false;
+    if (!r.ok) { $('loginMsg').textContent = errText(r); $('pw').select(); }
+  });
+  $('logout').addEventListener('click', () => { store.sset('sv_pw', ''); location.reload(); });
+
+  /* ---------- 경비실 QR ---------- */
+  function gateUrl() { return new URL('./?k=' + GATE, location.href).href; }
+  function qrDataUrl(text, cell) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(cell, 2); }
+  function setupQr() {
+    const url = gateUrl(), img = qrDataUrl(url, 4);
+    $('qrPrev').innerHTML = `<img src="${img}" alt="경비실 QR"><div><b style="font-size:14px">경비실 QR</b><br><a href="${esc(url)}" target="_blank">${esc(url)}</a><br><span class="muted">위 <b>경비실 QR 인쇄</b>로 A4 안내문을 뽑아 붙이세요.</span></div>`;
+    $('pQr').src = qrDataUrl(url, 12);
+  }
+  $('posterBtn').addEventListener('click', () => window.print());
+
+  /* ---------- 날짜·목록 ---------- */
+  function setDay(d) {
+    DAY = d; $('pick').value = d;
+    document.querySelectorAll('#days [data-off]').forEach((b) => b.classList.toggle('on', seoulToday(+b.dataset.off) === d));
+    load();
+  }
+  document.querySelectorAll('#days [data-off]').forEach((b) => b.addEventListener('click', () => setDay(seoulToday(+b.dataset.off))));
+  $('pick').addEventListener('change', () => $('pick').value && setDay($('pick').value));
+  $('refresh').addEventListener('click', () => load());
+
+  async function load() {
+    clearTimeout(poll);
+    const r = await api('sv_list', { p_pw: PW, p_date: DAY });
+    if (!r.ok) {
+      if (r.error === 'BAD_PW' || r.error === 'LOCKED') { store.sset('sv_pw', ''); location.reload(); return; }
+      $('listTitle').textContent = errText(r);
+    } else render(r);
+    if (DAY === seoulToday(0)) poll = setTimeout(load, 15000);
+  }
+
+  function render(r) {
+    list = r.visits;
+    const today = r.date === r.today;
+    $('listTitle').textContent = dateKo(r.date) + (today ? ' · 오늘' : r.date === seoulToday(1) ? ' · 내일' : '');
+    const done = list.filter((v) => v.checked_in).length;
+    $('stat').innerHTML = `<div>전체<b>${list.length}</b></div><div>입실<b>${done}</b></div><div>대기<b>${list.length - done}</b></div>`;
+    $('empty').classList.toggle('hidden', list.length > 0);
+    const admin = ROLE === 'admin';
+    $('rows').innerHTML = list.map((v) => `
+      <tr class="${v.checked_in ? 'in' : ''}">
+        <td>${v.checked_in ? `<span class="st in">✓ 입실 ${esc(v.checked_in)}</span>` : '<span class="st wait">대기</span>'}</td>
+        <td>${esc(v.time || '-')}</td>
+        <td><b>${esc(v.name)}</b><div class="muted nw">${esc(prettyPhone(v.phone))}</div></td>
+        <td>${esc(v.student || '')}</td>
+        <td>${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
+        <td><div class="acts">
+          ${today ? (v.checked_in ? `<button class="btn ghost small" data-mark="${v.id}" data-in="0">입실 취소</button>` : `<button class="btn small" data-mark="${v.id}" data-in="1">입실 처리</button>`) : ''}
+          ${admin ? `<button class="btn ghost small" data-edit="${v.id}">고치기</button><button class="btn ghost small danger" data-del="${v.id}">삭제</button>` : ''}
+        </div></td>
+      </tr>`).join('');
+    const m = r.misses || [];
+    $('miss').classList.toggle('hidden', !m.length);
+    $('miss').innerHTML = `<b>⚠️ 등록 안 된 번호로 QR을 찍은 기록 (오늘)</b><br>` +
+      m.map((x) => `${esc(x.at)} · ${esc(prettyPhone(x.phone))}`).join('<br>');
+    $('teacherList').innerHTML = [...new Set(list.map((v) => v.teacher).filter(Boolean))].map((t) => `<option>${esc(t)}</option>`).join('');
+  }
+
+  $('rows').addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mark) {
+      if (b.dataset.in === '0' && !confirm('입실 표시를 취소할까요?')) return;
+      b.disabled = true;
+      const r = await api('sv_mark', { p_pw: PW, p_id: +b.dataset.mark, p_in: b.dataset.in === '1' });
+      if (!r.ok) alert(errText(r));
+      load();
+    } else if (b.dataset.edit) {
+      startEdit(list.find((v) => v.id === +b.dataset.edit));
+    } else if (b.dataset.del) {
+      const v = list.find((x) => x.id === +b.dataset.del);
+      if (!confirm(`${v.name} 학부모님 방문을 삭제할까요?`)) return;
+      const r = await api('sv_delete', { p_pw: PW, p_id: v.id });
+      if (!r.ok) alert(errText(r));
+      if (editId === v.id) resetForm();
+      load();
+    }
+  });
+
+  /* ---------- 등록·고치기 ---------- */
+  const F = ['fDate', 'fTime', 'fName', 'fPhone', 'fStudent', 'fTeacher', 'fPurpose', 'fMemo'];
+  function resetForm(keepDate) {
+    const d = $('fDate').value;
+    F.forEach((id) => { $(id).value = ''; });
+    $('fDate').value = keepDate && d ? d : seoulToday(1);
+    editId = null;
+    $('formTitle').textContent = '방문 등록'; $('saveBtn').textContent = '등록하기';
+    $('cancelEdit').classList.add('hidden'); $('visitForm').classList.remove('editing');
+  }
+  function startEdit(v) {
+    editId = v.id;
+    $('fDate').value = v.date; $('fTime').value = /^\d{2}:\d{2}$/.test(v.time || '') ? v.time : '';
+    $('fName').value = v.name; $('fPhone').value = prettyPhone(v.phone);
+    $('fStudent').value = v.student || ''; $('fTeacher').value = v.teacher || '';
+    $('fPurpose').value = v.purpose || ''; $('fMemo').value = v.memo || '';
+    $('formTitle').textContent = '방문 고치기'; $('saveBtn').textContent = '고친 내용 저장';
+    $('cancelEdit').classList.remove('hidden'); $('visitForm').classList.add('editing');
+    $('formMsg').textContent = '';
+    $('visitForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('fName').focus();
+  }
+  $('cancelEdit').addEventListener('click', () => resetForm());
+  $('visitForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('formMsg'); msg.className = 'msg';
+    if (!phoneOk($('fPhone').value)) { msg.textContent = '휴대폰 번호를 다시 확인해 주세요.'; return; }
+    $('saveBtn').disabled = true;
+    const r = await api('sv_save', {
+      p_pw: PW, p_id: editId, p_date: $('fDate').value, p_time: $('fTime').value,
+      p_name: $('fName').value, p_phone: $('fPhone').value, p_student: $('fStudent').value,
+      p_teacher: $('fTeacher').value, p_purpose: $('fPurpose').value, p_memo: $('fMemo').value
+    });
+    $('saveBtn').disabled = false;
+    if (!r.ok) { msg.textContent = errText(r); return; }
+    const d = $('fDate').value, nm = $('fName').value;
+    msg.className = 'msg ok';
+    msg.textContent = `✓ ${nm} 학부모님 ${dateKo(d)} 방문이 ${editId ? '고쳐졌어요' : '등록됐어요'}.`;
+    resetForm(true);
+    $('fName').focus();
+    if (d !== DAY) setDay(d); else load();
+  });
+
+  /* ---------- 시작 ---------- */
+  if (PW) login(PW).then((r) => { if (!r.ok) { store.sset('sv_pw', ''); show('vLogin'); } });
+  else { show('vLogin'); $('pw').focus(); }
+})();
+</script>
+</body>
+</html>

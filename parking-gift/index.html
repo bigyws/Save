@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="robots" content="noindex">
+<title>주차 연락 카드</title>
+<link rel="icon" href="../parking/icon-192.png">
+<link rel="apple-touch-icon" href="../parking/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .center { text-align: center; }
+  .pin-in { letter-spacing: .5em; text-align: center; font-size: 26px; font-weight: 900; }
+  #rPin2::placeholder { font-size: 15px; letter-spacing: 0; font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font-size: 14px; }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; }
+  .status.ok .dot { background: var(--ok); }
+  .mini-guide { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .mini-guide::-webkit-scrollbar { display: none; }
+  .mini-guide .slide { flex: 0 0 236px; scroll-snap-align: center; }
+  .linkbtn { background: none; border: 0; color: var(--sub); font: 500 13px "Noto Sans KR", sans-serif; text-decoration: underline; cursor: pointer; padding: 6px; }
+  .danger { color: var(--bad) !important; border-color: rgba(255,93,93,.4) !important; }
+  #vVisit h1 { margin-bottom: 20px; }
+  #footCode { display: inline-block; padding: 12px 18px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #ownerNote { color: var(--accent); font-weight: 700; font-size: 18px; }
+  label.lbl.phone-lbl { font-size: 23px; color: #fff; font-weight: 900; text-align: center; margin-bottom: 12px; }
+  .gift-hero { font-size: 54px; text-align: center; margin: 6px 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 불러오는 중 -->
+  <section id="vLoading" class="center" style="margin-top:40vh">
+    <div class="spinner" style="margin:0 auto;color:var(--accent);border-color:rgba(255,200,61,.25);border-top-color:var(--accent);width:32px;height:32px"></div>
+  </section>
+
+  <!-- 설정 전 / 오류 -->
+  <section id="vError" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>주차 연락 카드</span></div>
+    <h1 id="errTitle">잠시 후 다시 열어 주세요</h1>
+    <p class="lead" id="errText"></p>
+    <button class="btn dark" type="button" onclick="location.reload()">다시 시도</button>
+  </section>
+
+  <!-- 안내 (카드 번호 없이 열었을 때) -->
+  <section id="vIntro" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>선물용 주차카드</span></div>
+    <h1>먼저 인쇄하고,<br>받은 분이 등록해요</h1>
+    <p class="lead">카드마다 다른 QR이 들어 있어요. 받은 분이 처음 QR을 찍으면 <b>차량번호·전화번호를 등록</b>하고, 그다음부터는 QR을 찍은 사람이 번호를 남기면 <b>텔레그램으로 알림</b>이 갑니다.</p>
+    <div class="card">
+      <ol class="steps" style="margin:0">
+        <li><b>카드 인쇄</b>: 5가지 문구 중 골라서 원하는 만큼 인쇄해요.</li>
+        <li><b>선물</b>: 카드를 나눠 드려요.</li>
+        <li><b>등록</b>: 받은 분이 QR을 찍고 차량번호·전화번호·비밀번호를 넣어요.</li>
+        <li><b>알림 연결</b>: 텔레그램에서 시작(START)만 누르면 끝!</li>
+      </ol>
+      <a class="btn" href="print.html">🖨 선물용 카드 인쇄하기</a>
+    </div>
+  </section>
+
+  <!-- 등록 (선물받은 분) -->
+  <section id="vRegister" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>주차 연락 카드 등록</span></div>
+    <div class="gift-hero">🎁</div>
+    <h1 class="center" style="margin-top:0">주차 카드를<br>선물받으셨네요!</h1>
+    <p class="lead center">처음 한 번만 등록하면, 이 QR을 찍은 사람이 번호를 남길 때 내 <b>텔레그램</b>으로 바로 알림이 와요.</p>
+
+    <div class="card step" id="rStep1">
+      <h2><span class="num">1</span>내 정보 넣기</h2>
+      <div class="field">
+        <label class="lbl" for="rPlate">내 차량번호</label>
+        <div class="plate">
+          <div class="band"><i></i>KOR</div>
+          <input id="rPlate" placeholder="12가 3456" maxlength="14" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="rPhone">내 전화번호 (선택)</label>
+        <input class="input" id="rPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13">
+        <div class="hint">넣으면 번호를 남긴 분이 나에게 바로 전화할 수 있어요. 비워 두면 텔레그램 알림만 와요.</div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="rNote">한마디 (QR 찍으면 먼저 보여요)</label>
+        <input class="input" id="rNote" maxlength="60" value="잠시 주차합니다. 번호 남겨주시면 바로 연락드릴게요.">
+      </div>
+      <div class="field">
+        <label class="lbl">카드 비밀번호 (숫자 4자리)</label>
+        <div class="two">
+          <input class="input pin-in" id="rPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+          <input class="input pin-in" id="rPin2" type="password" inputmode="numeric" maxlength="4" placeholder="비밀번호 재입력" autocomplete="new-password">
+        </div>
+        <div class="hint">나중에 차량번호·전화번호를 바꿀 때 써요. 꼭 기억해 두세요.</div>
+      </div>
+      <button class="btn" id="rSave" type="button">카드 등록하기</button>
+      <div class="msg" id="rMsg1"></div>
+    </div>
+
+    <div class="card step locked" id="rStep2">
+      <h2><span class="num">2</span>텔레그램 알림 받기</h2>
+      <ol>
+        <li>폰에 <b>텔레그램</b> 앱을 설치하고 가입하세요.</li>
+        <li>아래 파란 버튼을 누르고, 텔레그램에서 <b>시작(START)</b>을 누르세요.</li>
+        <li>이 화면으로 돌아오면 <b>자동으로 연결</b>돼요.</li>
+      </ol>
+      <div class="mini-guide" id="rGuide"></div>
+      <a class="btn tg sm" id="rTgBtn" href="#" target="_blank" rel="noopener">텔레그램 알림 받기</a>
+      <button class="btn sm" id="rLink" type="button">연결 확인</button>
+      <div class="msg" id="rMsg2"></div>
+    </div>
+
+    <div class="card reveal hidden" id="rDone">
+      <div class="check">✓</div>
+      <p class="big center">등록 완료!</p>
+      <p class="sub center">카드를 앞유리 안쪽, 밖에서 QR이 보이게 두세요.<br>누군가 번호를 남기면 텔레그램으로 알려드려요.</p>
+      <button class="btn dark" id="rTest" type="button">🔔 테스트 알림 보내기</button>
+      <button class="btn ghost" type="button" onclick="location.reload()">카드 화면 보기</button>
+    </div>
+  </section>
+
+  <!-- 방문자: 번호 남기기 -->
+  <section id="vVisit" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>주차 연락</span></div>
+    <h1>잠시 주차 중입니다</h1>
+    <div class="note" id="noteBox"><span class="q">“</span><span id="ownerNote"></span></div>
+
+    <div class="card" id="visitCard">
+      <form id="visitForm" autocomplete="off">
+        <div class="center"><div class="plate-view hidden" id="plateView"><div class="band"></div><span id="plateText"></span></div></div>
+        <label class="lbl phone-lbl" for="visitorPhone">전화번호 남겨 주세요.</label>
+        <input class="tel-in" id="visitorPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
+        <div class="field" style="margin-top:18px">
+          <label class="lbl">전할 말</label>
+          <div class="chips" id="chips">
+            <button type="button" class="chip on">차 좀 빼주세요</button>
+            <button type="button" class="chip">출차하려고 해요</button>
+            <button type="button" class="chip">급해요, 빨리 부탁드려요</button>
+            <button type="button" class="chip">공사·작업 때문에요</button>
+          </div>
+        </div>
+        <button class="btn" id="sendBtn" type="submit">🔔 차주에게 알리기</button>
+        <div class="msg" id="visitMsg"></div>
+        <div class="hint center">입력한 번호는 차주에게만 전달됩니다.</div>
+      </form>
+    </div>
+
+    <div class="card reveal hidden" id="sentCard">
+      <div class="check">✓</div>
+      <p class="big center">차주에게 알렸어요</p>
+      <p class="sub center">곧 전화나 문자로 연락드릴 거예요.<br>잠시만 기다려 주세요.</p>
+      <div class="hidden" id="ownerContact">
+        <p class="sub center" style="margin:18px 0 0;color:#d6d9df">급하시면 차주에게 바로 연락하셔도 돼요.</p>
+        <div class="row">
+          <a class="btn" id="ownerCallBtn" href="#">📞 전화하기</a>
+          <a class="btn dark" id="ownerSmsBtn" href="#">💬 문자하기</a>
+        </div>
+      </div>
+      <button class="btn ghost" id="resendBtn" type="button" disabled>다시 알리기</button>
+    </div>
+    <div class="center hidden" id="ownerLinkBox" style="margin-top:18px"><button class="linkbtn" id="toOwner" type="button">카드 주인이세요? 카드 관리</button></div>
+  </section>
+
+  <!-- 카드 주인: 관리 -->
+  <section id="vOwner" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>내 주차 카드 관리</span></div>
+    <h1>내 카드 관리</h1>
+
+    <div class="card" id="oLogin">
+      <label class="lbl" for="oPin">카드 비밀번호 (숫자 4자리)</label>
+      <input class="input pin-in" id="oPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="current-password">
+      <button class="btn" id="oLoginBtn" type="button">확인</button>
+      <div class="msg" id="oMsgLogin"></div>
+      <button class="btn ghost sm" type="button" id="oBack">← 카드 화면으로</button>
+    </div>
+
+    <div id="oPanel" class="hidden">
+      <div class="card">
+        <h2 style="font-size:17px;margin:0 0 12px">텔레그램 알림</h2>
+        <div class="status" id="oTgStatus"><span class="dot"></span><span id="oTgText"></span></div>
+        <div id="oTgLinkBox" class="hidden">
+          <a class="btn tg sm" id="oTgBtn" href="#" target="_blank" rel="noopener">텔레그램 알림 받기</a>
+          <button class="btn sm" id="oLink" type="button">연결 확인</button>
+        </div>
+        <button class="btn dark sm" id="oTest" type="button">🔔 테스트 알림 보내기</button>
+        <div class="msg" id="oMsgTg"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:17px;margin:0 0 12px">내 정보 고치기</h2>
+        <div class="field">
+          <label class="lbl" for="oPlate">차량번호</label>
+          <div class="plate">
+            <div class="band"><i></i>KOR</div>
+            <input id="oPlate" placeholder="12가 3456" maxlength="14" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="hint">차를 바꿔도 여기서 고치면 돼요. 카드는 다시 인쇄할 필요 없어요.</div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="oPhone">내 전화번호 (선택)</label>
+          <input class="input" id="oPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13">
+        </div>
+        <div class="field">
+          <label class="lbl" for="oNote">한마디</label>
+          <input class="input" id="oNote" maxlength="60">
+        </div>
+        <div class="field">
+          <label class="lbl" for="oNewPin">새 비밀번호 (바꿀 때만)</label>
+          <input class="input pin-in" id="oNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password">
+        </div>
+        <button class="btn" id="oSave" type="button">저장하기</button>
+        <div class="msg" id="oMsgSave"></div>
+      </div>
+
+      <div class="card">
+        <button class="btn ghost sm" id="oView" type="button" style="margin-top:0">카드 화면 보기</button>
+        <button class="btn ghost sm" id="oLogout" type="button">이 폰에서 로그아웃</button>
+        <button class="btn ghost sm danger" id="oReset" type="button">카드 초기화 (다른 분께 다시 선물)</button>
+      </div>
+    </div>
+  </section>
+
+  <footer id="foot"><span id="footCode"></span></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const CFG = window.GIFT_CONFIG || {};
+  const params = new URLSearchParams(location.search);
+  const CARD = (params.get('c') || '').toLowerCase().trim();
+  const PIN_KEY = 'gift-owner-' + CARD;
+  const views = ['vLoading', 'vError', 'vIntro', 'vRegister', 'vVisit', 'vOwner'];
+  let info = null;
+  let bot = '';
+  let autoLink = null; // 텔레그램에서 돌아오면 자동으로 연결 확인
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && autoLink) autoLink(); });
+
+  /* ---------- 공통 ---------- */
+  function show(id) { views.forEach((v) => $(v).classList.toggle('hidden', v !== id)); window.scrollTo(0, 0); }
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
+  function say(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'bad'); }
+  function busy(btn, on, label, busyLabel) { btn.disabled = on; btn.innerHTML = on ? `<span class="spinner"></span>${busyLabel || '잠시만요…'}` : label; }
+  function digitsOf(v) { return String(v || '').replace(/\D/g, ''); }
+  function prettyPhone(v) {
+    const d = digitsOf(v);
+    if (/^02/.test(d)) return d.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    if (/^050/.test(d)) return d.replace(/^(050\d)(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    return d.replace(/^(0\d{2})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+  }
+  function isPhone(v) { return /^(01\d{8,9}|02\d{7,8}|0[3-9]\d{8,9}|050\d{8,9})$/.test(digitsOf(v)); }
+  function liveFormat(input) {
+    const d = digitsOf(input.value).slice(0, 11);
+    let v = d;
+    if (d.startsWith('02')) v = d.length > 9 ? d.replace(/^(02)(\d{4})(\d+)/, '$1-$2-$3') : d.length > 5 ? d.replace(/^(02)(\d{3})(\d+)/, '$1-$2-$3') : d.length > 2 ? d.replace(/^(02)(\d+)/, '$1-$2') : d;
+    else v = d.length > 10 ? d.replace(/^(\d{3})(\d{4})(\d+)/, '$1-$2-$3') : d.length > 6 ? d.replace(/^(\d{3})(\d{3})(\d+)/, '$1-$2-$3') : d.length > 3 ? d.replace(/^(\d{3})(\d+)/, '$1-$2') : d;
+    input.value = v;
+  }
+  function normPlate(raw) {
+    const s = String(raw || '').replace(/[\s\-·.]/g, '');
+    const m = s.match(/(\d{2,3})([가-힣])(\d{4})$/);
+    return m ? m[1] + m[2] + ' ' + m[3] : null;
+  }
+  ['rPhone', 'oPhone', 'visitorPhone'].forEach((id) => $(id).addEventListener('input', (e) => liveFormat(e.target)));
+  ['rPin', 'rPin2', 'oPin', 'oNewPin'].forEach((id) => $(id).addEventListener('input', (e) => (e.target.value = digitsOf(e.target.value).slice(0, 4))));
+
+  const ERR = {
+    BAD_PIN: '비밀번호가 맞지 않아요.',
+    LOCKED: '여러 번 틀려서 10분 동안 잠겼어요. 잠시 후 다시 해 주세요.',
+    TAKEN: '이미 등록된 카드예요. 카드 주인이시면 카드 관리에서 비밀번호를 넣어 주세요.',
+    BAD_PHONE: '전화번호를 확인해 주세요.',
+    BAD_PIN_FORMAT: '비밀번호는 숫자 4자리예요.',
+    BAD_ID: '카드 QR이 올바르지 않아요.',
+    NOT_LINKED: '아직 텔레그램 알림이 연결되지 않았어요.',
+    NOT_REGISTERED: '아직 등록되지 않은 카드예요.',
+    NOT_FOUND: '등록된 카드가 아니에요.',
+    TG_FAIL: '알림을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',
+    NET: '인터넷 연결을 확인하고 다시 시도해 주세요.'
+  };
+  const errText = (r) => (r.error === 'WAIT' ? `방금 알렸어요. ${r.wait}초 뒤에 다시 알릴 수 있어요.` : ERR[r.error] || '잠시 후 다시 시도해 주세요.');
+
+  async function api(fn, args) {
+    const headers = { apikey: CFG.key, 'Content-Type': 'application/json' };
+    if (/^eyJ/.test(CFG.key)) headers.Authorization = 'Bearer ' + CFG.key;
+    try {
+      const res = await fetch(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers, body: JSON.stringify(args) });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j) return { ok: false, error: 'NET' };
+      return j;
+    } catch (e) { return { ok: false, error: 'NET' }; }
+  }
+  const pinOf = () => { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } };
+  const savePin = (p) => { try { p ? localStorage.setItem(PIN_KEY, p) : localStorage.removeItem(PIN_KEY); } catch (e) {} };
+  const tgUrl = () => `https://t.me/${bot}?start=${CARD}`;
+
+  /* ---------- 그림 안내 (텔레그램 시작 누르기) ---------- */
+  $('rGuide').innerHTML = `
+    <div class="slide"><div class="phone-m"><div class="scr">
+      <div class="bar"><span class="back">‹</span><div class="av" style="background:#e0a800">P</div><div class="nm">주차 알림<small>bot</small></div></div>
+      <div class="chat"></div><div class="foot"><div class="start">시작 (START)</div></div></div>
+      <div class="tap" style="left:150px;top:330px">👆</div></div>
+      <div class="cap"><b class="n">1</b>파란 버튼을 누르면 텔레그램이 열려요. 아래 <b>시작(START)</b>을 누르세요.</div></div>
+    <div class="slide"><div class="phone-m"><div class="scr">
+      <div class="bar"><span class="back">‹</span><div class="av" style="background:#e0a800">P</div><div class="nm">주차 알림<small>bot</small></div></div>
+      <div class="chat"><div class="bub me">/start</div><div class="bub">✅ 주차 카드 알림이 연결됐어요!<br>누군가 QR을 찍고 번호를 남기면 여기로 알려드릴게요.</div></div>
+      <div class="foot"><div class="typing"><span style="color:#aaa">메시지</span><i>➤</i></div></div></div></div>
+      <div class="cap"><b class="n">2</b>이 화면으로 돌아오면 자동으로 연결되고 이 메시지가 와요.</div></div>
+    <div class="slide"><div class="phone-m"><div class="scr">
+      <div class="bar"><span class="back">‹</span><div class="av" style="background:#e0a800">P</div><div class="nm">주차 알림<small>bot</small></div></div>
+      <div class="chat"><div class="bub">🚗 <b>차 빼주세요!</b><br><br>차량 <b>12가 3456</b><br>요청한 분 <b>010-9876-5432</b><br>전할 말 차 좀 빼주세요<div class="ibtn"><span>📞 전화하기</span><span>💬 문자하기</span></div></div></div>
+      <div class="foot"><div class="typing"><span style="color:#aaa">메시지</span><i>➤</i></div></div></div></div>
+      <div class="cap"><b class="n">★</b>앞으로 이렇게 알림이 와요. 버튼으로 바로 <b>전화·문자</b>!</div></div>`;
+
+  /* ---------- 등록 ---------- */
+  function startRegister() {
+    show('vRegister');
+    let pin = '';
+    $('rSave').onclick = async () => {
+      const m = $('rMsg1');
+      const plate = normPlate($('rPlate').value);
+      if (!plate) return say(m, '차량번호를 확인해 주세요. 예) 12가 3456');
+      const phone = $('rPhone').value.trim();
+      if (phone && !isPhone(phone)) return say(m, '전화번호를 확인해 주세요. 비워 두셔도 돼요.');
+      pin = $('rPin').value;
+      if (!/^\d{4}$/.test(pin)) return say(m, '비밀번호는 숫자 4자리로 정해 주세요.');
+      if (pin !== $('rPin2').value) return say(m, '비밀번호 확인이 달라요. 다시 넣어 주세요.');
+      busy($('rSave'), true, '카드 등록하기', '등록하는 중…');
+      const r = await api('card_register', { p_id: CARD, p_pin: pin, p_plate: plate, p_phone: digitsOf(phone), p_note: $('rNote').value.trim() });
+      busy($('rSave'), false, '카드 등록하기');
+      if (!r.ok) return say(m, errText(r));
+      savePin(pin);
+      bot = r.bot || bot;
+      $('rTgBtn').href = tgUrl();
+      say(m, `✓ ${plate} 등록됨`, true);
+      $('rStep1').classList.add('done');
+      $('rStep1').querySelectorAll('input, button').forEach((el) => (el.disabled = true));
+      $('rStep2').classList.remove('locked');
+      $('rStep2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      autoLink = () => { if (!$('rLink').disabled) $('rLink').click(); };
+      toast('등록했어요! 이제 알림을 연결해요');
+    };
+    $('rLink').onclick = async () => {
+      const m = $('rMsg2');
+      busy($('rLink'), true, '연결 확인', '확인 중…');
+      const r = await api('card_link', { p_id: CARD, p_pin: pin || pinOf() });
+      busy($('rLink'), false, '연결 확인');
+      if (!r.ok) return say(m, errText(r));
+      if (!r.linked) return say(m, `아직 연결되지 않았어요. 텔레그램에서 시작(START)을 눌러 주세요. 시작 버튼이 없으면 봇에게 /start ${CARD} 를 보내세요.`);
+      autoLink = null;
+      $('rStep2').classList.add('done');
+      say(m, '✓ 텔레그램 연결됨', true);
+      $('rDone').classList.remove('hidden');
+      $('rDone').scrollIntoView({ behavior: 'smooth' });
+    };
+    $('rTest').onclick = async () => {
+      busy($('rTest'), true, '🔔 테스트 알림 보내기', '보내는 중…');
+      const r = await api('card_test', { p_id: CARD, p_pin: pin || pinOf() });
+      busy($('rTest'), false, '🔔 테스트 알림 보내기');
+      toast(r.ok ? '텔레그램을 확인해 보세요' : errText(r));
+    };
+  }
+
+  /* ---------- 방문자 ---------- */
+  function startVisit() {
+    show('vVisit');
+    $('ownerNote').textContent = info.note || '잠시 주차합니다. 번호 남겨주시면 바로 연락드릴게요.';
+    if (info.plate) { $('plateText').textContent = info.plate; $('plateView').classList.remove('hidden'); }
+    let words = '차 좀 빼주세요', timer = null;
+    const phoneIn = $('visitorPhone'), msg = $('visitMsg'), btn = $('sendBtn');
+    try { const last = localStorage.getItem('parking-my-phone'); if (last) phoneIn.value = prettyPhone(last); } catch (e) {}
+    $('chips').onclick = (e) => {
+      const c = e.target.closest('.chip'); if (!c) return;
+      document.querySelectorAll('#chips .chip').forEach((x) => x.classList.remove('on'));
+      c.classList.add('on'); words = c.textContent;
+    };
+    phoneIn.addEventListener('input', () => { msg.textContent = ''; });
+    $('visitForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!isPhone(phoneIn.value)) {
+        say(msg, '전화번호를 정확히 입력해 주세요.');
+        phoneIn.classList.remove('shake'); void phoneIn.offsetWidth; phoneIn.classList.add('shake');
+        return;
+      }
+      phoneIn.blur();
+      busy(btn, true, '🔔 차주에게 알리기', '알리는 중…');
+      const r = await api('card_alert', { p_id: CARD, p_visitor: digitsOf(phoneIn.value), p_words: words });
+      busy(btn, false, '🔔 차주에게 알리기');
+      if (!r.ok) return say(msg, errText(r));
+      try { localStorage.setItem('parking-my-phone', digitsOf(phoneIn.value)); } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate(30);
+      if (r.phone) {
+        const body = encodeURIComponent(`안녕하세요, ${info.plate ? info.plate + ' ' : ''}차량 앞입니다. 차를 잠시 빼주실 수 있을까요? 제 번호는 ${prettyPhone(phoneIn.value)} 입니다.`);
+        $('ownerCallBtn').href = 'tel:' + r.phone;
+        $('ownerSmsBtn').href = `sms:${r.phone}?&body=${body}`;
+        $('ownerContact').classList.remove('hidden');
+      }
+      $('visitCard').classList.add('hidden');
+      $('sentCard').classList.remove('hidden');
+      const rb = $('resendBtn'); let left = 30;
+      clearInterval(timer);
+      const tick = () => { rb.disabled = left > 0; rb.textContent = left > 0 ? `다시 알리기 (${left}초 뒤)` : '다시 알리기'; if (left-- <= 0) clearInterval(timer); };
+      tick(); timer = setInterval(tick, 1000);
+    };
+    $('resendBtn').onclick = () => { $('sentCard').classList.add('hidden'); $('visitCard').classList.remove('hidden'); msg.textContent = ''; };
+    $('toOwner').onclick = startOwner;
+    // 카드 관리 버튼은 등록·로그인한 폰에서만 보임
+    $('ownerLinkBox').classList.toggle('hidden', !pinOf());
+  }
+
+  /* ---------- 카드 주인 ---------- */
+  function startOwner() {
+    show('vOwner');
+    $('oPanel').classList.add('hidden');
+    $('oLogin').classList.remove('hidden');
+    $('oBack').onclick = () => (info.registered ? startVisit() : startRegister());
+    const login = async (pin, silent) => {
+      busy($('oLoginBtn'), true, '확인', '확인 중…');
+      const r = await api('card_owner', { p_id: CARD, p_pin: pin });
+      busy($('oLoginBtn'), false, '확인');
+      if (!r.ok) { if (!silent || r.error !== 'BAD_PIN') say($('oMsgLogin'), errText(r)); if (r.error === 'BAD_PIN') savePin(''); return; }
+      savePin(pin);
+      bot = r.bot || bot;
+      openPanel(pin, r);
+    };
+    $('oLoginBtn').onclick = () => {
+      const p = $('oPin').value;
+      if (!/^\d{4}$/.test(p)) return say($('oMsgLogin'), '비밀번호 숫자 4자리를 넣어 주세요.');
+      login(p, false);
+    };
+    const saved = pinOf();
+    if (saved) login(saved, true);
+  }
+  function openPanel(pin, d) {
+    $('oLogin').classList.add('hidden');
+    $('oPanel').classList.remove('hidden');
+    $('oPlate').value = d.plate || '';
+    $('oPhone').value = d.phone ? prettyPhone(d.phone) : '';
+    $('oNote').value = d.note || '';
+    $('oNewPin').value = '';
+    const setTg = (linked) => {
+      $('oTgStatus').classList.toggle('ok', linked);
+      $('oTgText').textContent = linked ? '연결됨 · 알림을 받고 있어요' : '아직 연결 안 됨 · 아래 버튼으로 연결하세요';
+      $('oTgLinkBox').classList.toggle('hidden', linked);
+      $('oTest').classList.toggle('hidden', !linked);
+      $('oTgBtn').href = tgUrl();
+    };
+    setTg(d.linked);
+    autoLink = d.linked ? null : () => { if (!$('oLink').disabled) $('oLink').click(); };
+    $('oLink').onclick = async () => {
+      busy($('oLink'), true, '연결 확인', '확인 중…');
+      const r = await api('card_link', { p_id: CARD, p_pin: pin });
+      busy($('oLink'), false, '연결 확인');
+      if (!r.ok) return say($('oMsgTg'), errText(r));
+      if (!r.linked) return say($('oMsgTg'), `아직이에요. 텔레그램에서 시작(START)을 눌러 주세요. 시작 버튼이 없으면 봇에게 /start ${CARD} 를 보내세요.`);
+      autoLink = null;
+      setTg(true); say($('oMsgTg'), '✓ 연결됐어요', true);
+    };
+    $('oTest').onclick = async () => {
+      busy($('oTest'), true, '🔔 테스트 알림 보내기', '보내는 중…');
+      const r = await api('card_test', { p_id: CARD, p_pin: pin });
+      busy($('oTest'), false, '🔔 테스트 알림 보내기');
+      r.ok ? say($('oMsgTg'), '✓ 보냈어요. 텔레그램을 확인해 보세요', true) : say($('oMsgTg'), errText(r));
+    };
+    $('oSave').onclick = async () => {
+      const m = $('oMsgSave');
+      const plate = normPlate($('oPlate').value);
+      if (!plate) return say(m, '차량번호를 확인해 주세요. 예) 12가 3456');
+      const phone = $('oPhone').value.trim();
+      if (phone && !isPhone(phone)) return say(m, '전화번호를 확인해 주세요. 비워 두셔도 돼요.');
+      const np = $('oNewPin').value;
+      if (np && !/^\d{4}$/.test(np)) return say(m, '새 비밀번호는 숫자 4자리예요.');
+      busy($('oSave'), true, '저장하기', '저장하는 중…');
+      const r = await api('card_update', { p_id: CARD, p_pin: pin, p_plate: plate, p_phone: digitsOf(phone), p_note: $('oNote').value.trim(), p_new_pin: np || null });
+      busy($('oSave'), false, '저장하기');
+      if (!r.ok) return say(m, errText(r));
+      if (np) { pin = np; savePin(np); $('oNewPin').value = ''; }
+      info = Object.assign(info, { plate, note: $('oNote').value.trim(), callable: !!phone });
+      say(m, np ? '✓ 저장했어요. 비밀번호도 바뀌었어요' : '✓ 저장했어요', true);
+    };
+    $('oView').onclick = () => location.reload();
+    $('oLogout').onclick = () => { savePin(''); toast('로그아웃했어요'); location.reload(); };
+    $('oReset').onclick = async () => {
+      if (!confirm('이 카드의 등록 정보를 모두 지울까요?\n지우면 처음 QR을 찍는 분이 새로 등록할 수 있어요.')) return;
+      const r = await api('card_reset', { p_id: CARD, p_pin: pin });
+      if (!r.ok) return toast(errText(r));
+      savePin(''); toast('초기화했어요'); setTimeout(() => location.reload(), 800);
+    };
+  }
+
+  /* ---------- 시작 ---------- */
+  async function boot() {
+    if (!CARD) return show('vIntro');
+    $('footCode').textContent = 'No. ' + CARD.toUpperCase();
+    // 숨은 입구: 카드 번호를 3번 연달아 누르면 카드 관리
+    let taps = 0, tapTimer = null;
+    $('footCode').addEventListener('click', () => {
+      taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 1200);
+      if (taps >= 3 && info && info.registered) { taps = 0; startOwner(); }
+    });
+    if (!/^[a-z0-9]{8,16}$/.test(CARD)) { $('errTitle').textContent = '카드 QR이 올바르지 않아요'; $('errText').textContent = 'QR을 다시 찍어 주세요.'; return show('vError'); }
+    if (!CFG.url || !CFG.key) { $('errTitle').textContent = '카드 준비 중이에요'; $('errText').textContent = '아직 카드 서비스 설정이 끝나지 않았어요. 카드를 주신 분께 알려 주세요.'; return show('vError'); }
+    info = await api('card_info', { p_id: CARD });
+    if (!info.ok) { $('errText').textContent = errText(info); return show('vError'); }
+    bot = info.bot || '';
+    if (!info.registered) return startRegister();
+    if (params.get('manage') === '1') return startOwner();
+    startVisit();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

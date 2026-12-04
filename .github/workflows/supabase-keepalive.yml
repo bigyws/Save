@@ -1,0 +1,43 @@
+# 선물용 주차카드: 무료 Supabase가 7일 동안 안 쓰여서 잠들지 않도록 하루 한 번 깨워 둡니다.
+name: 주차카드 서버 깨우기
+
+on:
+  schedule:
+    - cron: "17 21 * * *"   # 매일 한국 시간 오전 6시 17분
+  workflow_dispatch: {}      # Actions 화면에서 직접 실행도 가능
+
+permissions:
+  actions: write   # 이 작업을 스스로 다시 켜기 위해 필요
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 카드 서버에 한 번 물어보기
+        run: |
+          URL="https://klsrrysaxqqryjbjqdzq.supabase.co/rest/v1/rpc/card_info"
+          KEY="sb_publishable_g_UqDNbL5gJZytumFPf0lw_PLlev6ag"   # parking-gift/config.js 와 같은 공개 키
+          for i in 1 2 3; do
+            code=$(curl -s -o out.json -w '%{http_code}' -X POST "$URL" \
+              -H "apikey: $KEY" -H "Content-Type: application/json" \
+              -d '{"p_id":"keepalive00"}') || code=000
+            echo "시도 $i: HTTP $code"; cat out.json; echo
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::카드 서버가 대답하지 않아요. Supabase가 일시 정지됐는지 확인하세요."
+          exit 1
+
+      # GitHub은 60일 동안 저장소 변경이 없으면 예약 작업을 끕니다.
+      # 매달 1일에 이 작업을 스스로 다시 켜서 그 규칙에 걸리지 않게 합니다.
+      - name: 이 자동 작업 계속 켜 두기 (매달 1일)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(TZ=Asia/Seoul date +%d)" = "01" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable" && echo "다시 켜기 완료"
+          else
+            echo "오늘은 건너뜀 (매달 1일에 실행)"
+          fi

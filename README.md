@@ -42,9 +42,33 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 - 폰 앱처럼 쓰기: 위 주소를 열고 홈 화면에 추가(안드로이드는 **홈 화면에 앱 추가** 버튼, 아이폰은 Safari 공유 → 홈 화면에 추가).
 - `parking-original/`: 차량번호를 입력하면 연락처가 보이는 첫 버전 **원본** (https://bigyws.github.io/Save/parking-original/). 첫 버전으로 인쇄한 QR은 자동으로 원본 페이지로 열립니다.
 
+## UV 색 맞춤
+
+사진 속 색을 딜리 UV 평판기(Wasatch SoftRIP 경유)용 CMYK 값으로 알려주는 앱입니다. 코렐드로우에 값을 그대로 넣어 출력합니다.
+
+- 주소: https://bigyws.github.io/Save/uv-color/
+- 처음 한 번: ② 차트 보정에서 `uv-chart-v1.eps`를 받아 평소와 같은 소재·화이트·패스로 출력 → 사진 찍고 네 모서리(검정 칸) 짚기 → 프로파일 저장. 소재별로 하나씩.
+- 매번: ① 색 찾기에서 목표 색과 흰색 기준(같은 흰 소재나 흰 종이)을 같이 찍고 차례로 누르기 → CMYK 값.
+- 출력 후: ③ 출력 비교에서 출력물과 목표를 한 장에 찍으면 색 차이(ΔE)와 다음 값을 알려줍니다.
+- 프로파일과 저장한 색은 그 폰 브라우저에만 저장됩니다. 사용법 탭에서 내보내기/가져오기.
+
+## 선물용 주차카드
+
+빈 카드를 먼저 인쇄해 선물하고, 받은 분이 QR을 처음 찍을 때 차량번호·전화번호를 등록합니다. 알림은 봇 하나로 모두에게 갑니다. 자세한 설정은 `parking-gift/README.md`.
+
+- 카드 인쇄: https://bigyws.github.io/Save/parking-gift/print.html
+- 처음 한 번: Supabase에서 `parking-gift/setup.sql` 실행, 주소와 공개 키를 `parking-gift/config.js` 에 넣기
+
+## 학부모 방문 QR
+
+전날 학교에서 학부모 방문(이름·휴대폰 번호·학생·만날 분)을 등록해 두면, 당일 학부모가 경비실 QR을 찍고 번호를 넣었을 때 초록색 **방문 승인** 화면이 뜹니다. 경비실 화면에서는 오늘 방문과 입실 여부가 실시간으로 보입니다. 자세한 내용은 `school-visit/README.md`.
+
+- 방문 관리(관리자·경비실): https://bigyws.github.io/Save/school-visit/admin.html
+- 처음 한 번: Supabase SQL Editor에서 `school-visit/setup.sql` 실행 (학교 이름·관리자 비밀번호·경비실 비밀번호 넣기) → 관리자 화면에서 **경비실 QR 인쇄**
+
 ## 점심 뽑기 키링
 
 키링에 폰을 대면 고른 동네(또는 지금 위치) 근처 식당을 카카오 지도에서 찾아 캡슐 뽑기 기계로 오늘 점심 한 곳을 뽑아 줍니다. 자세한 내용은 `lunch-keyring/README.md`.
 
 - 키링 주소: `https://bigyws.github.io/Save/lunch-keyring/?tag=1` (동네를 넣으려면 `&place=신림동`)
-- 처음 한 번 `lunch-keyring/config.js`에 카카오 JavaScript 키를 넣습니다. 비워 두면 체험 모드(예시 식당).
+- 카카오 JavaScript 키는 `lunch-keyring/config.js`에 들어 있습니다 (`bigyws.github.io` 전용). 카카오 개발자 콘솔에서 카카오맵 사용이 켜져 있어야 합니다.

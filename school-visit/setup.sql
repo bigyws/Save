@@ -1,0 +1,282 @@
+-- ============================================================
+-- 학부모 방문 QR: Supabase에서 한 번만 실행하는 설정
+--
+-- 1) 아래 세 곳을 바꾸세요.
+--      '여기에-학교-이름'        → 예) 행복초등학교
+--      '여기에-관리자-비밀번호'  → 방문 등록하는 선생님·행정실용 (6자 이상)
+--      '여기에-경비실-비밀번호'  → 경비실 화면용 (보기만 가능, 4자 이상)
+-- 2) Supabase 대시보드 > SQL Editor > New query 에 통째로 붙여넣고 Run.
+-- 3) 다시 실행해도 괜찮습니다. 등록된 방문은 지워지지 않습니다.
+--    '여기에-…' 를 그대로 둔 채 실행하면 이미 넣은 값이 유지됩니다.
+--
+-- 주차카드와 같은 Supabase 프로젝트에 실행해도 됩니다 (school 이라는 별도 칸에 저장).
+-- ============================================================
+
+create schema if not exists school;
+revoke all on schema school from public;
+
+create table if not exists school.settings (k text primary key, v text not null);
+
+create or replace function school.hash(role text, pw text) returns text
+language sql immutable as $$
+  select encode(sha256(convert_to('school-visit:' || role || ':' || pw, 'UTF8')), 'hex')
+$$;
+
+insert into school.settings (k, v)
+select 'school_name', '여기에-학교-이름'
+on conflict (k) do update set v = excluded.v where excluded.v <> '여기에-학교-이름';
+
+insert into school.settings (k, v)
+select 'admin_hash', school.hash('admin', '여기에-관리자-비밀번호')
+on conflict (k) do update set v = excluded.v
+ where excluded.v <> school.hash('admin', '여기에-관리자-비밀번호');
+
+insert into school.settings (k, v)
+select 'guard_hash', school.hash('guard', '여기에-경비실-비밀번호')
+on conflict (k) do update set v = excluded.v
+ where excluded.v <> school.hash('guard', '여기에-경비실-비밀번호');
+
+-- 경비실 QR에 들어가는 열쇠 (처음 한 번 무작위로 만들고 그대로 유지)
+insert into school.settings (k, v)
+values ('gate_key', substr(md5(random()::text || clock_timestamp()::text), 1, 12))
+on conflict (k) do nothing;
+
+-- 방문 기록은 방문일로부터 이 날수가 지나면 자동으로 지워집니다 (개인정보 보호)
+insert into school.settings (k, v) values ('keep_days', '30') on conflict (k) do nothing;
+
+create table if not exists school.visits (
+  id            bigserial primary key,
+  visit_date    date not null,
+  visit_time    text,              -- 예정 시간 (자유 입력, 예: 14:00)
+  parent_name   text not null,
+  phone         text not null,     -- 숫자만
+  student       text,              -- 예: 3학년 2반 김민수
+  teacher       text,              -- 만날 분
+  purpose       text,              -- 방문 목적
+  memo          text,
+  created_at    timestamptz not null default now(),
+  checked_in_at timestamptz
+);
+create index if not exists visits_date_phone on school.visits (visit_date, phone);
+alter table school.visits enable row level security;  -- 직접 읽기·쓰기 막음 (아래 함수로만)
+
+-- 등록되지 않은 번호로 QR을 찍은 기록 (경비실 화면에 보임)
+create table if not exists school.gate_log (
+  id    bigserial primary key,
+  at    timestamptz not null default now(),
+  phone text not null,
+  ok    boolean not null
+);
+alter table school.gate_log enable row level security;
+
+-- 비밀번호 잠금 (5번 틀리면 10분)
+create table if not exists school.auth_fails (
+  role       text primary key,
+  fails      int not null default 0,
+  lock_until timestamptz
+);
+alter table school.auth_fails enable row level security;
+alter table school.settings enable row level security;
+
+-- ---------- 내부 도우미 ----------
+create or replace function school.setting(name text) returns text
+language sql stable security definer set search_path = '' as $$
+  select v from school.settings where k = name
+$$;
+
+create or replace function school.today() returns date
+language sql stable as $$ select (now() at time zone 'Asia/Seoul')::date $$;
+
+create or replace function school.digits(t text) returns text
+language sql immutable as $$ select regexp_replace(coalesce(t, ''), '\D', '', 'g') $$;
+
+create or replace function school.phone_ok(d text) returns boolean
+language sql immutable as $$ select d ~ '^(01\d{8,9}|02\d{7,8}|0[3-9]\d{8,9}|050\d{8,9})$' $$;
+
+create or replace function school.mask(n text) returns text
+language sql immutable as $$
+  select case
+    when n is null or char_length(trim(n)) = 0 then ''
+    when char_length(trim(n)) = 1 then trim(n)
+    when char_length(trim(n)) = 2 then left(trim(n), 1) || '*'
+    else left(trim(n), 1) || repeat('*', char_length(trim(n)) - 2) || right(trim(n), 1) end
+$$;
+
+-- 학생 칸에서 마지막 단어(이름)만 가리기: "3학년 2반 김민수" → "3학년 2반 김*수"
+create or replace function school.mask_student(s text) returns text
+language sql immutable as $$
+  select case when s is null or trim(s) = '' then ''
+    else regexp_replace(trim(s), '(\S+)$', '') || school.mask(substring(trim(s) from '(\S+)$')) end
+$$;
+
+create or replace function school.clip(t text, n int) returns text
+language sql immutable as $$ select nullif(left(trim(coalesce(t, '')), n), '') $$;
+
+-- 비밀번호 확인: 'admin' / 'guard' 를 돌려주고, 틀리면 'BAD_PW' / 'LOCKED'
+create or replace function school.who(p_pw text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare f school.auth_fails; r text;
+begin
+  select * into f from school.auth_fails where role = 'any';
+  if found and f.lock_until is not null and f.lock_until > now() then return 'LOCKED'; end if;
+  if school.hash('admin', coalesce(p_pw, '')) = school.setting('admin_hash')
+     and school.setting('admin_hash') <> school.hash('admin', '여기에-관리자-비밀번호') then r := 'admin';
+  elsif school.hash('guard', coalesce(p_pw, '')) = school.setting('guard_hash')
+     and school.setting('guard_hash') <> school.hash('guard', '여기에-경비실-비밀번호') then r := 'guard';
+  end if;
+  if r is null then
+    insert into school.auth_fails (role, fails) values ('any', 1)
+    on conflict (role) do update
+      set fails      = case when school.auth_fails.fails + 1 >= 5 then 0 else school.auth_fails.fails + 1 end,
+          lock_until = case when school.auth_fails.fails + 1 >= 5 then now() + interval '10 minutes'
+                            else school.auth_fails.lock_until end;
+    return 'BAD_PW';
+  end if;
+  update school.auth_fails set fails = 0, lock_until = null where role = 'any' and fails > 0;
+  return r;
+end $$;
+
+create or replace function school.cleanup() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from school.visits
+   where visit_date < school.today() - coalesce(school.setting('keep_days'), '30')::int;
+  delete from school.gate_log where at < now() - interval '7 days';
+end $$;
+
+create or replace function school.visit_json(v school.visits) returns json
+language sql stable as $$
+  select json_build_object('id', v.id, 'date', v.visit_date, 'time', v.visit_time,
+    'name', v.parent_name, 'phone', v.phone, 'student', v.student, 'teacher', v.teacher,
+    'purpose', v.purpose, 'memo', v.memo,
+    'checked_in', to_char(v.checked_in_at at time zone 'Asia/Seoul', 'HH24:MI'))
+$$;
+
+-- ---------- 페이지가 부르는 함수 (모두 {ok: true/false, ...}) ----------
+
+-- 로그인: 역할, 학교 이름, (관리자만) 경비실 QR 열쇠
+create or replace function public.sv_login(p_pw text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r text := school.who(p_pw);
+begin
+  if r not in ('admin', 'guard') then return json_build_object('ok', false, 'error', r); end if;
+  return json_build_object('ok', true, 'role', r, 'school', school.setting('school_name'),
+    'gate_key', case when r = 'admin' then school.setting('gate_key') end,
+    'today', school.today());
+end $$;
+
+-- 날짜별 방문 목록 (관리자·경비실). 오늘이면 등록 안 된 번호로 찍은 기록도 함께
+create or replace function public.sv_list(p_pw text, p_date date) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r text := school.who(p_pw); d date := coalesce(p_date, school.today());
+begin
+  if r not in ('admin', 'guard') then return json_build_object('ok', false, 'error', r); end if;
+  perform school.cleanup();
+  return json_build_object('ok', true, 'date', d, 'today', school.today(),
+    'visits', coalesce((select json_agg(school.visit_json(v)
+                          order by v.visit_time nulls last, v.id)
+                          from school.visits v where v.visit_date = d), '[]'::json),
+    'misses', case when d = school.today() then coalesce((
+        select json_agg(json_build_object('phone', g.phone,
+                 'at', to_char(g.at at time zone 'Asia/Seoul', 'HH24:MI')) order by g.at desc)
+          from (select * from school.gate_log
+                 where not ok and at >= (school.today()::timestamp at time zone 'Asia/Seoul')
+                 order by at desc limit 30) g), '[]'::json) else '[]'::json end);
+end $$;
+
+-- 방문 등록·고치기 (관리자만). p_id 가 없으면 새로 등록
+create or replace function public.sv_save(p_pw text, p_id bigint, p_date date, p_time text,
+  p_name text, p_phone text, p_student text, p_teacher text, p_purpose text, p_memo text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r text := school.who(p_pw); d text := school.digits(p_phone); new_id bigint;
+begin
+  if r <> 'admin' then return json_build_object('ok', false, 'error', case when r = 'guard' then 'NO_RIGHT' else r end); end if;
+  if p_date is null then return json_build_object('ok', false, 'error', 'BAD_DATE'); end if;
+  if school.clip(p_name, 30) is null then return json_build_object('ok', false, 'error', 'NO_NAME'); end if;
+  if not school.phone_ok(d) then return json_build_object('ok', false, 'error', 'BAD_PHONE'); end if;
+  if p_id is null then
+    insert into school.visits (visit_date, visit_time, parent_name, phone, student, teacher, purpose, memo)
+    values (p_date, school.clip(p_time, 20), school.clip(p_name, 30), d, school.clip(p_student, 40),
+            school.clip(p_teacher, 30), school.clip(p_purpose, 60), school.clip(p_memo, 200))
+    returning id into new_id;
+  else
+    update school.visits
+       set visit_date = p_date, visit_time = school.clip(p_time, 20), parent_name = school.clip(p_name, 30),
+           phone = d, student = school.clip(p_student, 40), teacher = school.clip(p_teacher, 30),
+           purpose = school.clip(p_purpose, 60), memo = school.clip(p_memo, 200)
+     where id = p_id returning id into new_id;
+    if new_id is null then return json_build_object('ok', false, 'error', 'NOT_FOUND'); end if;
+  end if;
+  return json_build_object('ok', true, 'id', new_id);
+end $$;
+
+-- 방문 지우기 (관리자만)
+create or replace function public.sv_delete(p_pw text, p_id bigint) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r text := school.who(p_pw);
+begin
+  if r <> 'admin' then return json_build_object('ok', false, 'error', case when r = 'guard' then 'NO_RIGHT' else r end); end if;
+  delete from school.visits where id = p_id;
+  return json_build_object('ok', true);
+end $$;
+
+-- 입실 표시 되돌리기·직접 표시 (관리자·경비실): 학부모가 폰이 없을 때 경비실에서 직접 승인
+create or replace function public.sv_mark(p_pw text, p_id bigint, p_in boolean) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r text := school.who(p_pw);
+begin
+  if r not in ('admin', 'guard') then return json_build_object('ok', false, 'error', r); end if;
+  update school.visits set checked_in_at = case when p_in then coalesce(checked_in_at, now()) end where id = p_id;
+  return json_build_object('ok', true);
+end $$;
+
+-- 학부모가 경비실 QR을 찍고 번호를 넣었을 때 (누구나, 단 QR 열쇠가 맞아야 함)
+create or replace function public.sv_checkin(p_key text, p_phone text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare d text := school.digits(p_phone); t date := school.today(); misses int; nxt date; rows json;
+begin
+  if coalesce(p_key, '') <> school.setting('gate_key') then return json_build_object('ok', false, 'error', 'BAD_KEY'); end if;
+  if not school.phone_ok(d) then return json_build_object('ok', false, 'error', 'BAD_PHONE'); end if;
+  -- 번호를 마구 넣어 보는 장난 막기: 10분 동안 틀린 번호가 30번을 넘으면 잠시 쉼
+  select count(*) into misses from school.gate_log where not ok and at > now() - interval '10 minutes';
+  if misses >= 30 then return json_build_object('ok', false, 'error', 'BUSY'); end if;
+
+  update school.visits set checked_in_at = now()
+   where visit_date = t and phone = d and checked_in_at is null;
+
+  select json_agg(json_build_object(
+           'name', school.mask(v.parent_name), 'student', school.mask_student(v.student),
+           'teacher', v.teacher, 'purpose', v.purpose, 'time', v.visit_time,
+           'checked_in', to_char(v.checked_in_at at time zone 'Asia/Seoul', 'HH24:MI'))
+         order by v.visit_time nulls last, v.id)
+    into rows
+    from school.visits v where v.visit_date = t and v.phone = d;
+
+  insert into school.gate_log (phone, ok) values (d, rows is not null);
+
+  if rows is null then
+    select min(visit_date) into nxt from school.visits where phone = d and visit_date > t;
+    return json_build_object('ok', false, 'error', case when nxt is null then 'NOT_FOUND' else 'OTHER_DAY' end,
+                             'date', nxt, 'school', school.setting('school_name'));
+  end if;
+  return json_build_object('ok', true, 'school', school.setting('school_name'), 'today', t, 'visits', rows);
+end $$;
+
+-- 경비실 QR 안내 (누구나): 열쇠가 맞는지와 학교 이름만
+create or replace function public.sv_gate(p_key text) returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(p_key, '') <> school.setting('gate_key') then return json_build_object('ok', false, 'error', 'BAD_KEY'); end if;
+  return json_build_object('ok', true, 'school', school.setting('school_name'));
+end $$;
+
+-- 권한: 내부 도우미는 막고, 페이지용 함수만 공개
+revoke all on all functions in schema school from public;
+revoke all on function public.sv_login(text), public.sv_list(text, date),
+  public.sv_save(text, bigint, date, text, text, text, text, text, text, text),
+  public.sv_delete(text, bigint), public.sv_mark(text, bigint, boolean),
+  public.sv_checkin(text, text), public.sv_gate(text) from public;
+grant execute on function public.sv_login(text), public.sv_list(text, date),
+  public.sv_save(text, bigint, date, text, text, text, text, text, text, text),
+  public.sv_delete(text, bigint), public.sv_mark(text, bigint, boolean),
+  public.sv_checkin(text, text), public.sv_gate(text) to anon, authenticated;
