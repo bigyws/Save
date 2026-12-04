@@ -42,7 +42,7 @@
   .a-back .t2{top:21.6mm;font-size:1.85mm;font-weight:700;opacity:.92}
   .a-back .steps{position:absolute;left:10.5mm;right:10.5mm;top:26.2mm;background:var(--cream);color:var(--ink);border-radius:3mm;padding:1.6mm 2mm 1.4mm}
   .a-back .step{display:flex;align-items:center;gap:1.3mm;font-size:1.85mm;font-weight:700;line-height:1;margin:.55mm 0}
-  .a-back .caps{top:42.6mm}
+  .a-back .nfcon{top:42.5mm}
   /* B 앞면 */
   .b-front .band{position:absolute;left:0;right:0;top:0;height:19mm;background:var(--red)}
   .b-front .band .t1{top:10.2mm;font-size:4.3mm;color:#fff;letter-spacing:.05mm}
@@ -55,11 +55,15 @@
   .b-back .t1{top:16.4mm;font-size:3.5mm;letter-spacing:.05mm}
   .b-back .t2{top:21mm;font-size:1.8mm;font-weight:700;opacity:.92}
   .b-back .steps{position:absolute;left:5mm;right:5mm;top:28.4mm}
-  .b-back .step{display:flex;align-items:center;gap:1.6mm;font-size:2.05mm;font-weight:700;line-height:1.25;padding:1.15mm 0;border-bottom:.18mm dashed #E3CFAF}
+  .b-back .step{display:flex;align-items:center;gap:1.6mm;font-size:2.05mm;font-weight:700;line-height:1.25;padding:1mm 0;border-bottom:.18mm dashed #E3CFAF}
   .b-back .step:last-child{border-bottom:0}
-  .b-back .caps{top:48.4mm}
-  .b-back .foot{top:54.6mm;font-size:2mm;color:var(--red);letter-spacing:.15mm}
+  .b-back .nfcon{top:46mm}
+  .b-back .caps{top:50.6mm}
+  .b-back .foot{top:55.6mm;font-size:2mm;color:var(--red);letter-spacing:.15mm}
 
+  .nfcon{position:absolute;left:0;right:0;display:flex;justify-content:center}
+  .nfcon span{display:inline-flex;align-items:center;gap:.7mm;background:var(--yellow);color:var(--ink);border-radius:5mm;padding:.75mm 2.2mm .75mm 1.6mm;font-size:1.85mm;font-weight:900;line-height:1;letter-spacing:-.02mm}
+  .nfcon svg{width:2.3mm;height:2.3mm}
   .num{flex:none;width:3.3mm;height:3.3mm;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:1.8mm;font-weight:900;line-height:1}
   .caps{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:1.1mm}
   .caps svg{width:3.4mm;height:3.4mm}
@@ -129,7 +133,7 @@
       <div class="step"><span class="num" style="background:#3B82F6">2</span>캡슐이 드르륵</div>
       <div class="step"><span class="num" style="background:#22A06B">3</span>오늘 점심 당첨!</div>
     </div>
-    <div class="caps"><svg viewBox="0 0 14 14"><use href="#cap" fill="#FFC93C"/></svg><svg viewBox="0 0 14 14"><use href="#cap" fill="#FF6FA5"/></svg><svg viewBox="0 0 14 14"><use href="#cap" fill="#22B8CF"/></svg></div>
+    <div class="nfcon"><span><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 0 8M10 5.5a10 10 0 0 1 0 13M14 3a14 14 0 0 1 0 18" fill="none" stroke="#1E1714" stroke-width="2.6" stroke-linecap="round"/></svg>휴대폰 NFC를 켜 주세요</span></div>
   </div>
   <div class="cut outer"></div><div class="cut hole"></div>
 </div>
@@ -157,6 +161,7 @@
       <div class="step"><span class="num" style="background:#3B82F6">2</span>손잡이가 드르륵 돌아가요</div>
       <div class="step"><span class="num" style="background:#22A06B">3</span>오늘 점심 당첨! 지도로 바로</div>
     </div>
+    <div class="nfcon"><span><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 0 8M10 5.5a10 10 0 0 1 0 13M14 3a14 14 0 0 1 0 18" fill="none" stroke="#1E1714" stroke-width="2.6" stroke-linecap="round"/></svg>휴대폰 NFC를 켜 주세요</span></div>
     <div class="caps"><svg viewBox="0 0 14 14"><use href="#cap" fill="#E8402B"/></svg><svg viewBox="0 0 14 14"><use href="#cap" fill="#FFC93C"/></svg><svg viewBox="0 0 14 14"><use href="#cap" fill="#3B82F6"/></svg><svg viewBox="0 0 14 14"><use href="#cap" fill="#22A06B"/></svg><svg viewBox="0 0 14 14"><use href="#cap" fill="#8B5CF6"/></svg></div>
     <div class="abs foot bhs">LUNCH PICK</div>
   </div>
