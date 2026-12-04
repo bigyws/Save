@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF1CC">
-<title>점심 뽑기 키링</title>
-<meta name="description" content="키링에 폰을 대고 손잡이를 돌리면 오늘 점심 캡슐이 나와요.">
-<meta property="og:title" content="점심 뽑기 키링">
-<meta property="og:description" content="오늘 점심 뭐 먹지? 손잡이를 돌려 보세요.">
+<title>오늘 뭐 먹지 키링</title>
+<meta name="description" content="키링에 폰을 대고 손잡이를 돌리면 오늘 먹을 곳이 캡슐로 나와요.">
+<meta property="og:title" content="오늘 뭐 먹지 키링">
+<meta property="og:description" content="오늘 뭐 먹지? 손잡이를 돌려 보세요.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E8402B'/%3E%3Cpath d='M14 32a18 18 0 0 1 36 0z' fill='%23FFC93C'/%3E%3Cpath d='M14 32a18 18 0 0 0 36 0z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
 <main class="wrap">
   <header class="head">
     <button class="sound" id="btnSound" aria-label="소리 켜기/끄기">🔊</button>
-    <h1>오늘 점심 뭐 먹지?</h1>
+    <h1>오늘 뭐 먹지?</h1>
     <p id="today"></p>
   </header>
 
@@ -32,7 +32,7 @@
     </div>
     <div class="neck"></div>
     <div class="body">
-      <div class="plate">점심 뽑기 <small id="coin">1회 무료</small></div>
+      <div class="plate">메뉴 뽑기 <small id="coin">1회 무료</small></div>
       <div class="controls">
         <button class="knob" id="knob" aria-label="손잡이 돌리기"><span class="bar"></span></button>
         <div class="chute"><div class="cap drop" id="drop" hidden><i class="top"></i><i class="bot"></i></div></div>
@@ -44,14 +44,14 @@
 
   <!-- 찜 -->
   <section class="saved" id="saved">
-    <div class="saved-head"><h2>찜한 점심 <small id="savedCount">0/3</small></h2></div>
+    <div class="saved-head"><h2>찜한 맛집 <small id="savedCount">0/3</small></h2></div>
     <ul class="saved-list" id="savedList"></ul>
     <button class="btn line wide" id="btnPickSaved" hidden>찜한 곳 중에서 뽑기</button>
   </section>
 
   <!-- 조건 -->
   <section class="panel">
-    <h2>내 점심 조건</h2>
+    <h2>내 조건</h2>
 
     <h3>어디서 찾을까요?</h3>
     <div class="seg" id="segMode">

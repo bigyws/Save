@@ -1,4 +1,4 @@
-/* 점심 뽑기 키링 — 캡슐 뽑기 기계
+/* 오늘 뭐 먹지 키링 — 캡슐 뽑기 기계
  * 고른 동네(또는 지금 위치) 근처 식당을 카카오 지도에서 찾아 그중 하나를 뽑아요.
  * config.js 에 카카오 JavaScript 키가 없으면 restaurants.js 예시로 움직이는 체험 모드예요.
  * 키링 주소에 동네를 넣어 둘 수 있어요: ?tag=1&place=신림동 (lat, lng, r 은 선택)
@@ -80,7 +80,7 @@
     if (/패스트푸드|치킨|피자/.test(cat)) return "패스트푸드";
     return "기타";
   }
-  var SKIP = /술집|카페|간식|제과|베이커리|디저트|아이스크림/;   // 점심 식당이 아닌 것
+  var SKIP = /술집|카페|간식|제과|베이커리|디저트|아이스크림/;   // 식사하는 식당이 아닌 것
   function dongOf(addr) {
     var parts = String(addr || "").split(/\s+/);
     for (var i = parts.length - 1; i >= 0; i--) if (/(동|읍|면|가|리)$/.test(parts[i]) && !/^\d/.test(parts[i])) return parts[i];
@@ -90,7 +90,7 @@
   function centerNow() {
     if (s.mode === "place") {
       if (s.place) return Promise.resolve(s.place);
-      return Promise.reject(new Error("아래 '내 점심 조건'에서 동네를 정해 주세요."));
+      return Promise.reject(new Error("아래 '내 조건'에서 동네를 정해 주세요."));
     }
     return new Promise(function (ok, no) {
       var fallback = function () { DEMO ? ok({ name: "내 위치", lat: 37.4842, lng: 126.9297 }) : no(new Error("위치 권한을 허용하거나, 동네를 정해 주세요.")); };
@@ -283,7 +283,7 @@
   function whereText() { return s.mode === "here" ? "지금 내 위치" : s.place ? s.place.name : ""; }
   function renderMatch() {
     var m = $("match"), where = whereText(), n = matches().length, total = places.length;
-    if (s.mode === "place" && !s.place) m.innerHTML = "어느 동네에서 점심 드세요? 위에서 동네를 찾아 골라 주세요.";
+    if (s.mode === "place" && !s.place) m.innerHTML = "어느 동네에서 드세요? 위에서 동네를 찾아 골라 주세요.";
     else if (loadState === "loading") m.innerHTML = esc(where) + " 근처 식당 찾는 중…";
     else if (loadState === "error") m.innerHTML = esc(loadErr);
     else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 식당 <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "") +
@@ -348,7 +348,7 @@
       return;
     }
     var pool = fromSaved === true ? saved.slice() : matches();
-    if (!pool.length) { toast(fromSaved === true ? "찜한 점심이 없어요" : "통이 비었어요. 조건을 넓혀 보세요"); return; }
+    if (!pool.length) { toast(fromSaved === true ? "찜한 맛집이 없어요" : "통이 비었어요. 조건을 넓혀 보세요"); return; }
     var cand = pool.length > 1 ? pool.filter(function (r) { return !last || r.name !== last.name; }) : pool;
     var choice = fromSaved === true || s.pick === "even" ? cand[Math.floor(Math.random() * cand.length)] : weightedPick(cand);
     var capColor = null;
