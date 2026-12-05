@@ -19,6 +19,8 @@
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
   header h1 { margin: 0; font-size: 22px; }
   header .sp { flex: 1; }
+  #roleBadge.guard { background: #f08c00; color: #fff; }
+  #roleBadge.admin { background: rgba(31,95,209,.1); color: var(--brand); }
   .login { max-width: 380px; margin: 12vh auto 0; }
   .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: stretch; }
   .grid > * { min-width: 0; }
@@ -260,7 +262,8 @@
     $('title').textContent = r.school + ' 방문 관리';
     $('pSchool').textContent = r.school;
     const admin = ROLE === 'admin';
-    $('roleBadge').textContent = admin ? '관리자' : '경비실';
+    $('roleBadge').textContent = admin ? '관리자' : '🛡️ 경비실';
+    $('roleBadge').className = 'badge ' + (admin ? 'admin' : 'guard');
     $('visitForm').classList.toggle('hidden', !admin);
     $('posterBtn').classList.toggle('hidden', !admin);
     $('setBtn').classList.toggle('hidden', !admin);
