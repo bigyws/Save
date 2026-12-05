@@ -94,7 +94,6 @@
   #poster { width: 210mm; height: 296mm; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14mm 18mm; color: #111;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #poster .ps { display: flex; align-items: center; justify-content: center; gap: 4mm; font-size: 24pt; font-weight: 900; color: #1f5fd1; }
-  #poster .ps img { height: 19mm; width: auto; }
   #poster h2 { font-size: 40pt; margin: 5mm 0 2mm; letter-spacing: -.02em; }
   #poster p { font-size: 17pt; margin: 0 0 8mm; color: #333; }
   #pQr { width: 105mm; height: 105mm; image-rendering: pixelated; border: 2mm solid #111; border-radius: 6mm; padding: 4mm; }
@@ -224,7 +223,7 @@
 </div>
 
 <div id="poster">
-  <div class="ps"><img src="logo.png" alt="" onerror="this.remove()"><span id="pSchool"></span></div>
+  <div class="ps"><span id="pSchool"></span></div>
   <h2>학부모님 방문 확인</h2>
   <p>휴대폰 카메라로 아래 QR을 찍어 주세요</p>
   <img id="pQr" alt="방문 확인 QR">
