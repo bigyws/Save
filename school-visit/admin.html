@@ -109,7 +109,7 @@
     <div class="badge">🏫 학부모 방문 QR</div>
     <h1 style="margin-top:12px">처음 설정</h1>
     <p class="sub">설치가 끝났어요! 학교 이름과 비밀번호 두 개를 정해 주세요. 나중에 언제든지 바꿀 수 있어요.</p>
-    <form class="card" id="setupForm">
+    <form class="card" id="setupForm" spellcheck="false">
       <div class="f"><label class="lbl" for="sSchool">학교 이름</label><input id="sSchool" maxlength="40" required placeholder="행복초등학교"></div>
       <div class="f"><label class="lbl" for="sAdmin">관리자 비밀번호 (선생님·행정실용, 6자 이상)</label><input id="sAdmin" type="password" autocomplete="new-password" required></div>
       <div class="f"><label class="lbl" for="sAdmin2">관리자 비밀번호 한 번 더</label><input id="sAdmin2" type="password" autocomplete="new-password" required></div>
@@ -131,7 +131,7 @@
       <button class="btn ghost small" id="logout" type="button">나가기</button>
     </header>
 
-    <form class="card hidden" id="setCard" style="margin-bottom:16px;max-width:560px">
+    <form class="card hidden" id="setCard" spellcheck="false" style="margin-bottom:16px;max-width:560px">
       <h2 style="margin:0 0 4px;font-size:18px">⚙️ 학교 이름 · 비밀번호 바꾸기</h2>
       <p class="muted" style="margin:0 0 12px">바꾸지 않을 칸은 비워 두세요. 등록된 방문은 그대로 남아요.</p>
       <div class="f"><label class="lbl" for="cSchool">학교 이름</label><input id="cSchool" maxlength="40"></div>
@@ -149,7 +149,7 @@
 
     <div class="grid">
       <!-- 등록 -->
-      <form class="card" id="visitForm" autocomplete="off">
+      <form class="card" id="visitForm" autocomplete="off" spellcheck="false">
         <h2 style="margin:0 0 12px;font-size:18px" id="formTitle">방문 등록</h2>
         <div class="two f">
           <div><label class="lbl" for="fDate">방문 날짜</label><input id="fDate" type="date" required></div>
@@ -161,13 +161,12 @@
         </div>
         <div class="f"><label class="lbl" for="fStudent">학생 (학년·반·이름)</label><input id="fStudent" autocomplete="off" maxlength="40" placeholder="3학년 2반 김민수"></div>
         <div class="two f">
-          <div><label class="lbl" for="fTeacher">만날 분</label><input id="fTeacher" autocomplete="off" maxlength="30" placeholder="3-2 담임 박선생님" list="teacherList"></div>
+          <div><label class="lbl" for="fTeacher">만날 분</label><input id="fTeacher" autocomplete="off" maxlength="30" placeholder="3-2 담임 박선생님"></div>
           <div><label class="lbl" for="fPurpose">방문 목적</label><input id="fPurpose" autocomplete="off" maxlength="60" placeholder="학부모 상담" list="purposeList"></div>
         </div>
         <div class="f"><label class="lbl" for="fMemo">메모 (경비실에만 보임)</label><textarea id="fMemo" autocomplete="off" maxlength="200" rows="2" placeholder="예: 차량 12가3456 / 주차 안내"></textarea></div>
         <datalist id="purposeList"><option>학부모 상담</option><option>준비물 전달</option><option>조퇴·하교 동행</option><option>행사 참여</option><option>서류 제출</option></datalist>
-        <datalist id="teacherList"></datalist>
-        <div class="msg" id="formMsg"></div>
+                <div class="msg" id="formMsg"></div>
         <div style="display:flex;gap:8px;margin-top:6px">
           <button class="btn" style="flex:1" id="saveBtn" type="submit">등록하기</button>
           <button class="btn ghost hidden" id="cancelEdit" type="button">취소</button>
@@ -311,7 +310,6 @@
     $('miss').classList.toggle('hidden', !m.length);
     $('miss').innerHTML = `<b>⚠️ 등록 안 된 번호로 QR을 찍은 기록 (오늘)</b><br>` +
       m.map((x) => `${esc(x.at)} · ${esc(prettyPhone(x.phone))}`).join('<br>');
-    $('teacherList').innerHTML = [...new Set(list.map((v) => v.teacher).filter(Boolean))].map((t) => `<option>${esc(t)}</option>`).join('');
   }
 
   $('rows').addEventListener('click', async (e) => {
