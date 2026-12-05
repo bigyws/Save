@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>방문 QR 점검</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap { max-width: 620px; margin: 0 auto; padding: 28px 16px 48px; }
+  .step { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-bottom: 1px dashed var(--line); }
+  .step:last-child { border-bottom: 0; }
+  .ic { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 900; color: #fff; background: #b8c0cc; }
+  .ic.ok { background: var(--ok); } .ic.no { background: var(--bad); }
+  .step b { display: block; font-size: 16px; }
+  .step p { margin: 4px 0 0; color: var(--sub); font-size: 14.5px; }
+  .fix { margin-top: 8px; background: var(--bad-bg); border-radius: 10px; padding: 10px 12px; font-size: 14.5px; color: var(--text); }
+  .fix ol { margin: 4px 0 0; padding-left: 20px; }
+  code { background: #eef1f5; padding: 1px 6px; border-radius: 5px; font-size: 13px; word-break: break-all; }
+  .raw { margin-top: 6px; font-size: 12px; color: var(--sub); word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badge">🩺 학부모 방문 QR</div>
+  <h1 style="margin-top:12px">설정 점검</h1>
+  <p class="sub">어디가 안 되는지 하나씩 확인해요. <b>점검 시작</b>을 누르고 결과 화면을 사진으로 보내 주셔도 돼요.</p>
+  <div class="card">
+    <button class="btn block" id="go" type="button">점검 시작</button>
+    <div id="out" style="margin-top:8px"></div>
+  </div>
+  <div class="card hidden" id="pwCard">
+    <b style="font-size:16px">비밀번호 확인 (선택)</b>
+    <p class="sub" style="margin:4px 0 10px">관리자나 경비실 비밀번호를 넣어 보면 맞는지 알려 드려요.</p>
+    <input id="pw" type="password" placeholder="비밀번호">
+    <button class="btn block" id="pwGo" type="button" style="margin-top:10px">비밀번호 확인</button>
+    <div id="pwOut" style="margin-top:8px"></div>
+  </div>
+  <p class="sub" style="margin-top:18px"><a href="admin.html">← 방문 관리로 돌아가기</a></p>
+</div>
+<script src="config.js"></script>
+<script>
+(function () {
+  const CFG = window.SV_CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ref = ((CFG.url || '').match(/https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1] || '';
+
+  function step(state, title, text, fix, raw) {
+    return `<div class="step"><div class="ic ${state}">${state === 'ok' ? '✓' : state === 'no' ? '!' : '·'}</div><div style="flex:1">
+      <b>${title}</b>${text ? `<p>${text}</p>` : ''}${fix ? `<div class="fix">${fix}</div>` : ''}${raw ? `<div class="raw">${esc(raw)}</div>` : ''}</div></div>`;
+  }
+  async function call(fn, args) {
+    const headers = { apikey: CFG.key, 'Content-Type': 'application/json' };
+    if (/^eyJ/.test(CFG.key || '')) headers.Authorization = 'Bearer ' + CFG.key;
+    try {
+      const res = await fetch(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers, body: JSON.stringify(args) });
+      const text = await res.text();
+      let json = null; try { json = JSON.parse(text); } catch (e) {}
+      return { status: res.status, json, text };
+    } catch (e) { return { status: 0, json: null, text: String(e) }; }
+  }
+  const projectNote = `주소창에 <code>${esc(ref)}</code> 가 들어 있는 프로젝트여야 해요.`;
+
+  $('go').addEventListener('click', async () => {
+    $('go').disabled = true; $('go').textContent = '점검 중…';
+    let html = '';
+    if (!CFG.url || !CFG.key) {
+      $('out').innerHTML = step('no', '1. 서버 주소', 'config.js 에 서버 주소가 없어요.', '제작자에게 알려 주세요.');
+      $('go').disabled = false; $('go').textContent = '다시 점검'; return;
+    }
+    html += step('ok', '1. 서버 주소', `<code>${esc(ref)}</code> 프로젝트를 써요.`);
+    const r = await call('sv_gate', { p_key: '점검' });
+    const code = r.json && (r.json.code || '');
+    if (r.status === 200 && r.json && r.json.error === 'BAD_KEY') {
+      html += step('ok', '2. 서버 연결', '서버가 잘 대답해요.');
+      html += step('ok', '3. 프로그램 설치 (setup.sql)', '설치되어 있어요.');
+      $('pwCard').classList.remove('hidden');
+      html += step('', '4. 비밀번호', '아래 <b>비밀번호 확인</b>에서 넣어 보세요.');
+    } else if (r.status === 0 || r.status >= 500) {
+      html += step('no', '2. 서버 연결', '서버가 대답하지 않아요.',
+        `<b>이렇게 해 보세요</b><ol><li>인터넷이 되는지 확인하세요.</li><li><a href="https://supabase.com/dashboard" target="_blank">supabase.com/dashboard</a> 에 로그인해 프로젝트를 여세요. ${projectNote}</li><li><b>Paused</b>(일시 정지) 라고 나오면 <b>Restore project</b>(또는 Resume)를 누르고 2~3분 뒤 다시 점검하세요.</li></ol>`, `HTTP ${r.status} ${r.text.slice(0, 200)}`);
+    } else if (r.status === 401 || r.status === 403) {
+      html += step('no', '2. 서버 연결', '서버 열쇠(공개 키)가 맞지 않아요.', '이 화면을 사진으로 찍어 제작자에게 보내 주세요.', `HTTP ${r.status} ${r.text.slice(0, 200)}`);
+    } else if (r.status === 404 || code === 'PGRST202' || /Could not find the function|does not exist/.test(r.text)) {
+      html += step('ok', '2. 서버 연결', '서버는 잘 대답해요.');
+      html += step('no', '3. 프로그램 설치 (setup.sql)', '아직 이 프로젝트에 설치되지 않았어요.',
+        `<b>이렇게 해 보세요</b><ol>
+          <li><a href="https://supabase.com/dashboard/project/${esc(ref)}/sql/new" target="_blank"><b>여기를 누르면</b></a> 바로 SQL Editor 새 칸이 열려요. (${projectNote})</li>
+          <li><a href="https://raw.githubusercontent.com/bigyws/Save/ccr-fd72d333-b4akiu/school-visit/setup.sql" target="_blank">설정 글</a>을 열어 <b>Ctrl+A → Ctrl+C</b>, SQL Editor에 <b>Ctrl+V</b>.</li>
+          <li>맨 위 세 줄의 따옴표 안 글자를 바꾸고 <b>Run</b> → 창이 뜨면 <b>Run and enable RLS</b>.</li>
+          <li>아래 Results에 <b>예 예 예</b>가 나오면 이 페이지에서 다시 점검하세요.</li></ol>`, `HTTP ${r.status} ${r.text.slice(0, 200)}`);
+    } else {
+      html += step('no', '2. 서버 연결', '알 수 없는 대답이 왔어요.', '이 화면을 사진으로 찍어 보내 주세요.', `HTTP ${r.status} ${r.text.slice(0, 300)}`);
+    }
+    $('out').innerHTML = html;
+    $('go').disabled = false; $('go').textContent = '다시 점검';
+  });
+
+  $('pwGo').addEventListener('click', async () => {
+    const pw = $('pw').value;
+    const r = await call('sv_login', { p_pw: pw });
+    const j = r.json || {};
+    let h;
+    if (j.ok) h = step('ok', '비밀번호가 맞아요', `<b>${j.role === 'admin' ? '관리자' : '경비실'}</b> 비밀번호예요. 학교 이름: <b>${esc(j.school || '(없음)')}</b><br><a href="admin.html">방문 관리로 가서 들어가기 →</a>`);
+    else if (j.error === 'LOCKED') h = step('no', '잠겨 있어요', '비밀번호를 5번 틀려서 10분 동안 잠겼어요. 10분 뒤 다시 해 보세요.');
+    else if (j.error === 'BAD_PW') h = step('no', '비밀번호가 맞지 않아요', '',
+      `<ol><li>키보드 <b>한/영</b> 키가 영어인지, <b>Caps Lock</b> 이 꺼져 있는지 확인하세요.</li>
+       <li>그래도 안 되면 SQL Editor에서 setup.sql 을 다시 붙여넣고, 맨 위 세 줄에 <b>새 비밀번호</b>(영어 소문자+숫자, 예: school2026)를 넣어 Run 하세요. 등록된 방문은 지워지지 않아요.</li></ol>`);
+    else h = step('no', '확인하지 못했어요', '', '이 화면을 사진으로 찍어 보내 주세요.', `HTTP ${r.status} ${r.text.slice(0, 200)}`);
+    $('pwOut').innerHTML = h;
+  });
+})();
+</script>
+</body>
+</html>
