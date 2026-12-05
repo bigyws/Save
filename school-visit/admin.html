@@ -109,29 +109,42 @@
   #listCard .miss { font-size: 16.5px; padding: 14px 18px; line-height: 1.7; }
   #listCard .guard-note { font-size: 16px; padding: 12px 16px; }
   #listCard .empty { font-size: 17px; }
-  .lbl { display: none; }
+  .clb { display: none; }
+  /* 시간 고르기: 오전/오후 · 시 · 분 을 따로 */
+  .tpick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .tpick select { padding: 11px 6px; text-align: center; font-weight: 700; appearance: auto; }
+  .tpick select:invalid, .tpick select.empty { color: var(--sub); font-weight: 400; }
+  @media (max-width: 1100px) { .two.tw { grid-template-columns: 1fr; } }
   /* 휴대폰: 옆으로 밀지 않고 위아래로만 보이게 (한 사람 = 카드 한 장) */
   @media (max-width: 700px) {
     #listCard { padding: 18px 14px; }
     #listCard .tblwrap { overflow: visible; }
     #listCard table, #listCard tbody { display: block; }
     #listCard thead { display: none; }
-    #listCard tr { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: start;
+    #listCard tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: start;
       border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: #fff; }
     #listCard tr.in { background: var(--ok-bg); border-color: #bfe3c9; }
     #listCard tr.out { background: #f6f7f9; }
     #listCard td { display: block; padding: 0; border: 0; background: none !important; min-width: 0; }
-    #listCard .c-time { grid-column: 1; grid-row: 1; font-weight: 800; font-size: 19px; padding-top: 1px; }
-    #listCard .c-name { grid-column: 2; grid-row: 1; font-size: 19px; word-break: keep-all; }
+    #listCard .c-time { display: none; }
+    #listCard .c-name { grid-column: 1 / -1; grid-row: 1; font-size: 22px; word-break: keep-all; line-height: 1.35; }
+    #listCard .c-name .mt { font-weight: 800; margin-right: 10px; }
+    #listCard .c-name .mt:empty { display: none; }
+    #listCard .c-name .ph { display: inline-block; font-size: 17px; margin-left: 10px; }
     #listCard .c-st { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }
     #listCard .c-st .muted { margin-top: 0 !important; }
-    #listCard .c-stu, #listCard .c-who { grid-column: 1 / -1; font-size: 16.5px; word-break: keep-all; overflow-wrap: anywhere; }
+    #listCard .c-stu { grid-column: 1; grid-row: 3; }
+    #listCard .c-who { grid-column: 2; grid-row: 3; }
+    #listCard .c-stu, #listCard .c-who { font-size: 19px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+    #listCard tr:has(.c-stu:empty) .c-who, #listCard tr:has(.c-who:empty) .c-stu { grid-column: 1 / -1; }
+    #listCard .c-who .muted { font-size: 16.5px; margin-top: 2px; }
     #listCard .c-stu:empty, #listCard .c-who:empty { display: none; }
-    #listCard .c-act { grid-column: 1 / -1; margin-top: 8px; }
+    #listCard .c-act { grid-column: 1 / -1; grid-row: 4; margin-top: 2px; }
     #listCard .acts { justify-content: flex-start; gap: 6px; }
     #listCard .acts .btn.small { font-size: 15px; padding: 8px 12px; }
-    #listCard .lbl { display: inline-block; font-size: 13px; color: var(--sub); font-weight: 700; margin-right: 8px; min-width: 52px; }
-    #listCard .st { font-size: 13.5px; padding: 4px 10px; }
+    #listCard .clb { display: block; font-size: 13.5px; color: var(--sub); font-weight: 700; margin-bottom: 2px; }
+    #listCard .st { font-size: 15px; padding: 5px 12px; }
+    #listCard .c-st .muted { font-size: 15.5px; }
   }
   /* 경비실 QR 안내문 (인쇄용) */
   #poster { display: none; }
@@ -228,9 +241,14 @@
       <!-- 등록 -->
       <form class="card" id="visitForm" autocomplete="off" spellcheck="false">
         <h2 style="margin:0 0 12px;font-size:18px" id="formTitle">방문 등록</h2>
-        <div class="two f">
+        <div class="two f tw">
           <div><label class="lbl" for="fDate">방문 날짜</label><input id="fDate" type="date" required></div>
-          <div><label class="lbl" for="fTime">시간 (선택)</label><input id="fTime" type="time"></div>
+          <div><label class="lbl" for="tAp">시간 (선택)</label><input id="fTime" type="hidden">
+            <div class="tpick">
+              <select id="tAp" aria-label="오전 오후"><option value="">--</option><option value="am">오전</option><option value="pm">오후</option></select>
+              <select id="tH" aria-label="시"></select>
+              <select id="tM" aria-label="분"></select>
+            </div></div>
         </div>
         <div class="two f">
           <div><label class="lbl" for="fName">학부모 이름</label><input id="fName" autocomplete="off" maxlength="30" required placeholder="김영희"></div>
@@ -392,9 +410,9 @@
         <td class="c-st">${v.checked_out ? `<span class="st out">퇴실 ${esc(v.checked_out)}</span><div class="muted nw" style="margin-top:4px">입실 ${esc(v.checked_in || '')}</div>`
              : v.checked_in ? `<span class="st in">✓ 입실 ${esc(v.checked_in)}</span>` : '<span class="st wait">대기</span>'}</td>
         <td class="c-time">${esc(v.time || '-')}</td>
-        <td class="c-name"><b>${esc(v.name)}</b><div class="muted nw">${esc(prettyPhone(v.phone))}</div></td>
-        <td class="c-stu">${v.student ? `<span class="lbl">학생</span>` : ''}${esc(v.student || '')}</td>
-        <td class="c-who">${v.teacher ? `<span class="lbl">만날 분</span>` : ''}${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
+        <td class="c-name"><span class="mt">${esc(v.time || '')}</span><b>${esc(v.name)}</b><div class="muted nw ph">${esc(prettyPhone(v.phone))}</div></td>
+        <td class="c-stu">${v.student ? `<span class="clb">학생</span>` : ''}${esc(v.student || '')}</td>
+        <td class="c-who">${v.teacher ? `<span class="clb">만날 분</span>` : ''}${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
         <td class="c-act"><div class="acts">
           ${today ? (v.checked_out ? `<button class="btn ghost small" data-out="${v.id}" data-v="0">퇴실 취소</button>`
             : v.checked_in ? `<button class="btn small" data-out="${v.id}" data-v="1">퇴실 처리</button><button class="btn ghost small" data-mark="${v.id}" data-in="0">입실 취소</button>`
@@ -467,10 +485,40 @@
   $('fTeacher').addEventListener('blur', () => setTimeout(hideT, 150));
 
   /* ---------- 등록·고치기 ---------- */
+  /* 시간 고르기 (오전/오후 · 시 · 분) */
+  const tAp = $('tAp'), tH = $('tH'), tM = $('tM');
+  tH.innerHTML = '<option value="">--시</option>' + Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}시</option>`).join('');
+  const mOpts = () => '<option value="">--분</option>' + Array.from({ length: 12 }, (_, i) => { const m = String(i * 5).padStart(2, '0'); return `<option value="${m}">${m}분</option>`; }).join('');
+  tM.innerHTML = mOpts();
+  function syncTime() {
+    [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
+    if (!tAp.value && !tH.value && !tM.value) { $('fTime').value = ''; return; }
+    if (tH.value && !tAp.value) tAp.value = (+tH.value >= 7 && +tH.value <= 11) ? 'am' : 'pm';
+    if (tH.value && !tM.value) tM.value = '00';
+    [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
+    if (!tH.value) { $('fTime').value = ''; return; }
+    let h = +tH.value % 12; if (tAp.value === 'pm') h += 12;
+    $('fTime').value = String(h).padStart(2, '0') + ':' + tM.value;
+  }
+  function setTime(v) {
+    tM.innerHTML = mOpts();
+    const m = /^(\d{2}):(\d{2})$/.exec(v || '');
+    if (!m) { tAp.value = tH.value = tM.value = ''; }
+    else {
+      const h = +m[1];
+      tAp.value = h < 12 ? 'am' : 'pm'; tH.value = String(h % 12 || 12);
+      if (![...tM.options].some((o) => o.value === m[2])) tM.insertAdjacentHTML('beforeend', `<option value="${m[2]}">${m[2]}분</option>`);
+      tM.value = m[2];
+    }
+    syncTime();
+  }
+  [tAp, tH, tM].forEach((x) => x.addEventListener('change', syncTime));
+  setTime('');
+
   const F = ['fDate', 'fTime', 'fName', 'fPhone', 'fStudent', 'fTeacher', 'fPurpose', 'fMemo'];
   function resetForm(keepDate) {
     const d = $('fDate').value;
-    F.forEach((id) => { $(id).value = ''; });
+    F.forEach((id) => { $(id).value = ''; }); setTime('');
     $('fDate').value = keepDate && d ? d : seoulToday(1);
     editId = null;
     $('formTitle').textContent = '방문 등록'; $('saveBtn').textContent = '등록하기';
@@ -478,7 +526,7 @@
   }
   function startEdit(v) {
     editId = v.id;
-    $('fDate').value = v.date; $('fTime').value = /^\d{2}:\d{2}$/.test(v.time || '') ? v.time : '';
+    $('fDate').value = v.date; setTime(v.time);
     $('fName').value = v.name; $('fPhone').value = prettyPhone(v.phone);
     $('fStudent').value = v.student || ''; $('fTeacher').value = v.teacher || '';
     $('fPurpose').value = v.purpose || ''; $('fMemo').value = v.memo || '';
