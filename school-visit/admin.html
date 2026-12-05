@@ -109,6 +109,30 @@
   #listCard .miss { font-size: 16.5px; padding: 14px 18px; line-height: 1.7; }
   #listCard .guard-note { font-size: 16px; padding: 12px 16px; }
   #listCard .empty { font-size: 17px; }
+  .lbl { display: none; }
+  /* 휴대폰: 옆으로 밀지 않고 위아래로만 보이게 (한 사람 = 카드 한 장) */
+  @media (max-width: 700px) {
+    #listCard { padding: 18px 14px; }
+    #listCard .tblwrap { overflow: visible; }
+    #listCard table, #listCard tbody { display: block; }
+    #listCard thead { display: none; }
+    #listCard tr { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: start;
+      border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: #fff; }
+    #listCard tr.in { background: var(--ok-bg); border-color: #bfe3c9; }
+    #listCard tr.out { background: #f6f7f9; }
+    #listCard td { display: block; padding: 0; border: 0; background: none !important; min-width: 0; }
+    #listCard .c-time { grid-column: 1; grid-row: 1; font-weight: 800; font-size: 19px; padding-top: 1px; }
+    #listCard .c-name { grid-column: 2; grid-row: 1; font-size: 19px; word-break: keep-all; }
+    #listCard .c-st { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }
+    #listCard .c-st .muted { margin-top: 0 !important; }
+    #listCard .c-stu, #listCard .c-who { grid-column: 1 / -1; font-size: 16.5px; word-break: keep-all; overflow-wrap: anywhere; }
+    #listCard .c-stu:empty, #listCard .c-who:empty { display: none; }
+    #listCard .c-act { grid-column: 1 / -1; margin-top: 8px; }
+    #listCard .acts { justify-content: flex-start; gap: 6px; }
+    #listCard .acts .btn.small { font-size: 15px; padding: 8px 12px; }
+    #listCard .lbl { display: inline-block; font-size: 13px; color: var(--sub); font-weight: 700; margin-right: 8px; min-width: 52px; }
+    #listCard .st { font-size: 13.5px; padding: 4px 10px; }
+  }
   /* 경비실 QR 안내문 (인쇄용) */
   #poster { display: none; }
   @media print {
@@ -365,13 +389,13 @@
     const admin = ROLE === 'admin';
     $('rows').innerHTML = list.map((v) => `
       <tr class="${v.checked_out ? 'out' : v.checked_in ? 'in' : ''}">
-        <td>${v.checked_out ? `<span class="st out">퇴실 ${esc(v.checked_out)}</span><div class="muted nw" style="margin-top:4px">입실 ${esc(v.checked_in || '')}</div>`
+        <td class="c-st">${v.checked_out ? `<span class="st out">퇴실 ${esc(v.checked_out)}</span><div class="muted nw" style="margin-top:4px">입실 ${esc(v.checked_in || '')}</div>`
              : v.checked_in ? `<span class="st in">✓ 입실 ${esc(v.checked_in)}</span>` : '<span class="st wait">대기</span>'}</td>
-        <td>${esc(v.time || '-')}</td>
-        <td><b>${esc(v.name)}</b><div class="muted nw">${esc(prettyPhone(v.phone))}</div></td>
-        <td>${esc(v.student || '')}</td>
-        <td>${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
-        <td><div class="acts">
+        <td class="c-time">${esc(v.time || '-')}</td>
+        <td class="c-name"><b>${esc(v.name)}</b><div class="muted nw">${esc(prettyPhone(v.phone))}</div></td>
+        <td class="c-stu">${v.student ? `<span class="lbl">학생</span>` : ''}${esc(v.student || '')}</td>
+        <td class="c-who">${v.teacher ? `<span class="lbl">만날 분</span>` : ''}${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
+        <td class="c-act"><div class="acts">
           ${today ? (v.checked_out ? `<button class="btn ghost small" data-out="${v.id}" data-v="0">퇴실 취소</button>`
             : v.checked_in ? `<button class="btn small" data-out="${v.id}" data-v="1">퇴실 처리</button><button class="btn ghost small" data-mark="${v.id}" data-in="0">입실 취소</button>`
             : `<button class="btn small" data-mark="${v.id}" data-in="1">입실 처리</button>`) : ''}
