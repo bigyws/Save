@@ -51,11 +51,18 @@
   .miss { margin-top: 14px; background: var(--bad-bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
   .miss b { color: var(--bad); }
   .tblwrap { overflow-x: auto; }
-  .guard-note { background: #eef4ff; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+  .guard-note { background: #fff1e0; color: #7a3d00; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
   .editing { outline: 3px solid rgba(31,95,209,.25); }
-  /* 경비실로 들어오면: 배경·제목·경비실 표시만 주황 */
-  body.guard-mode { background: linear-gradient(180deg, #fde6d0 0, #fdf3ea 240px) fixed, #fdf3ea; }
+  /* 경비실로 들어오면 화면 전체를 주황 분위기로 */
+  body.guard-mode { --brand: #e8590c; --bg: #fdf3ea; --line: #f1dcc8;
+    background: linear-gradient(180deg, #fde6d0 0, #fdf3ea 240px) fixed, #fdf3ea; }
+  body.guard-mode .card { border-color: #f3d9c1; box-shadow: 0 6px 24px rgba(160,70,0,.08); }
   body.guard-mode header h1 { color: #8a3a00; }
+  body.guard-mode #listCard .stat div { background: #fdeee0; }
+  body.guard-mode #listCard .stat div.now { background: var(--ok-bg); }
+  body.guard-mode th { color: #9a5a2a; }
+  body.guard-mode .btn.ghost { border-color: #f1d3b6; }
+  body.guard-mode input:focus { box-shadow: 0 0 0 3px rgba(232,89,12,.18); }
   /* 만날 분: 고르기 목록 (× 로 지우기) */
   .combo { position: relative; }
   .combo input { padding-right: 38px; }
@@ -268,6 +275,7 @@
     $('roleBadge').textContent = admin ? '관리자' : '🛡️ 경비실';
     $('roleBadge').className = 'badge ' + (admin ? 'admin' : 'guard');
     document.body.classList.toggle('guard-mode', !admin);
+    document.querySelector('meta[name=theme-color]').setAttribute('content', admin ? '#1f5fd1' : '#e8590c');
     $('visitForm').classList.toggle('hidden', !admin);
     $('posterBtn').classList.toggle('hidden', !admin);
     $('setBtn').classList.toggle('hidden', !admin);
