@@ -71,7 +71,7 @@
   function lastWord(t) { var a = String(t).trim().split(/\s+/); return a[a.length - 1]; }
 
   function typeOf(cat) {
-    if (/술집/.test(cat)) return "술집";
+    if (/> 술집/.test(cat)) return "술집";
     if (/국밥|해장국|설렁탕|곰탕|감자탕|순대/.test(cat)) return "국밥";
     if (/> 한식/.test(cat)) return "한식";
     if (/> 중식/.test(cat)) return "중식";
@@ -108,17 +108,17 @@
         return { name: r.name, type: r.type, menu: r.menu, dist: r.walk * 67, walk: r.walk, price: r.price,
                  area: s.mode === "place" && s.place ? s.place.name : r.area, tip: r.tip, map: "",
                  hot: i % 3 === 0 ? i / 3 + 1 : 0 };   // 체험 모드: 예시로 몇 곳을 '맛집'으로
-      }).filter(function (r) { return r.dist <= s.radius + 80; }));
+      }).filter(function (r) { return r.dist <= s.radius + 80 && (r.type === "술집") === s.bar; }));
     }
     var hotRank = {};   // 카카오맵에서 '맛집'으로 찾았을 때의 순위 (리뷰·인기 많은 곳이 위에 나와요)
     return kakao().then(function (k) {
       var ps = new k.maps.services.Places(), rank = 0;
       var hot = new Promise(function (ok) {
         (function page(n) {
-          ps.keywordSearch("맛집", function (data, st, pg) {
+          ps.keywordSearch(s.bar ? "술집 맛집" : "맛집", function (data, st, pg) {
             if (st === k.maps.services.Status.OK) {
               data.forEach(function (p) { if (!hotRank[p.id]) hotRank[p.id] = ++rank; });
-              if (pg.hasNextPage && n < 3) return page(n + 1);
+              if (pg.hasNextPage && n < (s.bar ? 1 : 3)) return page(n + 1);   // 술집은 거의 다 걸려서 상위 15곳만
             }
             ok();
           }, { location: new k.maps.LatLng(c.lat, c.lng), radius: s.radius, page: n, category_group_code: "FD6", sort: k.maps.services.SortBy.ACCURACY });
@@ -129,15 +129,17 @@
       var ps = new k.maps.services.Places(), all = [];
       return new Promise(function (ok, no) {
         (function page(n) {
-          ps.categorySearch("FD6", function (data, st, pg) {
+          var done = function (data, st, pg) {
             if (st === k.maps.services.Status.OK) { all = all.concat(data); if (pg.hasNextPage && n < 3) return page(n + 1); return ok(all); }
             if (st === k.maps.services.Status.ZERO_RESULT) return ok(all);
-            no(new Error("식당을 찾지 못했어요. 잠시 뒤 다시 해 주세요."));
-          }, { location: new k.maps.LatLng(c.lat, c.lng), radius: s.radius, page: n, sort: k.maps.services.SortBy.DISTANCE });
+            no(new Error(noun() + "을 찾지 못했어요. 잠시 뒤 다시 해 주세요."));
+          }, opt = { location: new k.maps.LatLng(c.lat, c.lng), radius: s.radius, page: n, sort: k.maps.services.SortBy.DISTANCE };
+          if (s.bar) ps.keywordSearch("술집", done, Object.assign(opt, { category_group_code: "FD6" }));   // 술집만 가까운 순으로
+          else ps.categorySearch("FD6", done, opt);
         })(1);
       });
     }).then(function (list) {
-      return list.filter(function (p) { return !SKIP.test(p.category_name || ""); }).map(function (p) {
+      return list.filter(function (p) { var c = p.category_name || ""; return !SKIP.test(c) && /> 술집/.test(c) === s.bar; }).map(function (p) {
         var cat = p.category_name || "", seg = cat.split(">"), menu = seg[seg.length - 1].trim(), d = +p.distance || 0;
         var type = typeOf(cat);
         return { name: p.place_name, type: type, menu: menu === "음식점" || menu === type ? "" : menu,
@@ -150,7 +152,7 @@
   var places = [], loadState = "idle", loadKey = "", loadErr = "", loading = null;
   function ensurePlaces() {
     return centerNow().then(function (c) {
-      var key = c.lat.toFixed(4) + "," + c.lng.toFixed(4) + "," + s.radius;
+      var key = c.lat.toFixed(4) + "," + c.lng.toFixed(4) + "," + s.radius + "," + s.bar;
       if (key === loadKey && loadState === "ok") return places;
       if (key === loadKey && loading) return loading;
       loadKey = key; loadState = "loading"; renderMatch();
@@ -200,10 +202,10 @@
     return list[list.length - 1];
   }
 
+  function noun() { return s.bar ? "술집" : "식당"; }
   function matches() {
     return places.filter(function (r) {
-      if (r.type === "술집" && !s.bar) return false;   // 술집은 "포함"일 때만
-      return (!s.types.length || s.types.indexOf(r.type) >= 0) && (!s.price || tierOf(r) === s.price);
+      return (s.bar || !s.types.length || s.types.indexOf(r.type) >= 0) && (!s.price || tierOf(r) === s.price);
     });
   }
 
@@ -287,11 +289,11 @@
   function renderMatch() {
     var m = $("match"), where = whereText(), n = matches().length, total = places.length;
     if (s.mode === "place" && !s.place) m.innerHTML = "어느 동네에서 드세요? 위에서 동네를 찾아 골라 주세요.";
-    else if (loadState === "loading") m.innerHTML = esc(where) + " 근처 식당 찾는 중…";
+    else if (loadState === "loading") m.innerHTML = esc(where) + " 근처 " + noun() + " 찾는 중…";
     else if (loadState === "error") m.innerHTML = esc(loadErr);
-    else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 식당 <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "") +
+    else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 " + noun() + " <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "") +
         (function () { var h = matches().filter(function (r) { return r.hot; }).length; return h ? " · 🔥맛집 " + h + "곳" : ""; })()
-      : total ? "조건에 맞는 식당이 없어요. 가격대나 종류를 넓혀 보세요." : "근처에 식당이 없어요. 걸어갈 거리를 늘려 보세요.";
+      : total ? "조건에 맞는 " + noun() + "이 없어요. 가격대나 종류를 넓혀 보세요." : "근처에 " + noun() + "이 없어요. 걸어갈 거리를 늘려 보세요.";
     else m.innerHTML = "손잡이를 돌리면 지금 위치 근처에서 찾아요.";
   }
   function renderPlace() {
@@ -300,7 +302,7 @@
   }
   function renderAll() {
     seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); seg("segPick", s.pick); seg("segBar", s.bar ? 1 : 0); renderPlace();
-    chips("chipsType", s.bar ? TYPES.concat("술집") : TYPES, s.types, true);
+    chips("chipsType", TYPES, s.types, true); $("typeBox").hidden = s.bar;
     renderMatch(); renderBalls();
   }
   function doPlaceSearch() {
@@ -346,7 +348,7 @@
     if (fromSaved !== true && loadState !== "ok") {   // 아직 근처 식당을 안 찾았으면 먼저 찾기
       askedHere = true;
       var bt = $("btnTurn"), label = bt.textContent;
-      bt.textContent = "근처 식당 찾는 중…"; lock(true);
+      bt.textContent = "근처 " + noun() + " 찾는 중…"; lock(true);
       ensurePlaces().then(function () { bt.textContent = label; lock(false); turn(); },
         function (e) { bt.textContent = label; lock(false); toast(e.message); document.querySelector(".panel").scrollIntoView({ behavior: "smooth" }); });
       return;
@@ -532,9 +534,7 @@
   });
   $("segBar").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
-    s.bar = b.dataset.v === "1";
-    if (!s.bar) s.types = s.types.filter(function (x) { return x !== "술집"; });
-    save(); renderAll();
+    s.bar = b.dataset.v === "1"; save(); renderAll(); refresh();
   });
   $("chipsType").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
