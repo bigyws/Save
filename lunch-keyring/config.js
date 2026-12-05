@@ -1,4 +1,4 @@
-// 밥할래 술할래 키링 설정
+// 오늘 밥 한끼 술 한잔 키링 설정
 // 카카오 JavaScript 키를 넣으면 어느 동네든 근처 식당을 자동으로 찾아요.
 // 1) https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가
 // 2) 앱 설정 → 플랫폼 → Web → 사이트 도메인에 https://bigyws.github.io 등록
