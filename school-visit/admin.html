@@ -34,6 +34,9 @@
   .st { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
   .st.wait { background: #fff4e0; color: var(--warn); }
   .st.in { background: var(--ok); color: #fff; }
+  .st.out { background: #e6e9ee; color: #4a5361; }
+  tr.out td { background: #f6f7f9; color: var(--sub); }
+  .stat div.now { background: var(--ok-bg); } .stat div.now b { color: var(--ok); }
   .muted { color: var(--sub); font-size: 13px; }
   .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .empty { text-align: center; color: var(--sub); padding: 36px 0; }
@@ -151,7 +154,7 @@
 
       <!-- 목록 -->
       <div class="card">
-        <div class="guard-note hidden" id="guardNote">경비실 화면이에요. 15초마다 자동으로 새로고침돼요. 학부모가 휴대폰이 없으면 <b>입실 처리</b>를 눌러 주세요.</div>
+        <div class="guard-note hidden" id="guardNote">경비실 화면이에요. 15초마다 자동으로 새로고침돼요. 학부모가 휴대폰이 없으면 <b>입실 처리</b>·<b>퇴실 처리</b>를 눌러 주세요.</div>
         <div class="days" id="days">
           <button class="btn ghost small" data-off="0" type="button">오늘</button>
           <button class="btn ghost small" data-off="1" type="button">내일</button>
@@ -181,6 +184,7 @@
     <li>카메라로 QR을 찍고 뜨는 주소를 누르세요</li>
     <li>학교에 알려 주신 휴대폰 번호를 넣으세요</li>
     <li>초록색 <b>방문 승인</b> 화면을 경비실에 보여 주세요</li>
+    <li><b>나가실 때도</b> QR을 찍고 <b>퇴실하기</b>를 눌러 주세요</li>
   </ol>
 </div>
 
@@ -259,19 +263,24 @@
     list = r.visits;
     const today = r.date === r.today;
     $('listTitle').textContent = dateKo(r.date) + (today ? ' · 오늘' : r.date === seoulToday(1) ? ' · 내일' : '');
-    const done = list.filter((v) => v.checked_in).length;
-    $('stat').innerHTML = `<div>전체<b>${list.length}</b></div><div>입실<b>${done}</b></div><div>대기<b>${list.length - done}</b></div>`;
+    const inside = list.filter((v) => v.checked_in && !v.checked_out).length;
+    const out = list.filter((v) => v.checked_out).length;
+    const wait = list.filter((v) => !v.checked_in).length;
+    $('stat').innerHTML = `<div>전체<b>${list.length}</b></div>${today ? `<div class="now">지금 학교 안<b>${inside}</b></div>` : ''}<div>퇴실<b>${out}</b></div><div>대기<b>${wait}</b></div>`;
     $('empty').classList.toggle('hidden', list.length > 0);
     const admin = ROLE === 'admin';
     $('rows').innerHTML = list.map((v) => `
-      <tr class="${v.checked_in ? 'in' : ''}">
-        <td>${v.checked_in ? `<span class="st in">✓ 입실 ${esc(v.checked_in)}</span>` : '<span class="st wait">대기</span>'}</td>
+      <tr class="${v.checked_out ? 'out' : v.checked_in ? 'in' : ''}">
+        <td>${v.checked_out ? `<span class="st out">퇴실 ${esc(v.checked_out)}</span><div class="muted nw" style="margin-top:4px">입실 ${esc(v.checked_in || '')}</div>`
+             : v.checked_in ? `<span class="st in">✓ 입실 ${esc(v.checked_in)}</span>` : '<span class="st wait">대기</span>'}</td>
         <td>${esc(v.time || '-')}</td>
         <td><b>${esc(v.name)}</b><div class="muted nw">${esc(prettyPhone(v.phone))}</div></td>
         <td>${esc(v.student || '')}</td>
         <td>${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
         <td><div class="acts">
-          ${today ? (v.checked_in ? `<button class="btn ghost small" data-mark="${v.id}" data-in="0">입실 취소</button>` : `<button class="btn small" data-mark="${v.id}" data-in="1">입실 처리</button>`) : ''}
+          ${today ? (v.checked_out ? `<button class="btn ghost small" data-out="${v.id}" data-v="0">퇴실 취소</button>`
+            : v.checked_in ? `<button class="btn small" data-out="${v.id}" data-v="1">퇴실 처리</button><button class="btn ghost small" data-mark="${v.id}" data-in="0">입실 취소</button>`
+            : `<button class="btn small" data-mark="${v.id}" data-in="1">입실 처리</button>`) : ''}
           ${admin ? `<button class="btn ghost small" data-edit="${v.id}">고치기</button><button class="btn ghost small danger" data-del="${v.id}">삭제</button>` : ''}
         </div></td>
       </tr>`).join('');
@@ -288,6 +297,12 @@
       if (b.dataset.in === '0' && !confirm('입실 표시를 취소할까요?')) return;
       b.disabled = true;
       const r = await api('sv_mark', { p_pw: PW, p_id: +b.dataset.mark, p_in: b.dataset.in === '1' });
+      if (!r.ok) alert(errText(r));
+      load();
+    } else if (b.dataset.out) {
+      if (b.dataset.v === '0' && !confirm('퇴실 표시를 취소할까요? (다시 학교 안으로 표시돼요)')) return;
+      b.disabled = true;
+      const r = await api('sv_mark_out', { p_pw: PW, p_id: +b.dataset.out, p_out: b.dataset.v === '1' });
       if (!r.ok) alert(errText(r));
       load();
     } else if (b.dataset.edit) {
