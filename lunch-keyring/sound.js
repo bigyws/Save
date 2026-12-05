@@ -1,4 +1,4 @@
-/* 오늘 뭐 먹지 소리 — 파일 없이 브라우저가 직접 만드는 8비트 음악 (Web Audio)
+/* 오늘 밥 한끼 술 한잔 소리 — 파일 없이 브라우저가 직접 만드는 8비트 음악 (Web Audio)
  * 폰 정책상 첫 소리는 화면을 한 번 누른 뒤에 납니다.
  */
 window.LunchSound = (function () {
@@ -52,7 +52,7 @@ window.LunchSound = (function () {
       if (on) { ready(); tone(N.C6, 0, 0.08, "square", 0.1); tone(N.G6, 0.08, 0.12, "square", 0.1); }
       return on;
     },
-    // 손잡이 돌리는 동안 (1.3초): 통통 튀는 점심 송 + 드르륵
+    // 손잡이 돌리는 동안 (1.3초): 통통 튀는 신나는 송 + 드르륵
     turn: function () {
       if (!ready()) return;
       var st = 0.108;

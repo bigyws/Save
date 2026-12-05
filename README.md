@@ -56,9 +56,9 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 - 방문 관리(관리자·경비실): https://bigyws.github.io/Save/school-visit/admin.html
 - 처음 한 번: Supabase SQL Editor에서 `school-visit/setup.sql` 실행 (학교 이름·관리자 비밀번호·경비실 비밀번호 넣기) → 관리자 화면에서 **경비실 QR 인쇄**
 
-## 오늘 뭐 먹지 키링
+## 오늘 밥 한끼 술 한잔 키링
 
-키링에 폰을 대면 고른 동네(또는 지금 위치) 근처 식당을 카카오 지도에서 찾아 캡슐 뽑기 기계로 오늘 먹을 곳을 뽑아 줍니다. 자세한 내용은 `lunch-keyring/README.md`.
+키링에 폰을 대면 고른 동네(또는 지금 위치) 근처 밥집이나 술집을 카카오 지도에서 찾아 캡슐 뽑기 기계로 오늘 갈 곳을 뽑아 줍니다. 자세한 내용은 `lunch-keyring/README.md`.
 
 - 키링 주소: `https://bigyws.github.io/Save/lunch-keyring/?tag=1` (동네를 넣으려면 `&place=신림동`)
 - 카카오 JavaScript 키는 `lunch-keyring/config.js`에 들어 있습니다 (`bigyws.github.io` 전용). 카카오 개발자 콘솔에서 카카오맵 사용이 켜져 있어야 합니다.
