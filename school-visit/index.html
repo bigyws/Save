@@ -103,6 +103,7 @@
     <div id="askList"></div>
     <button class="btn outbtn" id="outBtn" type="button">🚪 퇴실하기</button>
     <button class="btn again small" type="button" id="showOk">아니요, 승인 화면 다시 보기</button>
+    <div><button class="btn again small" type="button" data-other style="background:none;border:0;text-decoration:underline;opacity:.85">다른 번호로 확인하기</button></div>
   </div>
 </section>
 
@@ -125,7 +126,7 @@
     <div class="big" style="font-size:36px">이미 퇴실하셨어요</div>
     <p class="why" id="leftText"></p>
     <div class="show">다시 들어오시려면 경비실에 말씀해 주세요</div>
-    <button class="btn again" type="button" data-again>처음으로</button>
+    <button class="btn again" type="button" data-other>다른 번호로 확인하기</button>
   </div>
 </section>
 
@@ -159,9 +160,16 @@
     document.title = r.school + ' 방문 확인';
     $('schoolName').textContent = r.school;
     $('phone').value = prettyPhone(store.get('sv_phone'));
+    // 이 휴대폰으로 오늘 입실했으면 번호를 다시 묻지 않고 바로 퇴실 화면으로
+    let mine = null; try { mine = JSON.parse(store.get('sv_in') || 'null'); } catch (e) {}
+    if (mine && mine.date === SV.seoulToday(0) && phoneOk(mine.phone)) {
+      const c = await api('sv_checkin', { p_key: KEY, p_phone: mine.phone });
+      if (c.ok) { PHONE = mine.phone; LAST = c; return c.mode === 'left' ? left(c) : c.mode === 'inside' ? ask(c) : approved(c); }
+    }
     show('vForm');
     if (!$('phone').value) $('phone').focus();
   }
+  const remember = () => store.set('sv_in', JSON.stringify({ date: SV.seoulToday(0), phone: SV.digits(PHONE) }));
 
   phoneInput($('phone'));
   $('form').addEventListener('submit', async (e) => {
@@ -173,7 +181,7 @@
     const r = await api('sv_checkin', { p_key: KEY, p_phone: p });
     $('go').disabled = false; $('go').textContent = '방문 확인하기';
     if (r.ok) {
-      store.set('sv_phone', SV.digits(p)); PHONE = p; LAST = r;
+      store.set('sv_phone', SV.digits(p)); PHONE = p; LAST = r; remember();
       if (r.mode === 'inside') return ask(r);
       if (r.mode === 'left') return left(r);
       return approved(r);
@@ -234,6 +242,9 @@
     if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
   });
 
+  document.querySelectorAll('[data-other]').forEach((b) => b.addEventListener('click', () => {
+    store.set('sv_in', ''); $('phone').value = ''; clearInterval(timer); show('vForm'); $('phone').focus();
+  }));
   document.querySelectorAll('[data-again]').forEach((b) => b.addEventListener('click', () => { clearInterval(timer); show('vForm'); $('phone').focus(); }));
   start();
 })();
