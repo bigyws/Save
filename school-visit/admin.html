@@ -10,12 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 24px 16px 48px; }
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
   header h1 { margin: 0; font-size: 22px; }
   header .sp { flex: 1; }
   .login { max-width: 380px; margin: 12vh auto 0; }
   .grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  .grid > * { min-width: 0; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   .f + .f { margin-top: 12px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -45,6 +46,24 @@
   .tblwrap { overflow-x: auto; }
   .guard-note { background: #eef4ff; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
   .editing { outline: 3px solid rgba(31,95,209,.25); }
+  /* 오른쪽 목록 창: 크게 */
+  #listCard { padding: 24px 26px; }
+  #listCard .days { gap: 10px; margin-bottom: 16px; }
+  #listCard .days .btn.small { font-size: 17px; padding: 11px 20px; border-radius: 11px; }
+  #listCard .days input[type=date] { font-size: 17px; padding: 10px 12px; }
+  #listTitle { font-size: 24px !important; margin-bottom: 14px !important; }
+  #listCard .stat { gap: 12px; margin-bottom: 16px; }
+  #listCard .stat div { font-size: 16px; padding: 12px 18px; border-radius: 12px; }
+  #listCard .stat b { font-size: 26px; margin-left: 6px; }
+  #listCard table { font-size: 17.5px; }
+  #listCard th { font-size: 14.5px; padding: 10px 10px; }
+  #listCard td { padding: 14px 10px; }
+  #listCard .muted { font-size: 15px; }
+  #listCard .st { font-size: 15px; padding: 5px 12px; }
+  #listCard .acts .btn.small { font-size: 15.5px; padding: 9px 14px; }
+  #listCard .miss { font-size: 16.5px; padding: 14px 18px; line-height: 1.7; }
+  #listCard .guard-note { font-size: 16px; padding: 12px 16px; }
+  #listCard .empty { font-size: 17px; }
   /* 경비실 QR 안내문 (인쇄용) */
   #poster { display: none; }
   @media print {
@@ -153,7 +172,7 @@
       </form>
 
       <!-- 목록 -->
-      <div class="card">
+      <div class="card" id="listCard">
         <div class="guard-note hidden" id="guardNote">경비실 화면이에요. 15초마다 자동으로 새로고침돼요. 학부모가 휴대폰이 없으면 <b>입실 처리</b>·<b>퇴실 처리</b>를 눌러 주세요.</div>
         <div class="days" id="days">
           <button class="btn ghost small" data-off="0" type="button">오늘</button>
