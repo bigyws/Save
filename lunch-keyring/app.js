@@ -377,6 +377,7 @@
   }
 
   /* ---------- 돌리기 ---------- */
+  var recent = [];   // 이번에 연 동안 최근 뽑힌 식당 5곳 (다시 뽑기에서 덜 겹치게)
   var last = null, busy = false, turns = 0, timers = [];
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -396,8 +397,15 @@
     }
     var pool = fromSaved === true ? saved.slice() : matches();
     if (!pool.length) { toast(fromSaved === true ? "찜한 맛집이 없어요" : "통이 비었어요. 조건을 넓혀 보세요"); return; }
-    var cand = pool.length > 1 ? pool.filter(function (r) { return !last || r.name !== last.name; }) : pool;
+    var cand = pool;
+    if (fromSaved !== true) {   // 다시 뽑기: 찜한 곳과 최근에 나온 곳은 빼고 (다 빠지면 그대로)
+      var fresh = pool.filter(function (r) { return !isSaved(r) && recent.indexOf(r.name) < 0; });
+      if (!fresh.length) fresh = pool.filter(function (r) { return !isSaved(r) && (!last || r.name !== last.name); });
+      if (fresh.length) cand = fresh;
+    }
+    if (cand.length > 1) cand = cand.filter(function (r) { return !last || r.name !== last.name; });
     var choice = fromSaved === true || s.pick === "even" ? cand[Math.floor(Math.random() * cand.length)] : weightedPick(cand);
+    if (fromSaved !== true) { recent.push(choice.name); if (recent.length > 5) recent.shift(); }
     var capColor = null;
     lock(true); timers = [];
 
