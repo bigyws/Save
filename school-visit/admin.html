@@ -46,6 +46,20 @@
   .tblwrap { overflow-x: auto; }
   .guard-note { background: #eef4ff; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
   .editing { outline: 3px solid rgba(31,95,209,.25); }
+  /* 만날 분: 고르기 목록 (× 로 지우기) */
+  .combo { position: relative; }
+  .combo input { padding-right: 38px; }
+  .combo .arrow { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; background: none;
+    color: var(--sub); font-size: 13px; cursor: pointer; border-radius: 8px; }
+  .combo .arrow:hover { background: var(--bg); }
+  .menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(20,30,50,.14); z-index: 30; max-height: 240px; overflow-y: auto; padding: 4px; min-width: 200px; }
+  .menu .it { display: flex; align-items: center; border-radius: 7px; }
+  .menu .it:hover { background: #eef4ff; }
+  .menu .it span { flex: 1; padding: 9px 10px; cursor: pointer; font-size: 15px; }
+  .menu .it button { width: 30px; height: 30px; border: 0; background: none; color: #8a93a0; font-size: 18px; cursor: pointer; border-radius: 6px; flex: none; }
+  .menu .it button:hover { background: var(--bad-bg); color: var(--bad); }
+  .menu .none { padding: 10px; color: var(--sub); font-size: 13.5px; }
   /* 오른쪽 목록 창: 크게 */
   #listCard { padding: 26px 28px; min-height: calc(100vh - 110px); display: flex; flex-direction: column; }
   #visitForm { align-self: start; }
@@ -64,7 +78,8 @@
   #listCard td { padding: 14px 10px; }
   #listCard .muted { font-size: 15px; }
   #listCard .st { font-size: 15px; padding: 5px 12px; }
-  #listCard .acts .btn.small { font-size: 15.5px; padding: 9px 14px; }
+  #listCard .acts .btn.small { font-size: 13px; padding: 5px 9px; border-radius: 8px; }
+  #listCard .acts { gap: 5px; }
   #listCard .miss { font-size: 16.5px; padding: 14px 18px; line-height: 1.7; }
   #listCard .guard-note { font-size: 16px; padding: 12px 16px; }
   #listCard .empty { font-size: 17px; }
@@ -161,7 +176,7 @@
         </div>
         <div class="f"><label class="lbl" for="fStudent">학생 (학년·반·이름)</label><input id="fStudent" autocomplete="off" maxlength="40" placeholder="3학년 2반 김민수"></div>
         <div class="two f">
-          <div><label class="lbl" for="fTeacher">만날 분</label><input id="fTeacher" autocomplete="off" maxlength="30" placeholder="3-2 담임 박선생님"></div>
+          <div><label class="lbl" for="fTeacher">만날 분</label><div class="combo" id="tCombo"><input id="fTeacher" autocomplete="off" maxlength="30" placeholder="3-2 담임 박선생님"><button class="arrow" type="button" id="tArrow" aria-label="목록 보기" tabindex="-1">▼</button><div class="menu hidden" id="tMenu"></div></div></div>
           <div><label class="lbl" for="fPurpose">방문 목적</label><input id="fPurpose" autocomplete="off" maxlength="60" placeholder="학부모 상담" list="purposeList"></div>
         </div>
         <div class="f"><label class="lbl" for="fMemo">메모 (경비실에만 보임)</label><textarea id="fMemo" autocomplete="off" maxlength="200" rows="2" placeholder="예: 차량 12가3456 / 주차 안내"></textarea></div>
@@ -283,6 +298,7 @@
 
   function render(r) {
     list = r.visits;
+    seedT(list);
     const today = r.date === r.today;
     $('listTitle').textContent = dateKo(r.date) + (today ? ' · 오늘' : r.date === seoulToday(1) ? ' · 내일' : '');
     const inside = list.filter((v) => v.checked_in && !v.checked_out).length;
@@ -338,6 +354,38 @@
     }
   });
 
+  /* ---------- 만날 분 목록 (이 컴퓨터에 저장, × 로 지우기) ---------- */
+  const TKEY = 'sv_teachers';
+  const getT = () => { try { return JSON.parse(store.get(TKEY) || '[]'); } catch (e) { return []; } };
+  const setT = (a) => store.set(TKEY, JSON.stringify(a.slice(0, 50)));
+  function addT(name) { name = (name || '').trim(); if (!name) return; setT([name, ...getT().filter((t) => t !== name)]); }
+  function seedT(list) {  // 처음 한 번: 목록에 있는 선생님 이름으로 채우기
+    if (store.get(TKEY)) return;
+    const names = [...new Set(list.map((v) => (v.teacher || '').trim()).filter(Boolean))];
+    if (names.length) setT(names);
+  }
+  function drawT(all) {
+    const q = all ? '' : $('fTeacher').value.trim();
+    const items = getT().filter((t) => !q || t.includes(q));
+    $('tMenu').innerHTML = items.length
+      ? items.map((t) => `<div class="it"><span data-pick="${esc(t)}">${esc(t)}</span><button type="button" data-delt="${esc(t)}" title="목록에서 지우기" aria-label="${esc(t)} 지우기">×</button></div>`).join('')
+      : `<div class="none">${getT().length ? '맞는 이름이 없어요' : '등록하면 여기에 이름이 저장돼요'}</div>`;
+    $('tMenu').classList.remove('hidden');
+  }
+  const hideT = () => $('tMenu').classList.add('hidden');
+  $('fTeacher').addEventListener('focus', () => drawT(true));
+  $('fTeacher').addEventListener('input', () => drawT(false));
+  $('fTeacher').addEventListener('keydown', (e) => { if (e.key === 'Escape') hideT(); });
+  $('tArrow').addEventListener('click', () => { if ($('tMenu').classList.contains('hidden')) { drawT(true); $('fTeacher').focus(); } else hideT(); });
+  $('tMenu').addEventListener('mousedown', (e) => e.preventDefault());  // 눌러도 입력칸 포커스 유지
+  $('tMenu').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-pick]'), del = e.target.closest('[data-delt]');
+    if (del) { setT(getT().filter((t) => t !== del.dataset.delt)); drawT(true); return; }
+    if (pick) { $('fTeacher').value = pick.dataset.pick; hideT(); $('fPurpose').focus(); }
+  });
+  document.addEventListener('click', (e) => { if (!e.composedPath().includes($('tCombo'))) hideT(); });
+  $('fTeacher').addEventListener('blur', () => setTimeout(hideT, 150));
+
   /* ---------- 등록·고치기 ---------- */
   const F = ['fDate', 'fTime', 'fName', 'fPhone', 'fStudent', 'fTeacher', 'fPurpose', 'fMemo'];
   function resetForm(keepDate) {
@@ -376,6 +424,7 @@
     const d = $('fDate').value, nm = $('fName').value;
     msg.className = 'msg ok';
     msg.textContent = `✓ ${nm} 학부모님 ${dateKo(d)} 방문이 ${editId ? '고쳐졌어요' : '등록됐어요'}.`;
+    addT($('fTeacher').value);
     resetForm(true);
     $('fName').focus();
     if (d !== DAY) setDay(d); else load();
