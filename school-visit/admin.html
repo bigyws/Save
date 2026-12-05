@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>학부모 방문 관리</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5fd1">
+<meta name="apple-mobile-web-app-title" content="방문 관리">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -46,6 +51,20 @@
   .tblwrap { overflow-x: auto; }
   .guard-note { background: #eef4ff; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
   .editing { outline: 3px solid rgba(31,95,209,.25); }
+  /* 만날 분: 고르기 목록 (× 로 지우기) */
+  .combo { position: relative; }
+  .combo input { padding-right: 38px; }
+  .combo .arrow { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; background: none;
+    color: var(--sub); font-size: 13px; cursor: pointer; border-radius: 8px; }
+  .combo .arrow:hover { background: var(--bg); }
+  .menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(20,30,50,.14); z-index: 30; max-height: 240px; overflow-y: auto; padding: 4px; min-width: 200px; }
+  .menu .it { display: flex; align-items: center; border-radius: 7px; }
+  .menu .it:hover { background: #eef4ff; }
+  .menu .it span { flex: 1; padding: 9px 10px; cursor: pointer; font-size: 15px; }
+  .menu .it button { width: 30px; height: 30px; border: 0; background: none; color: #8a93a0; font-size: 18px; cursor: pointer; border-radius: 6px; flex: none; }
+  .menu .it button:hover { background: var(--bad-bg); color: var(--bad); }
+  .menu .none { padding: 10px; color: var(--sub); font-size: 13.5px; }
   /* 오른쪽 목록 창: 크게 */
   #listCard { padding: 26px 28px; min-height: calc(100vh - 110px); display: flex; flex-direction: column; }
   #visitForm { align-self: start; }
@@ -64,7 +83,8 @@
   #listCard td { padding: 14px 10px; }
   #listCard .muted { font-size: 15px; }
   #listCard .st { font-size: 15px; padding: 5px 12px; }
-  #listCard .acts .btn.small { font-size: 15.5px; padding: 9px 14px; }
+  #listCard .acts .btn.small { font-size: 13px; padding: 5px 9px; border-radius: 8px; }
+  #listCard .acts { gap: 5px; }
   #listCard .miss { font-size: 16.5px; padding: 14px 18px; line-height: 1.7; }
   #listCard .guard-note { font-size: 16px; padding: 12px 16px; }
   #listCard .empty { font-size: 17px; }
@@ -76,12 +96,22 @@
     body > *:not(#poster) { display: none !important; }
     #poster { display: flex !important; }
   }
-  #poster { width: 210mm; height: 296mm; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18mm; color: #111; }
-  #poster .ps { font-size: 22pt; font-weight: 900; color: #1f5fd1; }
-  #poster h2 { font-size: 40pt; margin: 6mm 0 2mm; letter-spacing: -.02em; }
-  #poster p { font-size: 17pt; margin: 0 0 10mm; color: #333; }
-  #poster img { width: 120mm; height: 120mm; image-rendering: pixelated; border: 2mm solid #111; border-radius: 6mm; padding: 4mm; }
-  #poster ol { text-align: left; font-size: 16pt; margin: 10mm 0 0; line-height: 1.8; }
+  #poster { width: 210mm; height: 296mm; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14mm 18mm; color: #111;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #poster .ps { display: flex; align-items: center; justify-content: center; gap: 4mm; font-size: 24pt; font-weight: 900; color: #1f5fd1; }
+  #poster h2 { font-size: 40pt; margin: 5mm 0 2mm; letter-spacing: -.02em; }
+  #poster p { font-size: 17pt; margin: 0 0 8mm; color: #333; }
+  #pQr { width: 105mm; height: 105mm; image-rendering: pixelated; border: 2mm solid #111; border-radius: 6mm; padding: 4mm; }
+  #poster .steps { width: 160mm; margin: 9mm 0 0; text-align: left; }
+  #poster .st1 { display: flex; gap: 4mm; align-items: center; font-size: 15pt; color: #333; padding: 1.6mm 4mm; }
+  #poster .st1 i { font-style: normal; width: 9mm; height: 9mm; border-radius: 50%; background: #e3e7ee; color: #333; display: grid; place-items: center; font-weight: 900; font-size: 13pt; flex: none; }
+  #poster .big { display: flex; gap: 4mm; align-items: center; font-size: 19pt; font-weight: 900; border-radius: 5mm; padding: 4mm 5mm; margin-top: 3mm; line-height: 1.35; }
+  #poster .big i { font-style: normal; width: 12mm; height: 12mm; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 17pt; flex: none; }
+  #poster .big.g { background: #e5f6ec; border: 1.2mm solid #12a150; color: #0c6b36; }
+  #poster .big.g i { background: #12a150; }
+  #poster .big.b { background: #e8f0fd; border: 1.2mm solid #1f5fd1; color: #17459a; }
+  #poster .big.b i { background: #1f5fd1; }
+  #poster .big u { text-decoration: none; background: #fff; border-radius: 2mm; padding: 0 2mm; }
   .qrprev { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
   .qrprev img { width: 110px; height: 110px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; }
   .qrprev a { word-break: break-all; font-size: 12px; color: var(--sub); }
@@ -109,7 +139,7 @@
     <div class="badge">🏫 학부모 방문 QR</div>
     <h1 style="margin-top:12px">처음 설정</h1>
     <p class="sub">설치가 끝났어요! 학교 이름과 비밀번호 두 개를 정해 주세요. 나중에 언제든지 바꿀 수 있어요.</p>
-    <form class="card" id="setupForm">
+    <form class="card" id="setupForm" spellcheck="false">
       <div class="f"><label class="lbl" for="sSchool">학교 이름</label><input id="sSchool" maxlength="40" required placeholder="행복초등학교"></div>
       <div class="f"><label class="lbl" for="sAdmin">관리자 비밀번호 (선생님·행정실용, 6자 이상)</label><input id="sAdmin" type="password" autocomplete="new-password" required></div>
       <div class="f"><label class="lbl" for="sAdmin2">관리자 비밀번호 한 번 더</label><input id="sAdmin2" type="password" autocomplete="new-password" required></div>
@@ -131,7 +161,7 @@
       <button class="btn ghost small" id="logout" type="button">나가기</button>
     </header>
 
-    <form class="card hidden" id="setCard" style="margin-bottom:16px;max-width:560px">
+    <form class="card hidden" id="setCard" spellcheck="false" style="margin-bottom:16px;max-width:560px">
       <h2 style="margin:0 0 4px;font-size:18px">⚙️ 학교 이름 · 비밀번호 바꾸기</h2>
       <p class="muted" style="margin:0 0 12px">바꾸지 않을 칸은 비워 두세요. 등록된 방문은 그대로 남아요.</p>
       <div class="f"><label class="lbl" for="cSchool">학교 이름</label><input id="cSchool" maxlength="40"></div>
@@ -149,7 +179,7 @@
 
     <div class="grid">
       <!-- 등록 -->
-      <form class="card" id="visitForm" autocomplete="off">
+      <form class="card" id="visitForm" autocomplete="off" spellcheck="false">
         <h2 style="margin:0 0 12px;font-size:18px" id="formTitle">방문 등록</h2>
         <div class="two f">
           <div><label class="lbl" for="fDate">방문 날짜</label><input id="fDate" type="date" required></div>
@@ -161,13 +191,12 @@
         </div>
         <div class="f"><label class="lbl" for="fStudent">학생 (학년·반·이름)</label><input id="fStudent" autocomplete="off" maxlength="40" placeholder="3학년 2반 김민수"></div>
         <div class="two f">
-          <div><label class="lbl" for="fTeacher">만날 분</label><input id="fTeacher" autocomplete="off" maxlength="30" placeholder="3-2 담임 박선생님" list="teacherList"></div>
+          <div><label class="lbl" for="fTeacher">만날 분</label><div class="combo" id="tCombo"><input id="fTeacher" autocomplete="off" maxlength="30" placeholder="3-2 담임 박선생님"><button class="arrow" type="button" id="tArrow" aria-label="목록 보기" tabindex="-1">▼</button><div class="menu hidden" id="tMenu"></div></div></div>
           <div><label class="lbl" for="fPurpose">방문 목적</label><input id="fPurpose" autocomplete="off" maxlength="60" placeholder="학부모 상담" list="purposeList"></div>
         </div>
         <div class="f"><label class="lbl" for="fMemo">메모 (경비실에만 보임)</label><textarea id="fMemo" autocomplete="off" maxlength="200" rows="2" placeholder="예: 차량 12가3456 / 주차 안내"></textarea></div>
         <datalist id="purposeList"><option>학부모 상담</option><option>준비물 전달</option><option>조퇴·하교 동행</option><option>행사 참여</option><option>서류 제출</option></datalist>
-        <datalist id="teacherList"></datalist>
-        <div class="msg" id="formMsg"></div>
+                <div class="msg" id="formMsg"></div>
         <div style="display:flex;gap:8px;margin-top:6px">
           <button class="btn" style="flex:1" id="saveBtn" type="submit">등록하기</button>
           <button class="btn ghost hidden" id="cancelEdit" type="button">취소</button>
@@ -199,16 +228,16 @@
 </div>
 
 <div id="poster">
-  <div class="ps" id="pSchool"></div>
+  <div class="ps"><span id="pSchool"></span></div>
   <h2>학부모님 방문 확인</h2>
   <p>휴대폰 카메라로 아래 QR을 찍어 주세요</p>
   <img id="pQr" alt="방문 확인 QR">
-  <ol>
-    <li>카메라로 QR을 찍고 뜨는 주소를 누르세요</li>
-    <li>학교에 알려 주신 휴대폰 번호를 넣으세요</li>
-    <li>초록색 <b>방문 승인</b> 화면을 경비실에 보여 주세요</li>
-    <li><b>나가실 때도</b> QR을 찍고 <b>퇴실하기</b>를 눌러 주세요</li>
-  </ol>
+  <div class="steps">
+    <div class="st1"><i>1</i>카메라로 QR을 찍고 뜨는 주소를 누르세요</div>
+    <div class="st1"><i>2</i>학교에 알려 주신 휴대폰 번호를 넣으세요</div>
+    <div class="big g"><i>3</i><span>초록색 <u>방문 승인</u> 화면을<br>경비실에 보여 주세요</span></div>
+    <div class="big b"><i>4</i><span>나가실 때도 QR을 찍고<br><u>퇴실하기</u>를 눌러 주세요</span></div>
+  </div>
 </div>
 
 <script src="../parking/qrcode.js"></script>
@@ -284,6 +313,7 @@
 
   function render(r) {
     list = r.visits;
+    seedT(list);
     const today = r.date === r.today;
     $('listTitle').textContent = dateKo(r.date) + (today ? ' · 오늘' : r.date === seoulToday(1) ? ' · 내일' : '');
     const inside = list.filter((v) => v.checked_in && !v.checked_out).length;
@@ -311,7 +341,6 @@
     $('miss').classList.toggle('hidden', !m.length);
     $('miss').innerHTML = `<b>⚠️ 등록 안 된 번호로 QR을 찍은 기록 (오늘)</b><br>` +
       m.map((x) => `${esc(x.at)} · ${esc(prettyPhone(x.phone))}`).join('<br>');
-    $('teacherList').innerHTML = [...new Set(list.map((v) => v.teacher).filter(Boolean))].map((t) => `<option>${esc(t)}</option>`).join('');
   }
 
   $('rows').addEventListener('click', async (e) => {
@@ -339,6 +368,38 @@
       load();
     }
   });
+
+  /* ---------- 만날 분 목록 (이 컴퓨터에 저장, × 로 지우기) ---------- */
+  const TKEY = 'sv_teachers';
+  const getT = () => { try { return JSON.parse(store.get(TKEY) || '[]'); } catch (e) { return []; } };
+  const setT = (a) => store.set(TKEY, JSON.stringify(a.slice(0, 50)));
+  function addT(name) { name = (name || '').trim(); if (!name) return; setT([name, ...getT().filter((t) => t !== name)]); }
+  function seedT(list) {  // 처음 한 번: 목록에 있는 선생님 이름으로 채우기
+    if (store.get(TKEY)) return;
+    const names = [...new Set(list.map((v) => (v.teacher || '').trim()).filter(Boolean))];
+    if (names.length) setT(names);
+  }
+  function drawT(all) {
+    const q = all ? '' : $('fTeacher').value.trim();
+    const items = getT().filter((t) => !q || t.includes(q));
+    $('tMenu').innerHTML = items.length
+      ? items.map((t) => `<div class="it"><span data-pick="${esc(t)}">${esc(t)}</span><button type="button" data-delt="${esc(t)}" title="목록에서 지우기" aria-label="${esc(t)} 지우기">×</button></div>`).join('')
+      : `<div class="none">${getT().length ? '맞는 이름이 없어요' : '등록하면 여기에 이름이 저장돼요'}</div>`;
+    $('tMenu').classList.remove('hidden');
+  }
+  const hideT = () => $('tMenu').classList.add('hidden');
+  $('fTeacher').addEventListener('focus', () => drawT(true));
+  $('fTeacher').addEventListener('input', () => drawT(false));
+  $('fTeacher').addEventListener('keydown', (e) => { if (e.key === 'Escape') hideT(); });
+  $('tArrow').addEventListener('click', () => { if ($('tMenu').classList.contains('hidden')) { drawT(true); $('fTeacher').focus(); } else hideT(); });
+  $('tMenu').addEventListener('mousedown', (e) => e.preventDefault());  // 눌러도 입력칸 포커스 유지
+  $('tMenu').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-pick]'), del = e.target.closest('[data-delt]');
+    if (del) { setT(getT().filter((t) => t !== del.dataset.delt)); drawT(true); return; }
+    if (pick) { $('fTeacher').value = pick.dataset.pick; hideT(); $('fPurpose').focus(); }
+  });
+  document.addEventListener('click', (e) => { if (!e.composedPath().includes($('tCombo'))) hideT(); });
+  $('fTeacher').addEventListener('blur', () => setTimeout(hideT, 150));
 
   /* ---------- 등록·고치기 ---------- */
   const F = ['fDate', 'fTime', 'fName', 'fPhone', 'fStudent', 'fTeacher', 'fPurpose', 'fMemo'];
@@ -378,6 +439,7 @@
     const d = $('fDate').value, nm = $('fName').value;
     msg.className = 'msg ok';
     msg.textContent = `✓ ${nm} 학부모님 ${dateKo(d)} 방문이 ${editId ? '고쳐졌어요' : '등록됐어요'}.`;
+    addT($('fTeacher').value);
     resetForm(true);
     $('fName').focus();
     if (d !== DAY) setDay(d); else load();
