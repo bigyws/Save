@@ -10,12 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-  .wrap { max-width: 1440px; margin: 0 auto; padding: 24px 16px 48px; }
+  .wrap { max-width: 1800px; margin: 0 auto; padding: 24px 16px 48px; }
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
   header h1 { margin: 0; font-size: 22px; }
   header .sp { flex: 1; }
   .login { max-width: 380px; margin: 12vh auto 0; }
-  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: stretch; }
   .grid > * { min-width: 0; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   .f + .f { margin-top: 12px; }
@@ -47,7 +47,11 @@
   .guard-note { background: #eef4ff; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
   .editing { outline: 3px solid rgba(31,95,209,.25); }
   /* 오른쪽 목록 창: 크게 */
-  #listCard { padding: 24px 26px; }
+  #listCard { padding: 26px 28px; min-height: calc(100vh - 110px); display: flex; flex-direction: column; }
+  #visitForm { align-self: start; }
+  #listCard .tblwrap { flex: none; }
+  #listCard .empty { flex: 1; display: flex; align-items: center; justify-content: center; }
+  @media (max-width: 860px) { #listCard { min-height: 60vh; } }
   #listCard .days { gap: 10px; margin-bottom: 16px; }
   #listCard .days .btn.small { font-size: 17px; padding: 11px 20px; border-radius: 11px; }
   #listCard .days input[type=date] { font-size: 17px; padding: 10px 12px; }
