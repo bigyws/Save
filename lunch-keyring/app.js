@@ -21,13 +21,12 @@
 
   /* ---------- 조건 ---------- */
   // mode: here(지금 위치) | place(정해 둔 동네),  place: { name, sub, lat, lng }
-  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [], price: 0, pick: "hot", bar: false, car: false }, store.get("cond2", {}));
+  var s = Object.assign({ mode: "place", place: null, radius: 600, types: [], price: 0, pick: "hot", bar: false }, store.get("cond2", {}));
   var q = new URLSearchParams(location.search);
   var urlPlace = null;   // 키링 주소에 넣어 둔 동네 — 처음 열 때 한 번만 적용
   if (!store.get("cond2", null)) {
     if (q.get("r") && RADII[q.get("r")]) s.radius = +q.get("r");
     if (q.get("bar") === "1") s.bar = true;
-    if (q.get("car") === "1") s.car = true;
     if (q.get("place")) {
       s.mode = "place";
       if (q.get("lat") && q.get("lng")) s.place = { name: q.get("place"), sub: "", lat: +q.get("lat"), lng: +q.get("lng") };
@@ -108,8 +107,7 @@
       return Promise.resolve((window.RESTAURANTS || []).map(function (r, i) {
         return { name: r.name, type: r.type, menu: r.menu, dist: r.walk * 67, walk: r.walk, price: r.price,
                  area: s.mode === "place" && s.place ? s.place.name : r.area, tip: r.tip, map: "",
-                 hot: i % 3 === 0 ? i / 3 + 1 : 0,   // 체험 모드: 예시로 몇 곳을 '맛집'으로
-                 park: i % 4 === 3 ? { count: 0 } : { count: 1 + i % 3, name: "예시 " + ["공영", "민영", "타워"][i % 3] + "주차장", dist: 40 + (i * 37) % 260, map: "" } };
+                 hot: i % 3 === 0 ? i / 3 + 1 : 0 };   // 체험 모드: 예시로 몇 곳을 '맛집'으로
       }).filter(function (r) { return r.dist <= s.radius + 80 && (r.type === "술집") === s.bar; }));
     }
     var hotRank = {};   // 카카오맵에서 '맛집'으로 찾았을 때의 순위 (리뷰·인기 많은 곳이 위에 나와요)
@@ -146,46 +144,10 @@
         var type = typeOf(cat);
         return { name: p.place_name, type: type, menu: menu === "음식점" || menu === type ? "" : menu,
                  dist: d, walk: Math.max(1, Math.round(d / 67)), area: dongOf(p.address_name),
-                 tip: p.road_address_name || p.address_name || "", phone: p.phone, map: p.place_url, hot: hotRank[p.id] || 0,
-                 lat: +p.y, lng: +p.x };
-      });
-    }).then(function (list) {
-      return fetchParking(c).then(function (lots) {
-        list.forEach(function (r) { r.park = parkNear(r, lots); });
-        return list;
-      }, function () { return list; });   // 주차장 검색이 안 돼도 식당은 그대로
-    });
-  }
-
-  /* ---------- 주차 ---------- */
-  // 카카오는 식당 자체 주차 여부를 주지 않아서: 근처 주차장(공영·민영) + 내가 "주차 돼요"로 표시한 곳
-  var PARK_NEAR = 300, PARK_OK = 250;   // 300m 안의 주차장을 보여 주고, 250m 안에 있으면 '주차 가능'으로 쳐요
-  function fetchParking(c) {
-    return kakao().then(function (k) {
-      var ps = new k.maps.services.Places(), all = [];
-      return new Promise(function (ok) {
-        (function page(n) {
-          ps.categorySearch("PK6", function (data, st, pg) {
-            if (st === k.maps.services.Status.OK) { all = all.concat(data); if (pg.hasNextPage && n < 3) return page(n + 1); }
-            ok(all);
-          }, { location: new k.maps.LatLng(c.lat, c.lng), radius: Math.min(20000, s.radius + PARK_NEAR), page: n, sort: k.maps.services.SortBy.DISTANCE });
-        })(1);
+                 tip: p.road_address_name || p.address_name || "", phone: p.phone, map: p.place_url, hot: hotRank[p.id] || 0 };
       });
     });
   }
-  function meters(a, b) {
-    var R = 6371000, rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
-    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-    return 2 * R * Math.asin(Math.sqrt(h));
-  }
-  function parkNear(r, lots) {
-    var near = lots.map(function (p) { return { name: p.place_name, map: p.place_url, dist: Math.round(meters(r, { lat: +p.y, lng: +p.x })) }; })
-      .filter(function (p) { return p.dist <= PARK_NEAR; }).sort(function (a, b) { return a.dist - b.dist; });
-    return near.length ? { count: near.length, name: near[0].name, dist: near[0].dist, map: near[0].map } : { count: 0 };
-  }
-  var myParking = store.get("parking", {});   // { 식당키: true } — 내가 "주차 돼요"로 표시한 곳
-  function parkMine(r) { return !!myParking[priceKey(r)]; }
-  function parkOk(r) { return parkMine(r) || !!(r.park && r.park.count && r.park.dist <= PARK_OK); }
 
   var places = [], loadState = "idle", loadKey = "", loadErr = "", loading = null;
   function ensurePlaces() {
@@ -243,7 +205,6 @@
   function noun() { return s.bar ? "술집" : "식당"; }
   function matches() {
     return places.filter(function (r) {
-      if (s.car && !parkOk(r)) return false;   // 차 가져가요: 주차 되는 곳만
       return (s.bar || !s.types.length || s.types.indexOf(r.type) >= 0) && (!s.price || tierOf(r) === s.price);
     });
   }
@@ -332,8 +293,7 @@
     else if (loadState === "error") m.innerHTML = esc(loadErr);
     else if (loadState === "ok") m.innerHTML = n ? esc(where) + " 근처 " + RADII[s.radius] + " 거리 " + noun() + " <b>" + n + "곳</b>" + (n < total ? " (전체 " + total + "곳)" : "") +
         (function () { var h = matches().filter(function (r) { return r.hot; }).length; return h ? " · 🔥맛집 " + h + "곳" : ""; })()
-        + (s.car ? " · 🅿️ 주차 되는 곳만" : "")
-      : total ? "조건에 맞는 " + noun() + "이 없어요. " + (s.car ? "근처에 주차장이 있는 곳이 없어요. 거리를 늘리거나 '걸어가요'로 바꿔 보세요." : "가격대나 종류를 넓혀 보세요.") : "근처에 " + noun() + "이 없어요. 걸어갈 거리를 늘려 보세요.";
+      : total ? "조건에 맞는 " + noun() + "이 없어요. 가격대나 종류를 넓혀 보세요." : "근처에 " + noun() + "이 없어요. 걸어갈 거리를 늘려 보세요.";
     else m.innerHTML = "손잡이를 돌리면 지금 위치 근처에서 찾아요.";
   }
   function renderPlace() {
@@ -341,7 +301,7 @@
     $("placeNow").innerHTML = s.place ? "🏘️ " + esc(s.place.name) + (s.place.sub ? "<small>" + esc(s.place.sub) + "</small>" : "") : "아직 정한 동네가 없어요";
   }
   function renderAll() {
-    seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); seg("segPick", s.pick); seg("segBar", s.bar ? 1 : 0); seg("segCar", s.car ? 1 : 0); renderPlace();
+    seg("segMode", s.mode); seg("segRadius", s.radius); seg("segPrice", s.price); seg("segPick", s.pick); seg("segBar", s.bar ? 1 : 0); renderPlace();
     chips("chipsType", TYPES, s.types, true); $("typeBox").hidden = s.bar;
     renderMatch(); renderBalls();
   }
@@ -369,7 +329,6 @@
     }
     u.searchParams.set("r", s.radius);
     if (s.bar) u.searchParams.set("bar", "1");
-    if (s.car) u.searchParams.set("car", "1");
     var t = u.toString(), out = $("linkOut");
     out.hidden = false;
     out.textContent = t + "  (" + new TextEncoder().encode(t).length + "바이트" + (s.mode === "here" ? " · 지금 위치 모드라 동네는 안 들어가요" : "") + ")";
@@ -491,7 +450,7 @@
     for (var i = 0; i < MAX_SAVED; i++) {
       var r = saved[i];
       html += r ? '<li><span class="heart-dot">♥</span><span class="tx"><b>' + esc(r.name) + "</b><small>" +
-          esc([priceLine(r), parkOk(r) ? "🅿️" : "", r.type, r.area, "도보 " + r.walk + "분"].filter(Boolean).join(" · ")) + "</small></span>" +
+          esc([priceLine(r), r.type, r.area, "도보 " + r.walk + "분"].filter(Boolean).join(" · ")) + "</small></span>" +
           '<a href="' + esc(mapUrl(r)) + '" target="_blank" rel="noopener">지도</a><button data-i="' + i + '" aria-label="찜 지우기">✕</button></li>'
         : '<li class="empty">♡ 뽑은 뒤 찜하기를 누르면 여기에 담겨요</li>';
     }
@@ -542,32 +501,10 @@
     while (size > 22 && (el.scrollWidth > el.clientWidth + 1 || lines() > 2)) { size -= 2; el.style.fontSize = size + "px"; }
   }
 
-  function renderPark(r) {
-    var p = r.park, mine = parkMine(r), link = $("rParkLink");
-    if (p && p.count) {
-      $("rPark").textContent = mine ? "🅿️ 주차 돼요 (내가 표시)" : "🅿️ 근처 주차장 " + p.count + "곳";
-      link.textContent = "가장 가까운 곳: " + p.name + " " + distText(p.dist);
-      link.href = p.map || "https://map.kakao.com/?q=" + encodeURIComponent(p.name);
-      link.hidden = false; $("rParkNote").hidden = true;
-    } else {
-      $("rPark").textContent = mine ? "🅿️ 주차 돼요 (내가 표시)" : p ? "🅿️ " + PARK_NEAR + "m 안에 주차장이 없어요" : "🅿️ 주차 정보 없음";
-      $("rParkNote").textContent = mine ? "다음에도 이 폰에서 주차 가능으로 보여요" : "식당 자체 주차는 지도·리뷰에서 확인해 주세요";
-      link.hidden = true; $("rParkNote").hidden = false;
-    }
-    var b = $("rParkMine"); b.classList.toggle("on", mine); b.textContent = mine ? "✅ 표시함" : "🚗 주차 돼요";
-  }
-  function toggleParkMine() {
-    if (!last) return;
-    var key = priceKey(last);
-    if (myParking[key]) delete myParking[key]; else myParking[key] = true;
-    store.set("parking", myParking); renderPark(last); renderSaved(); renderMatch();
-    toast(myParking[key] ? "주차 돼요로 표시했어요. 다음에도 보여요" : "주차 표시를 지웠어요");
-  }
-
   function show(r) {
     setTimeout(renderHeart, 0);
     requestAnimationFrame(fitName);
-    renderPrice(r); renderPark(r);
+    renderPrice(r);
     $("rWalk").textContent = r.walk + "분";
     $("rDist").textContent = distText(r.dist || r.walk * 67);
     $("rArea").textContent = r.area || "-";
@@ -603,11 +540,6 @@
     var b = e.target.closest("button"); if (!b) return;
     s.radius = +b.dataset.v; save(); renderAll(); refresh();
   });
-  $("segCar").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    s.car = b.dataset.v === "1"; save(); renderAll();
-  });
-  $("rParkMine").addEventListener("click", toggleParkMine);
   $("segBar").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     s.bar = b.dataset.v === "1"; save(); renderAll(); refresh();
