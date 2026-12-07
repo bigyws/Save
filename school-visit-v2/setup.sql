@@ -275,25 +275,33 @@ begin
 end $$;
 
 -- 학교에서 직접 등록·고치기 (관리자만). 직접 등록은 바로 승인 상태
+drop function if exists public.sv2_save(text, bigint, date, text, text, text, text, text, text, text);
 create or replace function public.sv2_save(p_pw text, p_id bigint, p_date date, p_time text,
-  p_name text, p_phone text, p_student text, p_teacher text, p_purpose text, p_memo text) returns json
+  p_name text, p_phone text, p_relation text, p_student text, p_teacher text, p_purpose text,
+  p_detail text, p_car text, p_companions int, p_memo text) returns json
 language plpgsql security definer set search_path = '' as $$
 declare r text := school2.who(p_pw); d text := school2.digits(p_phone); new_id bigint;
+        comp int := greatest(0, least(coalesce(p_companions, 0), 9));
 begin
   if r <> 'admin' then return school2.err(case when r = 'guard' then 'NO_RIGHT' else r end); end if;
   if p_date is null then return school2.err('BAD_DATE'); end if;
   if school2.clip(p_name, 30) is null then return school2.err('NO_NAME'); end if;
   if not school2.phone_ok(d) then return school2.err('BAD_PHONE'); end if;
   if p_id is null then
-    insert into school2.visits (status, source, visit_date, visit_time, parent_name, phone, student, teacher, purpose, memo, decided_at)
-    values ('approved', 'school', p_date, school2.clip(p_time, 20), school2.clip(p_name, 30), d, school2.clip(p_student, 40),
-            school2.clip(p_teacher, 30), school2.clip(p_purpose, 60), school2.clip(p_memo, 200), now())
+    insert into school2.visits (status, source, visit_date, visit_time, parent_name, phone, relation, student, teacher,
+                                purpose, detail, car, companions, memo, decided_at)
+    values ('approved', 'school', p_date, school2.clip(p_time, 20), school2.clip(p_name, 30), d,
+            school2.clip(p_relation, 20), school2.clip(p_student, 40), school2.clip(p_teacher, 30),
+            school2.clip(p_purpose, 60), school2.clip(p_detail, 300), school2.clip(p_car, 20), comp,
+            school2.clip(p_memo, 200), now())
     returning id into new_id;
   else
     update school2.visits
        set visit_date = p_date, visit_time = school2.clip(p_time, 20), parent_name = school2.clip(p_name, 30),
-           phone = d, student = school2.clip(p_student, 40), teacher = school2.clip(p_teacher, 30),
-           purpose = school2.clip(p_purpose, 60), memo = school2.clip(p_memo, 200)
+           phone = d, relation = school2.clip(p_relation, 20), student = school2.clip(p_student, 40),
+           teacher = school2.clip(p_teacher, 30), purpose = school2.clip(p_purpose, 60),
+           detail = school2.clip(p_detail, 300), car = school2.clip(p_car, 20), companions = comp,
+           memo = school2.clip(p_memo, 200)
      where id = p_id returning id into new_id;
     if new_id is null then return school2.err('NOT_FOUND'); end if;
   end if;
@@ -502,7 +510,7 @@ begin
     'sv2_apply_info(text)', 'sv2_apply(text, date, text, text, text, text, text, text, text, text, text, int)',
     'sv2_my(text, text)', 'sv2_cancel(text, text, bigint)',
     'sv2_login(text)', 'sv2_list(text, date)', 'sv2_decide(text, bigint, boolean, text)',
-    'sv2_save(text, bigint, date, text, text, text, text, text, text, text)', 'sv2_delete(text, bigint)',
+    'sv2_save(text, bigint, date, text, text, text, text, text, text, text, text, text, int, text)', 'sv2_delete(text, bigint)',
     'sv2_mark(text, bigint, boolean)', 'sv2_mark_out(text, bigint, boolean)',
     'sv2_checkin(text, text, bigint)', 'sv2_checkout(text, text, bigint)', 'sv2_gate(text)',
     'sv2_status()', 'sv2_setup(text, text, text)', 'sv2_change(text, text, text, text)']
