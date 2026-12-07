@@ -298,7 +298,7 @@
         <div class="two f">
           <div><label class="lbl" for="fName">학부모 이름</label><input id="fName" autocomplete="off" maxlength="30" required placeholder="김영희"></div>
           <div><label class="lbl" for="fRel">학생과의 관계</label>
-            <select id="fRel"><option value="">고르기</option><option>어머니</option><option>아버지</option><option>할머니</option><option>할아버지</option><option>기타 보호자</option></select></div>
+            <select id="fRel"><option value="">고르기</option><option>어머니</option><option>아버지</option><option>할머니</option><option>할아버지</option><option>기타 보호자</option></select><input id="fRelEtc" class="hidden" maxlength="20" placeholder="관계를 적어 주세요 (예: 이모, 삼촌)" style="margin-top:6px"></div>
         </div>
         <div class="f"><label class="lbl" for="fPhone">휴대폰 번호</label><input id="fPhone" autocomplete="off" type="tel" inputmode="numeric" maxlength="13" required placeholder="010-0000-0000"></div>
         <div class="fsec">누구를 만나러 오시나요?</div>
@@ -654,6 +654,19 @@
   [tAp, tH, tM].forEach((x) => x.addEventListener('change', syncTime));
   setTime('');
 
+
+  // 관계: '기타 보호자'를 고르면 직접 적는 칸
+  function relInit(sel, etc) {
+    const sync = () => { const on = sel.value === '기타 보호자'; etc.classList.toggle('hidden', !on); if (on && !etc.value) etc.focus(); };
+    sel.addEventListener('change', sync);
+    return {
+      get: () => sel.value === '기타 보호자' ? (etc.value.trim() || '기타 보호자') : sel.value,
+      set: (v) => { const known = [...sel.options].some((o) => o.value === v && v !== '기타 보호자');
+        sel.value = !v ? '' : known ? v : '기타 보호자'; etc.value = (!v || known || v === '기타 보호자') ? '' : v;
+        etc.classList.toggle('hidden', sel.value !== '기타 보호자'); }
+    };
+  }
+  const REL = relInit($('fRel'), $('fRelEtc'));
   const F = ['fDate', 'fTime', 'fName', 'fPhone', 'fRel', 'fStudent', 'fTeacher', 'fPurpose', 'fDetail', 'fCar', 'fMemo'];
   // 방문 목적 버튼: 목록에 없는 목적(예전 기록)은 버튼을 하나 더 만들어 골라 둠
   function setPurpose(v) {
@@ -669,7 +682,7 @@
   $('fChips').addEventListener('change', (e) => { if (e.target.name === 'fpp') $('fPurpose').value = e.target.value; });
   function resetForm(keepDate) {
     const d = $('fDate').value;
-    F.forEach((id) => { $(id).value = ''; }); setTime(''); setPurpose(''); $('fComp').value = '0';
+    F.forEach((id) => { $(id).value = ''; }); setTime(''); setPurpose(''); REL.set(''); $('fComp').value = '0';
     $('fDate').value = keepDate && d ? d : seoulToday(1);
     editId = null;
     $('formTitle').textContent = '학교에서 직접 등록'; $('formSub').classList.remove('hidden'); $('saveBtn').textContent = '등록하기';
@@ -679,7 +692,7 @@
     editId = v.id;
     $('fDate').value = v.date; setTime(v.time);
     $('fName').value = v.name; $('fPhone').value = prettyPhone(v.phone);
-    $('fRel').value = [...$('fRel').options].some((o) => o.value === v.relation) ? v.relation : '';
+    REL.set(v.relation || '');
     $('fStudent').value = v.student || ''; $('fTeacher').value = v.teacher || '';
     setPurpose(v.purpose || ''); $('fDetail').value = v.detail || ''; $('fCar').value = v.car || '';
     $('fComp').value = String(Math.min(+v.companions || 0, 5)); $('fMemo').value = v.memo || '';
@@ -698,7 +711,7 @@
     $('saveBtn').disabled = true;
     const r = await api('sv2_save', {
       p_pw: PW, p_id: editId, p_date: $('fDate').value, p_time: $('fTime').value,
-      p_name: $('fName').value, p_phone: $('fPhone').value, p_relation: $('fRel').value, p_student: $('fStudent').value,
+      p_name: $('fName').value, p_phone: $('fPhone').value, p_relation: REL.get(), p_student: $('fStudent').value,
       p_teacher: $('fTeacher').value, p_purpose: $('fPurpose').value, p_detail: $('fDetail').value,
       p_car: $('fCar').value, p_companions: +$('fComp').value, p_memo: $('fMemo').value
     });

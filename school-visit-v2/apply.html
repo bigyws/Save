@@ -90,7 +90,7 @@
       <div class="two f">
         <div><label class="lbl req" for="aName">이름</label><input id="aName" autocomplete="name" maxlength="30" required placeholder="김영희"></div>
         <div><label class="lbl" for="aRel">학생과의 관계</label>
-          <select id="aRel"><option value="">고르기</option><option>어머니</option><option>아버지</option><option>할머니</option><option>할아버지</option><option>기타 보호자</option></select></div>
+          <select id="aRel"><option value="">고르기</option><option>어머니</option><option>아버지</option><option>할머니</option><option>할아버지</option><option>기타 보호자</option></select><input id="aRelEtc" class="hidden" maxlength="20" placeholder="관계를 적어 주세요 (예: 이모, 삼촌)" style="margin-top:6px"></div>
       </div>
       <div class="f"><label class="lbl req" for="aPhone">휴대폰 번호</label>
         <input id="aPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" required placeholder="010-0000-0000">
@@ -179,6 +179,19 @@
   }
   [tAp, tH, tM].forEach((x) => x.addEventListener('change', timeVal)); timeVal();
 
+
+  // 관계: '기타 보호자'를 고르면 직접 적는 칸
+  function relInit(sel, etc) {
+    const sync = () => { const on = sel.value === '기타 보호자'; etc.classList.toggle('hidden', !on); if (on && !etc.value) etc.focus(); };
+    sel.addEventListener('change', sync);
+    return {
+      get: () => sel.value === '기타 보호자' ? (etc.value.trim() || '기타 보호자') : sel.value,
+      set: (v) => { const known = [...sel.options].some((o) => o.value === v && v !== '기타 보호자');
+        sel.value = !v ? '' : known ? v : '기타 보호자'; etc.value = (!v || known || v === '기타 보호자') ? '' : v;
+        etc.classList.toggle('hidden', sel.value !== '기타 보호자'); }
+    };
+  }
+  const REL = relInit($('aRel'), $('aRelEtc'));
   phoneInput($('aPhone')); phoneInput($('myPhone'));
 
   /* 탭 */
@@ -204,7 +217,7 @@
     $('go').disabled = true; $('go').innerHTML = '<span class="spinner"></span> 보내는 중…';
     const r = await api('sv2_apply', {
       p_key: KEY, p_date: $('aDate').value, p_time: t, p_name: $('aName').value, p_phone: $('aPhone').value,
-      p_relation: $('aRel').value, p_student: $('aStudent').value, p_teacher: $('aTeacher').value,
+      p_relation: REL.get(), p_student: $('aStudent').value, p_teacher: $('aTeacher').value,
       p_purpose: pp.value, p_detail: $('aDetail').value, p_car: $('aCar').value, p_companions: +$('aComp').value
     });
     $('go').disabled = false; $('go').textContent = '방문 신청하기';
