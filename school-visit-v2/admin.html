@@ -299,7 +299,6 @@
           <button class="btn" style="flex:1" id="saveBtn" type="submit">등록하기</button>
           <button class="btn ghost hidden" id="cancelEdit" type="button">취소</button>
         </div>
-        <div class="qrprev" id="qrPrev"></div>
       </form>
 
       <!-- 목록 -->
@@ -403,8 +402,7 @@
   function gateUrl() { return new URL('./?k=' + GATE, location.href).href; }
   function qrDataUrl(text, cell) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(cell, 2); }
   function setupQr() {
-    const url = gateUrl(), img = qrDataUrl(url, 4);
-    $('qrPrev').innerHTML = `<img src="${img}" alt="경비실 QR"><div><b style="font-size:14px">경비실 QR</b><br><a href="${esc(url)}" target="_blank">${esc(url)}</a><br><span class="muted">위 <b>경비실 QR 인쇄</b>로 A4 안내문을 뽑아 붙이세요.</span></div>`;
+    const url = gateUrl();
     $('pQr').src = qrDataUrl(url, 12);
   }
   $('posterBtn').addEventListener('click', () => window.print());
@@ -595,26 +593,32 @@
   /* ---------- 등록·고치기 ---------- */
   /* 시간 고르기 (오전/오후 · 시 · 분) */
   const tAp = $('tAp'), tH = $('tH'), tM = $('tM');
-  tH.innerHTML = '<option value="">--시</option>' + Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}시</option>`).join('');
+  // 오전 9시~12시, 오후 1시~5시 (값은 24시간: 09~17)
+  const HOURS = { am: [9, 10, 11, 12], pm: [13, 14, 15, 16, 17] };
+  const hLabel = (h) => (h > 12 ? h - 12 : h) + '시';
+  function hOpts(extra) {
+    const list = tAp.value ? HOURS[tAp.value].slice() : HOURS.am.concat(HOURS.pm);
+    if (extra != null && !list.includes(extra)) list.push(extra);
+    const cur = tH.value;
+    tH.innerHTML = '<option value="">--시</option>' + list.map((h) => { const v = String(h).padStart(2, '0'); return `<option value="${v}">${hLabel(h)}</option>`; }).join('');
+    if ([...tH.options].some((o) => o.value === cur)) tH.value = cur;
+  }
   const mOpts = () => '<option value="">--분</option>' + Array.from({ length: 12 }, (_, i) => { const m = String(i * 5).padStart(2, '0'); return `<option value="${m}">${m}분</option>`; }).join('');
   tM.innerHTML = mOpts();
-  function syncTime() {
-    [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
-    if (!tAp.value && !tH.value && !tM.value) { $('fTime').value = ''; return; }
-    if (tH.value && !tAp.value) tAp.value = (+tH.value >= 7 && +tH.value <= 11) ? 'am' : 'pm';
+  function syncTime(e) {
+    if (e && e.target === tAp) hOpts();
+    if (tH.value && (!tAp.value || (e && e.target === tH))) { tAp.value = +tH.value <= 12 ? 'am' : 'pm'; hOpts(+tH.value); }
     if (tH.value && !tM.value) tM.value = '00';
     [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
-    if (!tH.value) { $('fTime').value = ''; return; }
-    let h = +tH.value % 12; if (tAp.value === 'pm') h += 12;
-    $('fTime').value = String(h).padStart(2, '0') + ':' + tM.value;
+    $('fTime').value = tH.value ? tH.value + ':' + (tM.value || '00') : '';
   }
   function setTime(v) {
     tM.innerHTML = mOpts();
     const m = /^(\d{2}):(\d{2})$/.exec(v || '');
-    if (!m) { tAp.value = tH.value = tM.value = ''; }
+    if (!m) { tAp.value = ''; hOpts(); tH.value = tM.value = ''; }
     else {
       const h = +m[1];
-      tAp.value = h < 12 ? 'am' : 'pm'; tH.value = String(h % 12 || 12);
+      tAp.value = h <= 12 ? 'am' : 'pm'; hOpts(h); tH.value = m[1];
       if (![...tM.options].some((o) => o.value === m[2])) tM.insertAdjacentHTML('beforeend', `<option value="${m[2]}">${m[2]}분</option>`);
       tM.value = m[2];
     }
