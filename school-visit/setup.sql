@@ -171,7 +171,7 @@ declare r text := school.who(p_pw);
 begin
   if r not in ('admin', 'guard') then return json_build_object('ok', false, 'error', r); end if;
   return json_build_object('ok', true, 'role', r, 'school', school.setting('school_name'),
-    'gate_key', case when r = 'admin' then school.setting('gate_key') end,
+    'gate_key', school.setting('gate_key'),   -- 경비실도 QR을 다시 띄우고 인쇄할 수 있게
     'today', school.today());
 end $$;
 

@@ -182,7 +182,7 @@
   #poster { display: none; }
   @media print {
     @page { size: A4; margin: 0; }
-    body { background: #fff; }
+    body, body.guard-mode { background: #fff !important; }
     body > *:not(#poster) { display: none !important; }
     #poster { display: flex !important; }
   }
@@ -366,6 +366,20 @@
   </div>
 </div>
 
+<div id="qrModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrmTitle">
+  <div class="modal-box" style="text-align:center;max-width:480px">
+    <div class="muted" id="qrmSchool" style="font-weight:900;color:var(--brand);font-size:15px"></div>
+    <h2 id="qrmTitle" style="margin:4px 0 2px;font-size:24px">경비실 QR</h2>
+    <p class="muted" style="margin:0 0 12px;font-size:15px">학부모님이 이 QR을 휴대폰 카메라로 찍으면 방문 확인 화면이 열려요.</p>
+    <img id="qrmImg" alt="경비실 QR" style="width:min(300px,70vw);height:auto;image-rendering:pixelated;border:6px solid #111;border-radius:16px;padding:8px;background:#fff">
+    <p class="muted" style="margin:10px 0 0;font-size:14px">💡 인쇄가 안 되면 이 화면을 그대로 학부모님께 보여 주셔도 돼요.</p>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn" type="button" id="qrmPrint" style="flex:1;font-size:17px;padding:14px">🖨️ A4 안내문 인쇄</button>
+      <button class="btn ghost" type="button" id="qrmClose" style="font-size:17px;padding:14px 20px">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div id="poster">
   <div class="ps"><span id="pSchool"></span></div>
   <h2>학부모님 방문 확인</h2>
@@ -404,13 +418,15 @@
     document.body.classList.toggle('guard-mode', !admin);
     document.querySelector('meta[name=theme-color]').setAttribute('content', admin ? '#1f5fd1' : '#e8590c');
     $('visitForm').classList.toggle('hidden', !admin);
-    $('posterBtn').classList.toggle('hidden', !admin);
+    $('posterBtn').textContent = admin ? '🖨️ 경비실 QR 인쇄' : '🖨️ 경비실 QR';
+    $('posterBtn').classList.toggle('hidden', !GATE);
     $('setBtn').classList.toggle('hidden', !admin);
     $('guardNote').classList.toggle('hidden', admin);
     $('pendCard').classList.toggle('hidden', !admin);
     APPLY = r.apply_key || '';
     document.querySelector('.grid').style.gridTemplateColumns = admin ? '' : '1fr';
-    if (admin) { setupQr(); resetForm(); }
+    if (GATE) setupQr();
+    if (admin) resetForm();
     show('vMain');
     setDay(admin ? seoulToday(1) : seoulToday(0));
     return r;
@@ -432,7 +448,15 @@
     const url = gateUrl();
     $('pQr').src = qrDataUrl(url, 12);
   }
-  $('posterBtn').addEventListener('click', () => window.print());
+  // 경비실 QR: 화면에 크게 보여 주고, 원하면 A4 안내문 인쇄 (관리자·경비실 모두)
+  $('posterBtn').addEventListener('click', () => {
+    $('qrmSchool').textContent = SCHOOL;
+    $('qrmImg').src = qrDataUrl(gateUrl(), 10);
+    $('qrModal').classList.remove('hidden');
+  });
+  $('qrmPrint').addEventListener('click', () => window.print());
+  $('qrmClose').addEventListener('click', () => $('qrModal').classList.add('hidden'));
+  $('qrModal').addEventListener('click', (e) => { if (e.target === $('qrModal')) $('qrModal').classList.add('hidden'); });
 
   /* ---------- 날짜·목록 ---------- */
   function setDay(d) {
@@ -507,7 +531,7 @@
     const box = $('linkBox'); box.classList.toggle('hidden');
     if (box.classList.contains('hidden')) return;
     const u = applyUrl();
-    box.innerHTML = `<img src="${qrDataUrl(u, 4)}" alt="신청 QR"><div style="flex:1;min-width:200px">
+    box.innerHTML = `<div style="flex:1;min-width:200px">
       <b>학부모 방문 신청 링크</b><div class="u">${esc(u)}</div>
       <div class="muted" style="margin-bottom:8px">알림장·문자·가정통신문으로 학부모님께 보내 주세요.</div>
       <button class="btn small" type="button" id="copyLink">🔗 링크 복사</button>
