@@ -15,7 +15,12 @@
 <style>
   .wrap { max-width: 440px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 16px 32px; min-height: 100dvh; display: flex; flex-direction: column; }
   .school { font-weight: 900; color: var(--brand); font-size: 15px; margin-bottom: 14px; }
-  .phone { font-size: 28px; font-weight: 900; text-align: center; letter-spacing: .04em; padding: 14px; }
+  .phone { font-size: 44px; font-weight: 900; text-align: center; letter-spacing: .5em; padding: 14px 14px 14px calc(14px + .5em); font-variant-numeric: tabular-nums; }
+  .phone::placeholder { color: #c9ced6; letter-spacing: .5em; }
+  .pickbtn { display: block; width: 100%; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; margin-top: 10px; font: inherit; cursor: pointer; }
+  .pickbtn:hover { border-color: var(--brand); }
+  .pickbtn b { font-size: 20px; } .pickbtn .muted { display: block; margin-top: 2px; }
   .center { text-align: center; }
 
   /* 결과 화면: 화면 전체를 색으로 채워 경비실에서 멀리서도 보이게 */
@@ -72,14 +77,22 @@
   <section id="vForm" class="hidden">
     <div class="school" id="schoolName"></div>
     <h1>어서 오세요!<br>방문 확인을 해 주세요</h1>
-    <p class="sub">학교에 미리 알려 주신 <b>휴대폰 번호</b>를 넣어 주세요.</p>
-    <form class="card" id="form" autocomplete="on">
-      <label class="lbl" for="phone">휴대폰 번호</label>
-      <input id="phone" class="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13" required>
+    <p class="sub">방문 신청하신 <b>휴대폰 번호 뒷자리 4자리</b>를 넣어 주세요.</p>
+    <form class="card" id="form" autocomplete="off">
+      <label class="lbl" for="phone">휴대폰 번호 뒷자리 4자리</label>
+      <input id="phone" class="phone" type="tel" inputmode="numeric" autocomplete="off" placeholder="0000" maxlength="4" required>
       <div class="msg" id="msg"></div>
       <button class="btn block" id="go" type="submit" style="margin-top:6px;font-size:18px;padding:16px">방문 확인하기</button>
     </form>
     <p class="sub center" style="margin-top:18px;font-size:13px">번호는 방문 확인에만 쓰여요.</p>
+  </section>
+
+  <section id="vChoose" class="hidden">
+    <div class="school" id="chSchool"></div>
+    <h1>어느 분이세요?</h1>
+    <p class="sub">같은 뒷자리 번호로 오늘 방문하시는 분이 여러 명이에요. 본인을 눌러 주세요.</p>
+    <div id="chList"></div>
+    <button class="btn ghost block" type="button" data-other style="margin-top:16px">번호 다시 넣기</button>
   </section>
 </div>
 
@@ -146,10 +159,10 @@
 <script src="common.js"></script>
 <script>
 (function () {
-  const { api, $, esc, errText, dateKo, phoneOk, prettyPhone, phoneInput, store } = SV;
+  const { api, $, esc, errText, dateKo, store } = SV;
   const KEY = new URLSearchParams(location.search).get('k') || '';
-  const views = ['vLoading', 'vError', 'vForm', 'vOk', 'vNo', 'vAsk', 'vBye', 'vLeft'];
-  let PHONE = '', LAST = null;
+  const views = ['vLoading', 'vError', 'vForm', 'vChoose', 'vOk', 'vNo', 'vAsk', 'vBye', 'vLeft'];
+  let L4 = '', PICK = null, LAST = null;
   const show = (id) => views.forEach((v) => $(v).classList.toggle('hidden', v !== id));
   let timer = null;
 
@@ -157,45 +170,55 @@
 
   async function start() {
     if (!KEY) return fail('QR을 다시 찍어 주세요', '학교 경비실에 붙어 있는 QR을 휴대폰 카메라로 찍으면 열려요.');
-    const r = await api('sv_gate', { p_key: KEY });
+    const r = await api('sv2_gate', { p_key: KEY });
     if (!r.ok) return fail(r.error === 'BAD_KEY' ? '쓰지 않는 QR이에요' : '잠시 후 다시 열어 주세요', errText(r));
     document.title = r.school + ' 방문 확인';
     $('schoolName').textContent = r.school;
-    $('phone').value = prettyPhone(store.get('sv_phone'));
+    $('chSchool').textContent = r.school;
     // 이 휴대폰으로 오늘 입실했으면 번호를 다시 묻지 않고 바로 퇴실 화면으로
-    let mine = null; try { mine = JSON.parse(store.get('sv_in') || 'null'); } catch (e) {}
-    if (mine && mine.date === SV.seoulToday(0) && phoneOk(mine.phone)) {
-      const c = await api('sv_checkin', { p_key: KEY, p_phone: mine.phone });
-      if (c.ok) { PHONE = mine.phone; LAST = c; return c.mode === 'left' ? left(c) : c.mode === 'inside' ? ask(c) : approved(c); }
+    let mine = null; try { mine = JSON.parse(store.get('sv2_in') || 'null'); } catch (e) {}
+    if (mine && mine.date === SV.seoulToday(0) && /^\d{4}$/.test(mine.l4 || '')) {
+      const c = await api('sv2_checkin', { p_key: KEY, p_last4: mine.l4, p_pick: mine.pick || null });
+      if (c.ok) { L4 = mine.l4; PICK = c.pick; LAST = c; return c.mode === 'left' ? left(c) : c.mode === 'inside' ? ask(c) : approved(c); }
     }
     show('vForm');
     if (!$('phone').value) $('phone').focus();
   }
-  const remember = () => store.set('sv_in', JSON.stringify({ date: SV.seoulToday(0), phone: SV.digits(PHONE) }));
+  const remember = () => store.set('sv2_in', JSON.stringify({ date: SV.seoulToday(0), l4: L4, pick: PICK }));
 
-  phoneInput($('phone'));
-  $('form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const p = $('phone').value;
-    if (!phoneOk(p)) { $('msg').textContent = '휴대폰 번호를 다시 확인해 주세요.'; return; }
-    $('msg').textContent = '';
-    $('go').disabled = true; $('go').innerHTML = '<span class="spinner"></span> 확인 중…';
-    const r = await api('sv_checkin', { p_key: KEY, p_phone: p });
-    $('go').disabled = false; $('go').textContent = '방문 확인하기';
+  $('phone').addEventListener('input', () => { $('phone').value = SV.digits($('phone').value).slice(0, 4); });
+  async function check(l4, pick) {
+    const r = await api('sv2_checkin', { p_key: KEY, p_last4: l4, p_pick: pick || null });
     if (r.ok) {
-      store.set('sv_phone', SV.digits(p)); PHONE = p; LAST = r; remember();
+      L4 = l4; PICK = r.pick; LAST = r; remember();
       if (r.mode === 'inside') return ask(r);
       if (r.mode === 'left') return left(r);
       return approved(r);
     }
-    if (r.error === 'NOT_FOUND' || r.error === 'OTHER_DAY') {
-      $('noTitle').textContent = '오늘 방문 예약이 없어요';
-      $('noText').innerHTML = r.error === 'OTHER_DAY'
-        ? `이 번호는 <b>${esc(dateKo(r.date))}</b> 방문으로<br>등록되어 있어요.`
-        : `<b>${esc(prettyPhone(p))}</b> 번호로<br>오늘 등록된 방문이 없어요.`;
-      return show('vNo');
+    if (r.error === 'CHOOSE') {
+      $('chList').innerHTML = (r.choices || []).map((c) => `
+        <button class="pickbtn" type="button" data-pick="${+c.pick}"><b>${esc(c.name)}</b> 학부모님
+          <span class="muted">${esc(c.student || '')}${c.time ? ' · ' + esc(c.time) + ' 방문' : ''}</span></button>`).join('');
+      return show('vChoose');
     }
-    $('msg').textContent = errText(r);
+    const T = { PENDING: ['아직 승인 전이에요', '방문 신청이 <b>학교 승인을 기다리는 중</b>이에요.<br>승인된 뒤에 들어오실 수 있어요.'],
+                REJECTED: ['승인되지 않은 방문이에요', '신청이 <b>반려</b>되었어요.<br>방문 신청 화면에서 이유를 확인해 주세요.'],
+                OTHER_DAY: ['오늘 방문 예약이 없어요', `이 번호는 <b>${esc(dateKo(r.date))}</b> 방문으로<br>승인되어 있어요.`],
+                NOT_FOUND: ['오늘 방문 예약이 없어요', `뒷자리 <b>${esc(l4)}</b> 번호로<br>오늘 승인된 방문이 없어요.`] };
+    if (T[r.error]) { $('noTitle').textContent = T[r.error][0]; $('noText').innerHTML = T[r.error][1]; return show('vNo'); }
+    show('vForm'); $('msg').textContent = errText(r);
+  }
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p = SV.digits($('phone').value);
+    if (p.length !== 4) { $('msg').textContent = '뒷자리 숫자 4개를 넣어 주세요.'; return; }
+    $('msg').textContent = '';
+    $('go').disabled = true; $('go').innerHTML = '<span class="spinner"></span> 확인 중…';
+    await check(p, null);
+    $('go').disabled = false; $('go').textContent = '방문 확인하기';
+  });
+  $('chList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pick]'); if (b) check(L4 || SV.digits($('phone').value), +b.dataset.pick);
   });
 
   const rowsHtml = (list, extra) => list.map((v) => `
@@ -205,6 +228,8 @@
         ${v.teacher ? `<div class="row"><span>만날 분</span><b>${esc(v.teacher)}</b></div>` : ''}
         ${v.purpose && extra !== 'short' ? `<div class="row"><span>방문 목적</span><b>${esc(v.purpose)}</b></div>` : ''}
         ${v.time && extra !== 'short' ? `<div class="row"><span>예약 시간</span><b>${esc(v.time)}</b></div>` : ''}
+        ${v.companions && extra !== 'short' ? `<div class="row"><span>동행</span><b>${+v.companions}명</b></div>` : ''}
+        ${v.car && extra !== 'short' ? `<div class="row"><span>차량</span><b>${esc(v.car)}</b></div>` : ''}
         ${v.checked_in ? `<div class="row"><span>입실 시각</span><b>${esc(v.checked_in)}</b></div>` : ''}
         ${v.checked_out ? `<div class="row"><span>퇴실 시각</span><b>${esc(v.checked_out)}</b></div>` : ''}
       </div>`).join('');
@@ -234,7 +259,7 @@
   $('showOk').addEventListener('click', () => approved(LAST));
   $('outBtn').addEventListener('click', async () => {
     const b = $('outBtn'); b.disabled = true; b.innerHTML = '<span class="spinner" style="border-color:rgba(28,85,176,.25);border-top-color:#1c55b0"></span> 처리 중…';
-    const r = await api('sv_checkout', { p_key: KEY, p_phone: PHONE });
+    const r = await api('sv2_checkout', { p_key: KEY, p_last4: L4, p_pick: PICK });
     b.disabled = false; b.textContent = '🚪 퇴실하기';
     if (!r.ok) { alert(errText(r)); return; }
     $('byeSchool').textContent = r.school;
@@ -245,7 +270,7 @@
   });
 
   document.querySelectorAll('[data-other]').forEach((b) => b.addEventListener('click', () => {
-    store.set('sv_in', ''); $('phone').value = ''; clearInterval(timer); show('vForm'); $('phone').focus();
+    store.set('sv2_in', ''); L4 = ''; PICK = null; $('phone').value = ''; clearInterval(timer); show('vForm'); $('phone').focus();
   }));
   document.querySelectorAll('[data-again]').forEach((b) => b.addEventListener('click', () => { clearInterval(timer); show('vForm'); $('phone').focus(); }));
   start();

@@ -110,11 +110,33 @@
   #listCard .guard-note { font-size: 16px; padding: 12px 16px; }
   #listCard .empty { font-size: 17px; }
   .clb { display: none; }
+  /* 승인 대기 · 상태 */
+  .st.pend { background: #efe9ff; color: #5f3dc4; }
+  .st.rej { background: #fde8e8; color: #b52727; }
+  tr.pend td { background: #faf8ff; } tr.rej td { background: #fbf6f6; color: var(--sub); }
+  .stat div.pend { background: #efe9ff; } .stat div.pend b { color: #5f3dc4; }
+  #pendCard { border-color: #d9ccff; }
+  #pendTitle .n { background: #7048e8; color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 16px; margin-left: 4px; }
+  .pitem { border: 1.5px solid #e5dcff; background: #fbfaff; border-radius: 14px; padding: 14px 16px; margin-top: 12px; }
+  .pitem .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 18px; }
+  .pitem .top .d { font-weight: 900; color: #5f3dc4; }
+  .pitem .top .ph { color: var(--sub); font-size: 16px; }
+  .pitem .kv { display: grid; grid-template-columns: 76px 1fr; gap: 4px 10px; margin-top: 10px; font-size: 16px; }
+  .pitem .kv span { color: var(--sub); font-size: 14px; font-weight: 700; padding-top: 2px; }
+  .pitem .kv b { font-weight: 500; word-break: keep-all; overflow-wrap: anywhere; }
+  .pitem .acts { justify-content: flex-start; margin-top: 12px; }
+  .pitem .acts .btn { font-size: 16px; padding: 10px 18px; }
+  .btn.okb { background: #12a150; } .btn.okb:hover { background: #0d8a45; }
+  .pnone { color: var(--sub); padding: 18px 0 6px; font-size: 16px; }
+  .linkbox { margin-top: 12px; background: #f6f3ff; border-radius: 12px; padding: 14px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .linkbox img { width: 120px; height: 120px; image-rendering: pixelated; border-radius: 8px; background: #fff; padding: 4px; }
+  .linkbox .u { word-break: break-all; font-size: 13px; color: var(--sub); margin: 6px 0; }
+  .extra { color: var(--sub); font-size: 15px; margin-top: 2px; }
   /* 시간 고르기: 오전/오후 · 시 · 분 을 따로 */
   .tpick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .tpick select { padding: 11px 6px; text-align: center; font-weight: 700; appearance: auto; }
   .tpick select:invalid, .tpick select.empty { color: var(--sub); font-weight: 400; }
-  @media (max-width: 1100px) { .two.tw { grid-template-columns: 1fr; } }
+  .two.tw { grid-template-columns: 1fr; }
   /* 휴대폰: 옆으로 밀지 않고 위아래로만 보이게 (한 사람 = 카드 한 장) */
   @media (max-width: 700px) {
     #listCard { padding: 18px 14px; }
@@ -182,7 +204,7 @@
   <section id="vLogin" class="login hidden">
     <div class="badge">🏫 학부모 방문 QR</div>
     <h1 style="margin-top:12px">방문 관리 <small style="font-size:14px;color:#7048e8">새 버전</small></h1>
-    <p class="sub">관리자 비밀번호로 들어오면 방문을 등록하고, 경비실 비밀번호로 들어오면 오늘 방문을 볼 수 있어요.</p>
+    <p class="sub">관리자 비밀번호로 들어오면 학부모 방문 신청을 <b>승인</b>하고, 경비실 비밀번호로 들어오면 승인된 오늘 방문을 볼 수 있어요.</p>
     <form class="card" id="loginForm">
       <label class="lbl" for="pw">비밀번호</label>
       <input id="pw" type="password" autocomplete="current-password" required>
@@ -237,10 +259,21 @@
       </div>
     </form>
 
+    <!-- 승인 대기 (관리자) -->
+    <div class="card hidden" id="pendCard" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:20px" id="pendTitle">📝 승인 대기</h2>
+        <span class="sp" style="flex:1"></span>
+        <button class="btn ghost small" id="linkBtn" type="button">🔗 학부모 신청 링크</button>
+      </div>
+      <div class="linkbox hidden" id="linkBox"></div>
+      <div id="pendList"></div>
+    </div>
+
     <div class="grid">
       <!-- 등록 -->
       <form class="card" id="visitForm" autocomplete="off" spellcheck="false">
-        <h2 style="margin:0 0 12px;font-size:18px" id="formTitle">방문 등록</h2>
+        <h2 style="margin:0 0 4px;font-size:18px" id="formTitle">학교에서 직접 등록</h2><p class="muted" style="margin:0 0 12px" id="formSub">전화로 연락 온 방문 등은 여기서 바로 등록하세요. <b>바로 승인</b>돼요.</p>
         <div class="two f tw">
           <div><label class="lbl" for="fDate">방문 날짜</label><input id="fDate" type="date" required></div>
           <div><label class="lbl" for="tAp">시간 (선택)</label><input id="fTime" type="hidden">
@@ -314,7 +347,7 @@
   <img id="pQr" alt="방문 확인 QR">
   <div class="steps">
     <div class="st1"><i>1</i>카메라로 QR을 찍고 뜨는 주소를 누르세요</div>
-    <div class="st1"><i>2</i>학교에 알려 주신 휴대폰 번호를 넣으세요</div>
+    <div class="st1"><i>2</i>신청하신 <b>휴대폰 번호 뒷자리 4자리</b>를 넣으세요</div>
     <div class="big g"><i>3</i><span>초록색 <u>방문 승인</u> 화면을<br>경비실에 보여 주세요</span></div>
     <div class="big b"><i>4</i><span>나가실 때도 QR을 찍고<br><u>퇴실하기</u>를 눌러 주세요</span></div>
   </div>
@@ -326,16 +359,16 @@
 <script>
 (function () {
   const { api, $, esc, errText, dateKo, seoulToday, prettyPhone, phoneOk, phoneInput, store } = SV;
-  let PW = store.sget('sv_pw'), ROLE = '', GATE = '', DAY = '', SCHOOL = '', poll = null, editId = null, list = [];
+  let APPLY = '', PEND = [], PW = store.sget('sv2_pw'), ROLE = '', GATE = '', DAY = '', SCHOOL = '', poll = null, editId = null, list = [];
 
   const show = (id) => ['vLogin', 'vSetup', 'vMain'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
   phoneInput($('fPhone'));
 
   async function login(pw) {
-    const r = await api('sv_login', { p_pw: pw });
+    const r = await api('sv2_login', { p_pw: pw });
     if (!r.ok) return r;
     PW = pw; ROLE = r.role; GATE = r.gate_key || ''; SCHOOL = r.school || '';
-    store.sset('sv_pw', pw);
+    store.sset('sv2_pw', pw);
     document.title = r.school + ' 방문 관리';
     $('title').textContent = r.school + ' 방문 관리';
     $('pSchool').textContent = r.school;
@@ -348,6 +381,8 @@
     $('posterBtn').classList.toggle('hidden', !admin);
     $('setBtn').classList.toggle('hidden', !admin);
     $('guardNote').classList.toggle('hidden', admin);
+    $('pendCard').classList.toggle('hidden', !admin);
+    APPLY = r.apply_key || '';
     document.querySelector('.grid').style.gridTemplateColumns = admin ? '' : '1fr';
     if (admin) { setupQr(); resetForm(); }
     show('vMain');
@@ -362,7 +397,7 @@
     $('loginBtn').disabled = false;
     if (!r.ok) { $('loginMsg').textContent = errText(r); $('pw').select(); }
   });
-  $('logout').addEventListener('click', () => { store.sset('sv_pw', ''); location.reload(); });
+  $('logout').addEventListener('click', () => { store.sset('sv2_pw', ''); location.reload(); });
 
   /* ---------- 경비실 QR ---------- */
   function gateUrl() { return new URL('./?k=' + GATE, location.href).href; }
@@ -386,35 +421,108 @@
 
   async function load() {
     clearTimeout(poll);
-    const r = await api('sv_list', { p_pw: PW, p_date: DAY });
+    const r = await api('sv2_list', { p_pw: PW, p_date: DAY });
     if (!r.ok) {
-      if (r.error === 'BAD_PW' || r.error === 'LOCKED') { store.sset('sv_pw', ''); location.reload(); return; }
+      if (r.error === 'BAD_PW' || r.error === 'LOCKED') { store.sset('sv2_pw', ''); location.reload(); return; }
       $('listTitle').textContent = errText(r);
     } else render(r);
     if (DAY === seoulToday(0)) poll = setTimeout(load, 15000);
   }
 
+  const extras = (v) => [
+      v.detail ? `📄 ${esc(v.detail)}` : '', v.car ? `🚗 ${esc(v.car)}` : '',
+      v.companions ? `👥 동행 ${v.companions}명` : ''].filter(Boolean).map((t) => `<div class="extra">${t}</div>`).join('');
+
+  /* ---------- 승인 대기 ---------- */
+  function renderPend(p) {
+    PEND = p;
+    $('pendTitle').innerHTML = '📝 승인 대기' + (p.length ? `<span class="n">${p.length}</span>` : '');
+    $('pendList').innerHTML = !p.length ? '<div class="pnone">✓ 승인을 기다리는 신청이 없어요.</div>' : p.map((v) => `
+      <div class="pitem">
+        <div class="top"><span class="d">${esc(dateKo(v.date))}${v.time ? ' ' + esc(v.time) : ''}</span>
+          <b>${esc(v.name)}</b>${v.relation ? `<span class="muted">(${esc(v.relation)})</span>` : ''}<span class="ph">${esc(prettyPhone(v.phone))}</span></div>
+        <div class="kv">
+          ${v.student ? `<span>학생</span><b>${esc(v.student)}</b>` : ''}
+          ${v.teacher ? `<span>만날 분</span><b>${esc(v.teacher)}</b>` : ''}
+          ${v.purpose ? `<span>방문 목적</span><b>${esc(v.purpose)}</b>` : ''}
+          ${v.detail ? `<span>자세한 내용</span><b>${esc(v.detail)}</b>` : ''}
+          ${v.car ? `<span>차량</span><b>${esc(v.car)}</b>` : ''}
+          ${v.companions ? `<span>동행</span><b>${v.companions}명</b>` : ''}
+          <span>신청</span><b class="muted">${esc(v.created || '')}</b>
+        </div>
+        <div class="acts">
+          <button class="btn okb" data-ok="${v.id}" type="button">✅ 승인</button>
+          <button class="btn ghost danger" data-no="${v.id}" type="button">반려</button>
+          <button class="btn ghost" data-edit="${v.id}" type="button">고치기</button>
+        </div>
+      </div>`).join('');
+  }
+  async function decide(id, ok) {
+    let reason = null;
+    if (!ok) { reason = prompt('반려 이유를 적어 주세요. (학부모가 신청 확인 화면에서 볼 수 있어요)', '일정을 다시 잡아 주세요'); if (reason === null) return; }
+    const r = await api('sv2_decide', { p_pw: PW, p_id: +id, p_ok: ok, p_reason: reason });
+    if (!r.ok) { alert(errText(r)); return; }
+    load();
+  }
+  async function pendClick(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ok) return decide(b.dataset.ok, true);
+    if (b.dataset.no) return decide(b.dataset.no, false);
+  }
+  $('pendList').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-edit]');
+    if (b) { const v = PEND.find((x) => String(x.id) === b.dataset.edit); if (v) startEdit(v); return; }
+    pendClick(e);
+  });
+  $('rows').addEventListener('click', pendClick);
+
+  /* ---------- 학부모 신청 링크 ---------- */
+  const applyUrl = () => new URL('./apply.html?k=' + APPLY, location.href).href;
+  $('linkBtn').addEventListener('click', () => {
+    const box = $('linkBox'); box.classList.toggle('hidden');
+    if (box.classList.contains('hidden')) return;
+    const u = applyUrl();
+    box.innerHTML = `<img src="${qrDataUrl(u, 4)}" alt="신청 QR"><div style="flex:1;min-width:200px">
+      <b>학부모 방문 신청 링크</b><div class="u">${esc(u)}</div>
+      <div class="muted" style="margin-bottom:8px">알림장·문자·가정통신문으로 학부모님께 보내 주세요.</div>
+      <button class="btn small" type="button" id="copyLink">🔗 링크 복사</button>
+      <a class="btn ghost small" href="${esc(u)}" target="_blank">열어 보기</a></div>`;
+    $('copyLink').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(u); $('copyLink').textContent = '✓ 복사했어요'; }
+      catch (err) { prompt('아래 주소를 길게 눌러 복사하세요', u); }
+    });
+  });
+
   function render(r) {
     list = r.visits;
     seedT(list);
+    renderPend(r.pending || []);
+    const all = list;
+    const ok = list.filter((v) => v.status === 'approved');
     const today = r.date === r.today;
     $('listTitle').textContent = dateKo(r.date) + (today ? ' · 오늘' : r.date === seoulToday(1) ? ' · 내일' : '');
-    const inside = list.filter((v) => v.checked_in && !v.checked_out).length;
-    const out = list.filter((v) => v.checked_out).length;
-    const wait = list.filter((v) => !v.checked_in).length;
-    $('stat').innerHTML = `<div>전체<b>${list.length}</b></div>${today ? `<div class="now">지금 학교 안<b>${inside}</b></div>` : ''}<div>퇴실<b>${out}</b></div><div>대기<b>${wait}</b></div>`;
+    const inside = ok.filter((v) => v.checked_in && !v.checked_out).length;
+    const out = ok.filter((v) => v.checked_out).length;
+    const wait = ok.filter((v) => !v.checked_in).length;
+    const pend = all.filter((v) => v.status === 'pending').length;
+    $('stat').innerHTML = `<div>승인<b>${ok.length}</b></div>${today ? `<div class="now">지금 학교 안<b>${inside}</b></div>` : ''}<div>퇴실<b>${out}</b></div><div>입실 전<b>${wait}</b></div>${pend ? `<div class="pend">승인 대기<b>${pend}</b></div>` : ''}`;
     $('empty').classList.toggle('hidden', list.length > 0);
     const admin = ROLE === 'admin';
     $('rows').innerHTML = list.map((v) => `
-      <tr class="${v.checked_out ? 'out' : v.checked_in ? 'in' : ''}">
-        <td class="c-st">${v.checked_out ? `<span class="st out">퇴실 ${esc(v.checked_out)}</span><div class="muted nw" style="margin-top:4px">입실 ${esc(v.checked_in || '')}</div>`
+      <tr class="${v.status === 'pending' ? 'pend' : v.status === 'rejected' ? 'rej' : v.checked_out ? 'out' : v.checked_in ? 'in' : ''}">
+        <td class="c-st">${v.status === 'pending' ? '<span class="st pend">승인 대기</span>'
+             : v.status === 'rejected' ? `<span class="st rej">반려</span>${v.reason ? `<div class="muted" style="margin-top:4px">${esc(v.reason)}</div>` : ''}`
+             : v.checked_out ? `<span class="st out">퇴실 ${esc(v.checked_out)}</span><div class="muted nw" style="margin-top:4px">입실 ${esc(v.checked_in || '')}</div>`
              : v.checked_in ? `<span class="st in">✓ 입실 ${esc(v.checked_in)}</span>` : '<span class="st wait">대기</span>'}</td>
         <td class="c-time">${esc(v.time || '-')}</td>
-        <td class="c-name"><span class="mt">${esc(v.time || '')}</span><b>${esc(v.name)}</b><div class="muted nw ph">${esc(prettyPhone(v.phone))}</div></td>
+        <td class="c-name"><span class="mt">${esc(v.time || '')}</span><b>${esc(v.name)}</b>${v.relation ? ` <span class="muted">(${esc(v.relation)})</span>` : ''}<div class="muted nw ph">${esc(prettyPhone(v.phone))}</div></td>
         <td class="c-stu">${v.student ? `<span class="clb">학생</span>` : ''}${esc(v.student || '')}</td>
-        <td class="c-who">${v.teacher ? `<span class="clb">만날 분</span>` : ''}${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
+        <td class="c-who">${v.teacher ? `<span class="clb">만날 분</span>` : ''}${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${extras(v)}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
         <td class="c-act"><div class="acts">
-          ${today ? (v.checked_out ? `<button class="btn ghost small" data-out="${v.id}" data-v="0">퇴실 취소</button>`
+          ${v.status !== 'approved' ? (admin ? (v.status === 'pending'
+              ? `<button class="btn small okb" data-ok="${v.id}">승인</button><button class="btn ghost small danger" data-no="${v.id}">반려</button>`
+              : `<button class="btn ghost small" data-ok="${v.id}">다시 승인</button>`) : '')
+          : today ? (v.checked_out ? `<button class="btn ghost small" data-out="${v.id}" data-v="0">퇴실 취소</button>`
             : v.checked_in ? `<button class="btn small" data-out="${v.id}" data-v="1">퇴실 처리</button><button class="btn ghost small" data-mark="${v.id}" data-in="0">입실 취소</button>`
             : `<button class="btn small" data-mark="${v.id}" data-in="1">입실 처리</button>`) : ''}
           ${admin ? `<button class="btn ghost small" data-edit="${v.id}">고치기</button><button class="btn ghost small danger" data-del="${v.id}">삭제</button>` : ''}
@@ -431,13 +539,13 @@
     if (b.dataset.mark) {
       if (b.dataset.in === '0' && !confirm('입실 표시를 취소할까요?')) return;
       b.disabled = true;
-      const r = await api('sv_mark', { p_pw: PW, p_id: +b.dataset.mark, p_in: b.dataset.in === '1' });
+      const r = await api('sv2_mark', { p_pw: PW, p_id: +b.dataset.mark, p_in: b.dataset.in === '1' });
       if (!r.ok) alert(errText(r));
       load();
     } else if (b.dataset.out) {
       if (b.dataset.v === '0' && !confirm('퇴실 표시를 취소할까요? (다시 학교 안으로 표시돼요)')) return;
       b.disabled = true;
-      const r = await api('sv_mark_out', { p_pw: PW, p_id: +b.dataset.out, p_out: b.dataset.v === '1' });
+      const r = await api('sv2_mark_out', { p_pw: PW, p_id: +b.dataset.out, p_out: b.dataset.v === '1' });
       if (!r.ok) alert(errText(r));
       load();
     } else if (b.dataset.edit) {
@@ -445,7 +553,7 @@
     } else if (b.dataset.del) {
       const v = list.find((x) => x.id === +b.dataset.del);
       if (!confirm(`${v.name} 학부모님 방문을 삭제할까요?`)) return;
-      const r = await api('sv_delete', { p_pw: PW, p_id: v.id });
+      const r = await api('sv2_delete', { p_pw: PW, p_id: v.id });
       if (!r.ok) alert(errText(r));
       if (editId === v.id) resetForm();
       load();
@@ -521,7 +629,7 @@
     F.forEach((id) => { $(id).value = ''; }); setTime('');
     $('fDate').value = keepDate && d ? d : seoulToday(1);
     editId = null;
-    $('formTitle').textContent = '방문 등록'; $('saveBtn').textContent = '등록하기';
+    $('formTitle').textContent = '학교에서 직접 등록'; $('formSub').classList.remove('hidden'); $('saveBtn').textContent = '등록하기';
     $('cancelEdit').classList.add('hidden'); $('visitForm').classList.remove('editing');
   }
   function startEdit(v) {
@@ -530,7 +638,7 @@
     $('fName').value = v.name; $('fPhone').value = prettyPhone(v.phone);
     $('fStudent').value = v.student || ''; $('fTeacher').value = v.teacher || '';
     $('fPurpose').value = v.purpose || ''; $('fMemo').value = v.memo || '';
-    $('formTitle').textContent = '방문 고치기'; $('saveBtn').textContent = '고친 내용 저장';
+    $('formTitle').textContent = '방문 고치기'; $('formSub').classList.add('hidden'); $('saveBtn').textContent = '고친 내용 저장';
     $('cancelEdit').classList.remove('hidden'); $('visitForm').classList.add('editing');
     $('formMsg').textContent = '';
     $('visitForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -542,7 +650,7 @@
     const msg = $('formMsg'); msg.className = 'msg';
     if (!phoneOk($('fPhone').value)) { msg.textContent = '휴대폰 번호를 다시 확인해 주세요.'; return; }
     $('saveBtn').disabled = true;
-    const r = await api('sv_save', {
+    const r = await api('sv2_save', {
       p_pw: PW, p_id: editId, p_date: $('fDate').value, p_time: $('fTime').value,
       p_name: $('fName').value, p_phone: $('fPhone').value, p_student: $('fStudent').value,
       p_teacher: $('fTeacher').value, p_purpose: $('fPurpose').value, p_memo: $('fMemo').value
@@ -564,7 +672,7 @@
     const msg = $('setupMsg');
     if ($('sAdmin').value !== $('sAdmin2').value) { msg.textContent = '관리자 비밀번호 두 칸이 서로 달라요.'; return; }
     $('setupBtn').disabled = true;
-    const r = await api('sv_setup', { p_school: $('sSchool').value, p_admin: $('sAdmin').value, p_guard: $('sGuard').value });
+    const r = await api('sv2_setup', { p_school: $('sSchool').value, p_admin: $('sAdmin').value, p_guard: $('sGuard').value });
     if (!r.ok) { $('setupBtn').disabled = false; msg.textContent = errText(r); if (r.error === 'ALREADY') setTimeout(() => location.reload(), 1500); return; }
     await login($('sAdmin').value);
     $('setupBtn').disabled = false;
@@ -585,10 +693,10 @@
     if (na !== $('cAdmin2').value) { msg.textContent = '새 관리자 비밀번호 두 칸이 서로 달라요.'; return; }
     if (!na && !ng && (!sc || sc === SCHOOL)) { msg.textContent = '바꿀 내용을 넣어 주세요.'; return; }
     $('setSave').disabled = true;
-    const r = await api('sv_change', { p_pw: PW, p_school: sc, p_new_admin: na, p_new_guard: ng });
+    const r = await api('sv2_change', { p_pw: PW, p_school: sc, p_new_admin: na, p_new_guard: ng });
     $('setSave').disabled = false;
     if (!r.ok) { msg.textContent = errText(r); return; }
-    if (na) { PW = na; store.sset('sv_pw', na); }
+    if (na) { PW = na; store.sset('sv2_pw', na); }
     if (sc) { SCHOOL = sc; document.title = sc + ' 방문 관리'; $('title').textContent = sc + ' 방문 관리'; $('pSchool').textContent = sc; }
     msg.className = 'msg ok';
     msg.textContent = '✓ 저장했어요.' + (na ? ' 다음부터 새 관리자 비밀번호로 들어오세요.' : '') + (ng ? ' 경비실에 새 비밀번호를 알려 주세요.' : '');
@@ -661,10 +769,10 @@
 
   /* ---------- 시작 ---------- */
   (async () => {
-    const st = await api('sv_status', {});
+    const st = await api('sv2_status', {});
     if (st.ok && st.needs_setup) { show('vSetup'); if (st.school) $('sSchool').value = st.school; $('sSchool').focus(); return; }
     if (!st.ok) { show('vLogin'); $('loginMsg').textContent = errText(st); return; }
-    if (PW) { const r = await login(PW); if (r.ok) return; store.sset('sv_pw', ''); }
+    if (PW) { const r = await login(PW); if (r.ok) return; store.sset('sv2_pw', ''); }
     show('vLogin'); $('pw').focus();
   })();
 })();
