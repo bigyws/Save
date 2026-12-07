@@ -531,7 +531,7 @@
     const box = $('linkBox'); box.classList.toggle('hidden');
     if (box.classList.contains('hidden')) return;
     const u = applyUrl();
-    box.innerHTML = `<img src="${qrDataUrl(u, 4)}" alt="신청 QR"><div style="flex:1;min-width:200px">
+    box.innerHTML = `<div style="flex:1;min-width:200px">
       <b>학부모 방문 신청 링크</b><div class="u">${esc(u)}</div>
       <div class="muted" style="margin-bottom:8px">알림장·문자·가정통신문으로 학부모님께 보내 주세요.</div>
       <button class="btn small" type="button" id="copyLink">🔗 링크 복사</button>
