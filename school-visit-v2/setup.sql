@@ -229,7 +229,7 @@ declare r text := school2.who(p_pw);
 begin
   if r not in ('admin', 'guard') then return school2.err(r); end if;
   return json_build_object('ok', true, 'role', r, 'school', school2.setting('school_name'),
-    'gate_key',  case when r = 'admin' then school2.setting('gate_key') end,
+    'gate_key',  school2.setting('gate_key'),   -- 경비실도 QR을 다시 띄우고 인쇄할 수 있게
     'apply_key', case when r = 'admin' then school2.setting('apply_key') end,
     'today', school2.today());
 end $$;
