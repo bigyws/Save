@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f6f9">
+<title>방문 확인</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap { max-width: 440px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 16px 32px; min-height: 100dvh; display: flex; flex-direction: column; }
+  .school { font-weight: 900; color: var(--brand); font-size: 15px; margin-bottom: 14px; }
+  .phone { font-size: 28px; font-weight: 900; text-align: center; letter-spacing: .04em; padding: 14px; }
+  .center { text-align: center; }
+
+  /* 결과 화면: 화면 전체를 색으로 채워 경비실에서 멀리서도 보이게 */
+  .result { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; overflow-y: auto;
+    padding: max(30px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); color: #fff; text-align: center; }
+  .result.ok { background: linear-gradient(160deg, #18b35e, #0d8a45); }
+  .result.no { background: linear-gradient(160deg, #e24b4b, #b52727); }
+  .result.bye { background: linear-gradient(160deg, #2f7de1, #1c55b0); }
+  .result.ask { background: linear-gradient(160deg, #3b4656, #232b36); }
+  .result.left { background: linear-gradient(160deg, #6b7685, #4a5361); }
+  .bye .info::before { background: linear-gradient(90deg, transparent, rgba(31,95,209,.10), transparent); }
+  .outbtn { margin-top: 22px; width: 100%; font-size: 22px; padding: 20px; border-radius: 16px; background: #fff; color: #1c55b0; font-weight: 900; }
+  .ask .again, .left .again { margin-top: 12px; }
+  .result .inner { width: 100%; max-width: 420px; margin: auto 0; }
+  .mark { width: 96px; height: 96px; margin: 0 auto 10px; border-radius: 50%; background: rgba(255,255,255,.18);
+    display: grid; place-items: center; position: relative; }
+  .result.ok .mark::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 4px solid rgba(255,255,255,.6);
+    animation: pulse 1.6s ease-out infinite; }
+  @keyframes pulse { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+  .mark svg { width: 56px; height: 56px; }
+  .big { font-size: 46px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; margin: 6px 0 4px; }
+  .clock { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: .03em; margin: 2px 0 2px; }
+  .date { opacity: .9; font-weight: 700; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; opacity: .9; margin-top: 4px; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .info { background: #fff; color: var(--text); border-radius: 18px; padding: 12px 18px; margin-top: 16px; text-align: left; position: relative; overflow: hidden; }
+  .info + .info { margin-top: 10px; }
+  .info::before { content: ""; position: absolute; top: 0; bottom: 0; width: 60%; left: -60%;
+    background: linear-gradient(90deg, transparent, rgba(18,161,80,.10), transparent); animation: sweep 2.4s linear infinite; }
+  @keyframes sweep { to { left: 100%; } }
+  .row { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row span { color: var(--sub); width: 72px; flex: none; font-size: 14px; padding-top: 2px; }
+  .row b { font-size: 17px; }
+  .show { margin-top: 18px; font-weight: 700; font-size: 17px; }
+  .again { margin-top: 16px; background: rgba(255,255,255,.18); color: #fff; border: 1.5px solid rgba(255,255,255,.5); }
+  .no .why { font-size: 18px; margin: 10px 0 0; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="vLoading" class="center" style="margin-top:40vh">
+    <div class="spinner" style="margin:0 auto;border-color:rgba(31,95,209,.2);border-top-color:var(--brand);width:30px;height:30px"></div>
+  </section>
+
+  <section id="vError" class="hidden">
+    <div class="school">학부모 방문 확인</div>
+    <h1 id="errTitle">QR을 다시 찍어 주세요</h1>
+    <p class="sub" id="errText">학교 경비실에 붙어 있는 QR을 휴대폰 카메라로 찍으면 열려요.</p>
+    <button class="btn ghost" type="button" onclick="location.reload()">다시 시도</button>
+  </section>
+
+  <section id="vForm" class="hidden">
+    <div class="school" id="schoolName"></div>
+    <h1>어서 오세요!<br>방문 확인을 해 주세요</h1>
+    <p class="sub">학교에 미리 알려 주신 <b>휴대폰 번호</b>를 넣어 주세요.</p>
+    <form class="card" id="form" autocomplete="on">
+      <label class="lbl" for="phone">휴대폰 번호</label>
+      <input id="phone" class="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13" required>
+      <div class="msg" id="msg"></div>
+      <button class="btn block" id="go" type="submit" style="margin-top:6px;font-size:18px;padding:16px">방문 확인하기</button>
+    </form>
+    <p class="sub center" style="margin-top:18px;font-size:13px">번호는 방문 확인에만 쓰여요.</p>
+  </section>
+</div>
+
+<section id="vOk" class="result ok hidden">
+  <div class="inner">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="date" id="okSchool"></div>
+    <div class="big">방문 승인</div>
+    <div class="clock" data-clock>--:--:--</div>
+    <div class="date" id="okDate"></div>
+    <div class="live"><i></i>지금 화면 (캡처 아님)</div>
+    <div id="okList"></div>
+    <div class="show">👮 경비실에 이 화면을 보여 주세요</div>
+    <button class="btn again small" type="button" data-again>처음으로</button>
+  </div>
+</section>
+
+<section id="vAsk" class="result ask hidden">
+  <div class="inner">
+    <div class="date" id="askSchool"></div>
+    <div class="big" style="font-size:36px">지금 나가시나요?</div>
+    <p class="why" id="askText" style="font-size:18px;margin:8px 0 0"></p>
+    <div id="askList"></div>
+    <button class="btn outbtn" id="outBtn" type="button">🚪 퇴실하기</button>
+    <button class="btn again small" type="button" id="showOk">아니요, 승인 화면 다시 보기</button>
+    <div><button class="btn again small" type="button" data-other style="background:none;border:0;text-decoration:underline;opacity:.85">다른 번호로 확인하기</button></div>
+  </div>
+</section>
+
+<section id="vBye" class="result bye hidden">
+  <div class="inner">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 16l4-4-4-4M19 12H9"/></svg></div>
+    <div class="date" id="byeSchool"></div>
+    <div class="big">퇴실 완료</div>
+    <div class="clock" data-clock>--:--:--</div>
+    <div class="date" id="byeDate"></div>
+    <div class="live"><i></i>지금 화면 (캡처 아님)</div>
+    <div id="byeList"></div>
+    <div class="show">안녕히 가세요 👋</div>
+    <button class="btn again small" type="button" data-again>처음으로</button>
+  </div>
+</section>
+
+<section id="vLeft" class="result left hidden">
+  <div class="inner">
+    <div class="big" style="font-size:36px">이미 퇴실하셨어요</div>
+    <p class="why" id="leftText"></p>
+    <div class="show">다시 들어오시려면 경비실에 말씀해 주세요</div>
+    <button class="btn again" type="button" data-other>다른 번호로 확인하기</button>
+  </div>
+</section>
+
+<section id="vNo" class="result no hidden">
+  <div class="inner">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
+    <div class="big" id="noTitle">확인되지 않아요</div>
+    <p class="why" id="noText"></p>
+    <div class="show">경비실에 말씀해 주세요</div>
+    <button class="btn again" type="button" data-again>번호 다시 넣기</button>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const { api, $, esc, errText, dateKo, phoneOk, prettyPhone, phoneInput, store } = SV;
+  const KEY = new URLSearchParams(location.search).get('k') || '';
+  const views = ['vLoading', 'vError', 'vForm', 'vOk', 'vNo', 'vAsk', 'vBye', 'vLeft'];
+  let PHONE = '', LAST = null;
+  const show = (id) => views.forEach((v) => $(v).classList.toggle('hidden', v !== id));
+  let timer = null;
+
+  function fail(title, text) { $('errTitle').textContent = title; $('errText').textContent = text; show('vError'); }
+
+  async function start() {
+    if (!KEY) return fail('QR을 다시 찍어 주세요', '학교 경비실에 붙어 있는 QR을 휴대폰 카메라로 찍으면 열려요.');
+    const r = await api('sv_gate', { p_key: KEY });
+    if (!r.ok) return fail(r.error === 'BAD_KEY' ? '쓰지 않는 QR이에요' : '잠시 후 다시 열어 주세요', errText(r));
+    document.title = r.school + ' 방문 확인';
+    $('schoolName').textContent = r.school;
+    $('phone').value = prettyPhone(store.get('sv_phone'));
+    // 이 휴대폰으로 오늘 입실했으면 번호를 다시 묻지 않고 바로 퇴실 화면으로
+    let mine = null; try { mine = JSON.parse(store.get('sv_in') || 'null'); } catch (e) {}
+    if (mine && mine.date === SV.seoulToday(0) && phoneOk(mine.phone)) {
+      const c = await api('sv_checkin', { p_key: KEY, p_phone: mine.phone });
+      if (c.ok) { PHONE = mine.phone; LAST = c; return c.mode === 'left' ? left(c) : c.mode === 'inside' ? ask(c) : approved(c); }
+    }
+    show('vForm');
+    if (!$('phone').value) $('phone').focus();
+  }
+  const remember = () => store.set('sv_in', JSON.stringify({ date: SV.seoulToday(0), phone: SV.digits(PHONE) }));
+
+  phoneInput($('phone'));
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p = $('phone').value;
+    if (!phoneOk(p)) { $('msg').textContent = '휴대폰 번호를 다시 확인해 주세요.'; return; }
+    $('msg').textContent = '';
+    $('go').disabled = true; $('go').innerHTML = '<span class="spinner"></span> 확인 중…';
+    const r = await api('sv_checkin', { p_key: KEY, p_phone: p });
+    $('go').disabled = false; $('go').textContent = '방문 확인하기';
+    if (r.ok) {
+      store.set('sv_phone', SV.digits(p)); PHONE = p; LAST = r; remember();
+      if (r.mode === 'inside') return ask(r);
+      if (r.mode === 'left') return left(r);
+      return approved(r);
+    }
+    if (r.error === 'NOT_FOUND' || r.error === 'OTHER_DAY') {
+      $('noTitle').textContent = '오늘 방문 예약이 없어요';
+      $('noText').innerHTML = r.error === 'OTHER_DAY'
+        ? `이 번호는 <b>${esc(dateKo(r.date))}</b> 방문으로<br>등록되어 있어요.`
+        : `<b>${esc(prettyPhone(p))}</b> 번호로<br>오늘 등록된 방문이 없어요.`;
+      return show('vNo');
+    }
+    $('msg').textContent = errText(r);
+  });
+
+  const rowsHtml = (list, extra) => list.map((v) => `
+      <div class="info">
+        <div class="row"><span>학부모</span><b>${esc(v.name)}</b></div>
+        ${v.student ? `<div class="row"><span>학생</span><b>${esc(v.student)}</b></div>` : ''}
+        ${v.teacher ? `<div class="row"><span>만날 분</span><b>${esc(v.teacher)}</b></div>` : ''}
+        ${v.purpose && extra !== 'short' ? `<div class="row"><span>방문 목적</span><b>${esc(v.purpose)}</b></div>` : ''}
+        ${v.time && extra !== 'short' ? `<div class="row"><span>예약 시간</span><b>${esc(v.time)}</b></div>` : ''}
+        ${v.checked_in ? `<div class="row"><span>입실 시각</span><b>${esc(v.checked_in)}</b></div>` : ''}
+        ${v.checked_out ? `<div class="row"><span>퇴실 시각</span><b>${esc(v.checked_out)}</b></div>` : ''}
+      </div>`).join('');
+  function startClock() {
+    const tick = () => { const t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 19); document.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = t; }); };
+    tick(); clearInterval(timer); timer = setInterval(tick, 1000);
+  }
+  function approved(r) {
+    $('okSchool').textContent = r.school;
+    $('okDate').textContent = dateKo(r.today);
+    $('okList').innerHTML = rowsHtml(r.visits.filter((v) => !v.checked_out));
+    startClock(); show('vOk');
+    if (navigator.vibrate) navigator.vibrate(120);
+  }
+  function ask(r) {
+    const inside = r.visits.filter((v) => v.checked_in && !v.checked_out);
+    $('askSchool').textContent = r.school;
+    $('askText').innerHTML = `오늘 <b>${esc(inside[0].checked_in)}</b>에 입실하셨어요.`;
+    $('askList').innerHTML = rowsHtml(inside, 'short');
+    show('vAsk');
+  }
+  function left(r) {
+    const v = r.visits[r.visits.length - 1];
+    $('leftText').innerHTML = `오늘 <b>${esc(v.checked_out || '')}</b>에 퇴실 처리되었어요.`;
+    show('vLeft');
+  }
+  $('showOk').addEventListener('click', () => approved(LAST));
+  $('outBtn').addEventListener('click', async () => {
+    const b = $('outBtn'); b.disabled = true; b.innerHTML = '<span class="spinner" style="border-color:rgba(28,85,176,.25);border-top-color:#1c55b0"></span> 처리 중…';
+    const r = await api('sv_checkout', { p_key: KEY, p_phone: PHONE });
+    b.disabled = false; b.textContent = '🚪 퇴실하기';
+    if (!r.ok) { alert(errText(r)); return; }
+    $('byeSchool').textContent = r.school;
+    $('byeDate').textContent = dateKo(r.today);
+    $('byeList').innerHTML = rowsHtml(r.visits, 'short');
+    startClock(); show('vBye');
+    if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+  });
+
+  document.querySelectorAll('[data-other]').forEach((b) => b.addEventListener('click', () => {
+    store.set('sv_in', ''); $('phone').value = ''; clearInterval(timer); show('vForm'); $('phone').focus();
+  }));
+  document.querySelectorAll('[data-again]').forEach((b) => b.addEventListener('click', () => { clearInterval(timer); show('vForm'); $('phone').focus(); }));
+  start();
+})();
+</script>
+</body>
+</html>
