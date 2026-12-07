@@ -161,15 +161,21 @@
 
   /* 시간 고르기 */
   const tAp = $('tAp'), tH = $('tH'), tM = $('tM');
-  tH.innerHTML = '<option value="">--시</option>' + Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}시</option>`).join('');
+  const HOURS = { am: [9, 10, 11, 12], pm: [13, 14, 15, 16, 17] };
+  const hLabel = (h) => (h > 12 ? h - 12 : h) + '시';
+  function hOpts() {
+    const list = tAp.value ? HOURS[tAp.value] : HOURS.am.concat(HOURS.pm), cur = tH.value;
+    tH.innerHTML = '<option value="">--시</option>' + list.map((h) => { const v = String(h).padStart(2, '0'); return `<option value="${v}">${hLabel(h)}</option>`; }).join('');
+    if ([...tH.options].some((o) => o.value === cur)) tH.value = cur;
+  }
+  hOpts();
   tM.innerHTML = '<option value="">--분</option>' + Array.from({ length: 12 }, (_, i) => { const m = String(i * 5).padStart(2, '0'); return `<option value="${m}">${m}분</option>`; }).join('');
-  function timeVal() {
-    if (tH.value && !tAp.value) tAp.value = (+tH.value >= 7 && +tH.value <= 11) ? 'am' : 'pm';
+  function timeVal(e) {
+    if (e && e.target === tAp) hOpts();
+    if (tH.value && (!tAp.value || (e && e.target === tH))) { tAp.value = +tH.value <= 12 ? 'am' : 'pm'; hOpts(); }
     if (tH.value && !tM.value) tM.value = '00';
     [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
-    if (!tH.value) return '';
-    let h = +tH.value % 12; if (tAp.value === 'pm') h += 12;
-    return String(h).padStart(2, '0') + ':' + tM.value;
+    return tH.value ? tH.value + ':' + (tM.value || '00') : '';
   }
   [tAp, tH, tM].forEach((x) => x.addEventListener('change', timeVal)); timeVal();
 
@@ -214,7 +220,7 @@
     ['aDate', 'aDetail', 'aCar'].forEach((id) => { $(id).value = ''; });
     $('aDate').value = seoulToday(1); $('aComp').value = '0';
     document.querySelectorAll('input[name=pp]').forEach((x) => { x.checked = false; });
-    tAp.value = tH.value = tM.value = ''; timeVal(); $('msg').textContent = '';
+    tAp.value = tH.value = tM.value = ''; hOpts(); timeVal(); $('msg').textContent = '';
     tab('new');
   });
 
