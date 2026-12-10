@@ -334,35 +334,90 @@
   lights(); window.addEventListener("resize", lights);
 
   var cv = document.getElementById("xmSnow"), ctx = cv.getContext("2d"), flakes = [], W = 0, H = 0, dpr = 1;
+  var dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)");
+  function isDark(){ var t = document.documentElement.getAttribute("data-theme"); return t === "dark" || (t !== "light" && dark && dark.matches); }
+  /* 눈송이 그림을 미리 만들어 둠: 0 = 부드러운 솜눈, 1·2 = 육각 결정 눈송이 */
+  var SP = 64, sprites = {};
+  function sprite(kind, darkMode){
+    var key = kind + (darkMode ? "d" : "l"); if (sprites[key]) return sprites[key];
+    var c = document.createElement("canvas"); c.width = c.height = SP; var g = c.getContext("2d"), m = SP / 2;
+    g.translate(m, m);
+    if (kind === 0) {
+      var gr = g.createRadialGradient(0, 0, 0, 0, 0, m);
+      gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.45, "rgba(255,255,255,.9)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      if (!darkMode) { g.beginPath(); g.arc(0, 1.5, m * .62, 0, 6.283); g.fillStyle = "rgba(118,146,182,.30)"; g.fill(); }
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, m, 0, 6.283); g.fill();
+    } else {
+      var R = m * .86;
+      function arms(color, w){
+        g.strokeStyle = color; g.lineWidth = w; g.lineCap = "round";
+        for (var i = 0; i < 6; i++) {
+          g.save(); g.rotate(i * Math.PI / 3);
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R);
+          var b1 = R * (kind === 1 ? .45 : .38), b2 = R * (kind === 1 ? .72 : .66), l1 = R * (kind === 1 ? .26 : .3), l2 = R * .18;
+          g.moveTo(0, -b1); g.lineTo(-l1, -b1 - l1 * .8); g.moveTo(0, -b1); g.lineTo(l1, -b1 - l1 * .8);
+          g.moveTo(0, -b2); g.lineTo(-l2, -b2 - l2 * .8); g.moveTo(0, -b2); g.lineTo(l2, -b2 - l2 * .8);
+          g.stroke(); g.restore();
+        }
+      }
+      if (!darkMode) arms("rgba(110,140,178,.45)", SP * .11);
+      arms("rgba(255,255,255,1)", SP * .06);
+      g.beginPath(); g.arc(0, 0, SP * .07, 0, 6.283); g.fillStyle = "#fff"; g.fill();
+    }
+    return (sprites[key] = c);
+  }
+  function make(any){
+    var z = Math.random();                       /* 0 = 멀리, 1 = 가까이 */
+    var crystal = z > .55 && Math.random() < .55;
+    var r = crystal ? 4 + z * 6 : 1.4 + z * 3.2;
+    return {
+      x: Math.random() * W, y: any ? Math.random() * H : -14 - Math.random() * 40,
+      r: r, kind: crystal ? (Math.random() < .5 ? 1 : 2) : 0,
+      v: 18 + z * 34 + Math.random() * 10,        /* 떨어지는 속도 (px/초) */
+      sway: 10 + Math.random() * 26,              /* 좌우로 흔들리는 폭 */
+      ph: Math.random() * 6.283, fq: .5 + Math.random() * 1.1,
+      rot: Math.random() * 6.283, spin: (Math.random() - .5) * 1.6,
+      o: .55 + z * .45
+    };
+  }
   function size(){
     dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    var want = Math.min(90, Math.round(W * H / 7000));
+    var want = Math.min(150, Math.round(W * H / 3200));
     while (flakes.length < want) flakes.push(make(true));
     flakes.length = want;
-    if (reduce) draw();
+    if (reduce) draw(0);
   }
-  function make(any){
-    var r = 1.3 + Math.random() * 2.6;
-    return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: r, v: 14 + r * 12 + Math.random() * 10, a: Math.random() * 6.28, w: .6 + Math.random() * 1.2 };
-  }
-  var dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)");
+  var wind = 0, time = 0;
   function draw(){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    var isDark = document.documentElement.getAttribute("data-theme") === "dark" || (dark && dark.matches && document.documentElement.getAttribute("data-theme") !== "light");
+    var dm = isDark();
     for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i];
-      if (!isDark) { ctx.beginPath(); ctx.arc(f.x, f.y + .4, f.r + .9, 0, 6.283); ctx.fillStyle = "rgba(120,148,182,.28)"; ctx.fill(); }
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fill();
+      var f = flakes[i], s = sprite(f.kind, dm), d = f.r * 2;
+      ctx.globalAlpha = f.o;
+      if (f.kind === 0) ctx.drawImage(s, f.x - f.r, f.y - f.r, d, d);
+      else {
+        var c = Math.cos(f.rot), sn = Math.sin(f.rot);
+        ctx.setTransform(dpr * c, dpr * sn, -dpr * sn, dpr * c, dpr * f.x, dpr * f.y);
+        ctx.drawImage(s, -f.r, -f.r, d, d);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
     }
+    ctx.globalAlpha = 1;
   }
   var last = 0, running = false;
   function tick(t){
-    var dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t;
+    var dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t; time += dt;
+    /* 가끔 부는 바람: 천천히 세졌다 약해짐 */
+    wind = Math.sin(time * .23) * 14 + Math.sin(time * .61 + 1.3) * 8;
     for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i]; f.a += dt * f.w; f.y += f.v * dt; f.x += Math.sin(f.a) * 12 * dt;
-      if (f.y > H + 6) { flakes[i] = make(false); }
-      if (f.x < -6) f.x = W + 6; else if (f.x > W + 6) f.x = -6;
+      var f = flakes[i];
+      f.ph += dt * f.fq;
+      f.y += f.v * dt;
+      f.x += (Math.cos(f.ph) * f.sway * f.fq + wind * (.5 + f.o * .7)) * dt;
+      f.rot += f.spin * dt;
+      if (f.y > H + 14) flakes[i] = make(false);
+      if (f.x < -14) f.x = W + 14; else if (f.x > W + 14) f.x = -14;
     }
     draw(); if (!document.hidden) requestAnimationFrame(tick); else { last = 0; running = false; }
   }
