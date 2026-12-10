@@ -17,9 +17,6 @@ on:
           - 지금 보내기
           - 채팅 ID 찾기
           - 시험 (보내지 않고 만들기만)
-  push:
-    branches: [claude/charming-hypatia-5h2cey]
-    paths: [news-briefing/**, .github/workflows/news-briefing.yml]
 
 permissions:
   contents: read
@@ -48,7 +45,7 @@ jobs:
         run: python briefing.py --chat-id
 
       - name: 시험 (보내지 않고 만들기만)
-        if: github.event.inputs.mode == '시험 (보내지 않고 만들기만)' || github.event_name == 'push'
+        if: github.event.inputs.mode == '시험 (보내지 않고 만들기만)'
         run: python briefing.py --dry-run
 
       - name: 뉴스 모아서 보내기
