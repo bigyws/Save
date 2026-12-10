@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="주차 QR">
+<title>잠시 주차 중</title>
+<script>
+  // 첫 버전(차량번호로 연락처 열기) QR은 원본 페이지로 보냄
+  if (/^#v1\./.test(location.hash)) location.replace('../parking-original/' + location.hash);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1115;
+    --bg2: #171a21;
+    --card: #1c2029;
+    --line: #2a2f3b;
+    --text: #f3f4f6;
+    --sub: #9aa1ad;
+    --accent: #ffc83d;
+    --accent-ink: #1a1400;
+    --ok: #3ddc97;
+    --bad: #ff5d5d;
+    --tg: #2aabee;
+    --plate-blue: #1f4fbf;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -200px, #232837 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    min-height: 100dvh;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: max(28px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .hidden { display: none !important; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; letter-spacing: .02em;
+    color: var(--accent);
+    background: rgba(255,200,61,.1);
+    border: 1px solid rgba(255,200,61,.25);
+    padding: 6px 12px; border-radius: 999px;
+  }
+  .p-mark {
+    width: 20px; height: 20px; border-radius: 6px;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; font-weight: 900; font-size: 13px;
+  }
+  h1 { font-size: 30px; line-height: 1.25; margin: 18px 0 8px; font-weight: 900; letter-spacing: -.02em; }
+  .lead { color: var(--sub); margin: 0 0 22px; font-size: 15px; }
+  .lead b { color: #fff; }
+  .note {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px; color: #d6d9df;
+    font-size: 15px; margin-bottom: 18px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .note .q { color: var(--accent); font-weight: 900; font-size: 18px; line-height: 1.2; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+  }
+  .card + .card { margin-top: 14px; }
+  label.lbl { display: block; font-size: 13px; font-weight: 700; color: var(--sub); margin: 0 0 8px; }
+  .field + .field { margin-top: 18px; }
+  .hint { font-size: 12.5px; color: var(--sub); margin-top: 8px; }
+
+  /* 번호판 */
+  .plate-view {
+    display: inline-flex; align-items: stretch; background: #fff; color: #111;
+    border: 2.5px solid #111; border-radius: 9px; overflow: hidden;
+    font-weight: 900; font-size: 20px; letter-spacing: .04em; margin-bottom: 14px;
+  }
+  .plate-view .band { width: 22px; background: var(--plate-blue); }
+  .plate-view span { padding: 4px 14px; }
+  .plate {
+    display: flex; align-items: stretch;
+    background: #fff; border-radius: 12px;
+    border: 3px solid #111; overflow: hidden;
+    box-shadow: inset 0 0 0 2px #fff, 0 6px 18px rgba(0,0,0,.35);
+  }
+  .plate:focus-within { box-shadow: inset 0 0 0 2px #fff, 0 0 0 4px rgba(255,200,61,.45); }
+  .plate .band {
+    width: 34px; background: var(--plate-blue); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; letter-spacing: .05em; gap: 4px;
+  }
+  .plate .band i {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: conic-gradient(#e33 0 50%, #2457c5 0 100%);
+    border: 1.5px solid #fff; display: block;
+  }
+  .plate input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    font: 900 28px/1 "Noto Sans KR", sans-serif; color: #111;
+    text-align: center; letter-spacing: .04em; padding: 15px 8px;
+  }
+  .plate input::placeholder { color: #c4c7cc; font-weight: 700; }
+
+  /* 전화번호 입력 */
+  .tel-in {
+    width: 100%; background: #fff; color: #111; border: 0; outline: 0;
+    border-radius: 14px; padding: 16px 14px; text-align: center;
+    font: 900 28px/1 "Noto Sans KR", sans-serif; letter-spacing: .03em;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+  .tel-in::placeholder { color: #c4c7cc; font-weight: 700; }
+  .tel-in:focus { box-shadow: 0 0 0 4px rgba(255,200,61,.45); }
+  .shake { animation: shake .45s; }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-8px); }
+    40%, 60% { transform: translateX(8px); }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--bg2); color: #d6d9df;
+    border-radius: 999px; padding: 9px 14px; font: 500 14px "Noto Sans KR", sans-serif; cursor: pointer;
+  }
+  .chip.on { background: rgba(255,200,61,.14); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+  .input {
+    width: 100%; background: var(--bg2); border: 1px solid var(--line);
+    color: var(--text); border-radius: 12px; padding: 14px 14px;
+    font: 500 16px "Noto Sans KR", sans-serif; outline: 0;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,200,61,.2); }
+  textarea.input { resize: none; font-size: 14px; font-family: ui-monospace, Menlo, monospace; }
+
+  .btn {
+    width: 100%; border: 0; cursor: pointer;
+    border-radius: 14px; padding: 16px; margin-top: 20px;
+    font: 700 17px "Noto Sans KR", sans-serif;
+    background: var(--accent); color: var(--accent-ink);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .08s, filter .15s;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { filter: grayscale(1) brightness(.6); cursor: default; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.dark { background: var(--bg2); color: var(--text); border: 1px solid var(--line); }
+  .btn.tg { background: var(--tg); color: #fff; }
+  .btn.sm { padding: 12px; font-size: 15px; margin-top: 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row .btn { margin-top: 10px; }
+
+  .msg { min-height: 22px; margin-top: 12px; font-size: 14px; text-align: center; font-weight: 500; }
+  .msg.bad { color: var(--bad); }
+  .msg.ok { color: var(--ok); }
+
+  .reveal { text-align: center; animation: pop .35s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  .check {
+    width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px;
+    background: rgba(61,220,151,.12); color: var(--ok);
+    display: grid; place-items: center; font-size: 30px; font-weight: 900;
+  }
+  .big { font-size: 24px; font-weight: 900; margin: 0 0 6px; }
+  .sub { color: var(--sub); font-size: 14px; }
+
+  /* 설정 단계 */
+  .step { position: relative; }
+  .step .num {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(255,200,61,.15); color: var(--accent); font-weight: 900; font-size: 13px; margin-right: 8px;
+  }
+  .step h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; }
+  .step.done h2 .num { background: var(--ok); color: #062; }
+  .step.locked { opacity: .45; pointer-events: none; }
+  .step ol { margin: 0 0 4px; padding-left: 20px; color: #d6d9df; font-size: 14px; }
+  .step ol li { margin-bottom: 4px; }
+  .step code { background: var(--bg2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+  .done-line { color: var(--ok); font-size: 14px; font-weight: 700; margin-top: 10px; }
+
+  .qrbox { background: #fff; border-radius: 16px; padding: 16px; width: 240px; margin: 4px auto 14px; }
+  .qrbox svg { width: 100%; height: auto; display: block; }
+  .link {
+    font-size: 12px; color: var(--sub); word-break: break-all;
+    background: var(--bg2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; text-align: left; margin-top: 12px;
+  }
+  .steps { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: s; text-align: left; }
+  .steps li {
+    counter-increment: s; position: relative; padding-left: 34px;
+    color: #d6d9df; font-size: 14px; margin-bottom: 10px;
+  }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 0;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(255,200,61,.15); color: var(--accent);
+    font-size: 12px; font-weight: 900; display: grid; place-items: center;
+  }
+
+  .install {
+    margin-top: 16px; display: flex; gap: 14px; align-items: center;
+    background: linear-gradient(135deg, rgba(255,200,61,.12), rgba(255,200,61,.04));
+    border: 1px solid rgba(255,200,61,.3); border-radius: var(--radius); padding: 16px;
+  }
+  .install img { width: 52px; height: 52px; border-radius: 13px; flex: none; }
+  .install b { display: block; font-size: 16px; }
+  .install p { margin: 2px 0 0; font-size: 13px; color: #cfd3da; }
+  .install .btn { margin-top: 12px; padding: 12px; font-size: 15px; }
+  .ios-steps { margin: 10px 0 0; font-size: 13.5px; color: #e6e8ec; }
+  .ios-steps span { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; background: #2b3140; margin: 0 2px; font-weight: 700; }
+
+
+  /* 그림 안내 */
+  details.guide { margin: 12px 0 4px; background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  details.guide summary {
+    list-style: none; cursor: pointer; padding: 13px 14px; font-weight: 700; font-size: 15px;
+    display: flex; align-items: center; justify-content: space-between; color: var(--accent);
+  }
+  details.guide summary::-webkit-details-marker { display: none; }
+  details.guide summary::after { content: '펼치기 ▾'; font-size: 12.5px; color: var(--sub); font-weight: 500; }
+  details.guide[open] summary::after { content: '접기 ▴'; }
+  .gallery {
+    display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 4px 14px 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .gallery::-webkit-scrollbar { display: none; }
+  .slide { flex: 0 0 236px; scroll-snap-align: center; }
+  .slide .cap { font-size: 13.5px; color: #e6e8ec; margin-top: 10px; line-height: 1.45; min-height: 40px; }
+  .slide .cap b.n {
+    display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: 11.5px; margin-right: 6px; vertical-align: 1px;
+  }
+  .dots { display: flex; justify-content: center; gap: 6px; padding: 0 0 12px; }
+  .dots i { width: 6px; height: 6px; border-radius: 3px; background: #3a4150; transition: all .2s; }
+  .dots i.on { width: 18px; background: var(--accent); }
+  .swipe-hint { text-align: center; font-size: 12px; color: var(--sub); margin: -4px 0 10px; }
+
+  .phone-m {
+    width: 236px; height: 400px; border-radius: 30px; background: #000; padding: 9px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1.5px #333; position: relative;
+  }
+  .phone-m .scr { width: 100%; height: 100%; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: #dfe7d6; position: relative; }
+  .phone-m .scr.web { background: #0f1115; }
+  .phone-m .bar { background: #fff; color: #111; display: flex; align-items: center; gap: 8px; padding: 18px 10px 8px; border-bottom: 1px solid #e5e5e5; }
+  .phone-m .bar .back { color: #2a8bd8; font-size: 18px; line-height: 1; }
+  .phone-m .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 13px; flex: none; }
+  .phone-m .nm { font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+  .phone-m .nm small { display: block; font-weight: 400; color: #8a8f96; font-size: 10px; }
+  .phone-m .vf { display: inline-grid; place-items: center; width: 12px; height: 12px; background: #2a8bd8; color: #fff; border-radius: 50%; font-size: 8px; margin-left: 3px; vertical-align: 0; }
+  .phone-m .chat { flex: 1; padding: 10px 8px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-end; overflow: hidden; }
+  .bub { max-width: 86%; padding: 6px 9px; border-radius: 12px; font-size: 11px; line-height: 1.4; color: #111; background: #fff; align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 1px 1px rgba(0,0,0,.08); word-break: break-all; }
+  .bub.me { align-self: flex-end; background: #e1fec6; border-radius: 12px; border-bottom-right-radius: 4px; }
+  .bub .ko { display: block; color: #7a7f86; font-size: 10px; margin-top: 3px; }
+  .bub .tok { background: #fff3c4; border-radius: 4px; padding: 1px 3px; font-family: ui-monospace, Menlo, monospace; color: #2a6bd8; outline: 2px solid #ffc83d; }
+  .bub .ibtn { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+  .bub .ibtn span { background: rgba(42,139,216,.12); color: #2a8bd8; border-radius: 6px; text-align: center; padding: 4px 0; font-weight: 700; }
+  .phone-m .foot { background: #fff; padding: 8px 8px 14px; border-top: 1px solid #e5e5e5; }
+  .phone-m .start { background: #fff; color: #2a8bd8; font-weight: 900; text-align: center; font-size: 13px; padding: 10px; border-radius: 10px; outline: 3px solid #ffc83d; animation: glow 1.4s infinite; }
+  .phone-m .typing { display: flex; gap: 6px; align-items: center; }
+  .phone-m .typing span { flex: 1; background: #f1f1f1; border-radius: 16px; padding: 7px 10px; font-size: 11px; color: #111; }
+  .phone-m .typing i { width: 26px; height: 26px; border-radius: 50%; background: #2a8bd8; color: #fff; display: grid; place-items: center; font-style: normal; font-size: 12px; }
+  .phone-m .tap { position: absolute; font-size: 26px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); animation: tap 1.4s infinite; pointer-events: none; }
+  @keyframes glow { 50% { outline-color: rgba(255,200,61,.25); } }
+  @keyframes tap { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(-3px,-5px) scale(.92); } }
+  .phone-m .wb { padding: 22px 12px; color: #f3f4f6; font-size: 11px; }
+  .phone-m .wb .t { font-weight: 900; font-size: 13px; margin-bottom: 8px; }
+  .phone-m .wb .in { background: #171a21; border: 1px solid #2a2f3b; border-radius: 8px; padding: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: #cfd3da; word-break: break-all; outline: 2px solid #ffc83d; }
+  .phone-m .wb .b { margin-top: 8px; background: #ffc83d; color: #1a1400; border-radius: 8px; text-align: center; padding: 8px; font-weight: 700; }
+  .phone-m .wb .b.tg { background: #2aabee; color: #fff; }
+  .phone-m .wb .ok { color: #3ddc97; text-align: center; margin-top: 8px; font-weight: 700; }
+  footer { margin-top: auto; padding-top: 28px; text-align: center; color: #5f6673; font-size: 12px; }
+  footer a { color: #7d8492; }
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2.5px solid rgba(0,0,0,.25); border-top-color: currentColor;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: #fff; color: #111; font-weight: 700; font-size: 14px;
+    padding: 10px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+    white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    transition: all .25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 방문자 화면: 내 번호 남기기 ============ -->
+  <section id="visit" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>주차 연락</span></div>
+    <h1>잠시 주차 중입니다</h1>
+    <p class="lead" id="visitLead">차를 빼야 하시면 <b>내 전화번호</b>를 남겨 주세요. 차주에게 바로 알림이 가고, 차주가 전화나 문자로 연락드립니다.</p>
+
+    <div class="note"><span class="q">“</span><span id="ownerNote"></span></div>
+
+    <div class="card" id="visitCard">
+      <form id="visitForm" autocomplete="off">
+        <div style="text-align:center"><div class="plate-view hidden" id="plateView"><div class="band"></div><span id="plateText"></span></div></div>
+        <label class="lbl" for="visitorPhone">내 전화번호</label>
+        <input class="tel-in" id="visitorPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
+        <div class="field" style="margin-top:18px">
+          <label class="lbl">전할 말</label>
+          <div class="chips" id="chips">
+            <button type="button" class="chip on">차 좀 빼주세요</button>
+            <button type="button" class="chip">출차하려고 해요</button>
+            <button type="button" class="chip">급해요, 빨리 부탁드려요</button>
+            <button type="button" class="chip">공사·작업 때문에요</button>
+          </div>
+        </div>
+        <button class="btn" id="sendBtn" type="submit">🔔 차주에게 알리기</button>
+        <div class="msg" id="visitMsg"></div>
+        <div class="hint" style="text-align:center">입력한 번호는 차주에게만 전달되고 어디에도 저장되지 않습니다.</div>
+      </form>
+    </div>
+
+    <div class="card reveal hidden" id="sentCard">
+      <div class="check">✓</div>
+      <p class="big">차주에게 알렸어요</p>
+      <p class="sub" id="sentSub">곧 전화나 문자로 연락드릴 거예요.<br>잠시만 기다려 주세요.</p>
+      <div class="hidden" id="ownerContact">
+        <p class="sub" style="margin:18px 0 0;color:#d6d9df">급하시면 차주에게 바로 연락하셔도 돼요.</p>
+        <div class="row">
+          <a class="btn" id="ownerCallBtn" href="#">📞 전화하기</a>
+          <a class="btn dark" id="ownerSmsBtn" href="#">💬 문자하기</a>
+        </div>
+      </div>
+      <button class="btn ghost" id="resendBtn" type="button" disabled>다시 알리기</button>
+    </div>
+  </section>
+
+  <!-- ============ 차주 화면: 텔레그램 연결 + QR 만들기 ============ -->
+  <section id="setup" class="hidden">
+    <div><span class="badge"><span class="p-mark">P</span>주차 연락 QR</span></div>
+    <h1>내 차 주차 QR<br>만들기</h1>
+    <p class="lead">QR을 찍은 사람이 <b>자기 전화번호</b>를 남기면 내 텔레그램으로 바로 알림이 와요. 알림에서 눌러서 <b>전화·문자</b>를 할 수 있어요. 원하면 번호를 남긴 사람이 나에게 바로 전화하게 할 수도 있어요.</p>
+
+    <div id="wizard">
+      <div class="card step" id="step1">
+        <h2><span class="num">1</span>텔레그램 알림 봇 만들기</h2>
+        <ol>
+          <li>폰에 <b>텔레그램</b> 앱을 설치하고 가입하세요.</li>
+          <li>아래 버튼으로 <b>BotFather</b>를 열고 <code>/newbot</code>을 보내세요.</li>
+          <li>봇 이름(예: 내차 주차알림)과 아이디(예: mycar_parking_bot, 끝이 bot)를 보내세요.</li>
+          <li>받은 <b>토큰</b>(숫자:영문 긴 글자)을 복사해 아래에 붙여넣으세요.</li>
+        </ol>
+        <details class="guide" id="guide1" open><summary>📱 그림으로 따라하기</summary><div class="gallery" data-guide="1"></div><div class="swipe-hint">← 옆으로 넘겨 보세요 →</div><div class="dots"></div></details>
+        <a class="btn tg sm" href="https://t.me/BotFather" target="_blank" rel="noopener">BotFather 열기</a>
+        <div class="field" style="margin-top:14px">
+          <textarea class="input" id="tokenIn" rows="2" placeholder="123456789:AAH...토큰 붙여넣기" spellcheck="false" autocapitalize="off"></textarea>
+        </div>
+        <button class="btn sm" id="tokenBtn" type="button">토큰 확인</button>
+        <div class="msg" id="step1Msg"></div>
+      </div>
+
+      <div class="card step locked" id="step2">
+        <h2><span class="num">2</span>내 봇과 연결하기</h2>
+        <ol>
+          <li>아래 버튼으로 <b id="botNameLbl">내 봇</b>을 열고 <b>시작(START)</b>을 누르세요.</li>
+          <li>다시 이 화면으로 와서 <b>연결 확인</b>을 누르세요.</li>
+        </ol>
+        <details class="guide" id="guide2" open><summary>📱 그림으로 따라하기</summary><div class="gallery" data-guide="2"></div><div class="swipe-hint">← 옆으로 넘겨 보세요 →</div><div class="dots"></div></details>
+        <a class="btn tg sm" id="openBotBtn" href="#" target="_blank" rel="noopener">내 봇 열기</a>
+        <button class="btn sm" id="linkBtn" type="button">연결 확인</button>
+        <div class="msg" id="step2Msg"></div>
+      </div>
+
+      <div class="card step locked" id="step3">
+        <h2><span class="num">3</span>차량 정보</h2>
+        <div class="field">
+          <label class="lbl" for="setupPlate">내 차량번호 (알림과 QR 화면에 표시)</label>
+          <div class="plate">
+            <div class="band"><i></i>KOR</div>
+            <input id="setupPlate" placeholder="12가 3456" maxlength="14" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="setupPhone">내 전화번호 (선택)</label>
+          <input class="input" id="setupPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="13">
+          <div class="hint">넣으면 상대가 <b>자기 번호를 남긴 뒤에</b> 나에게 바로 전화·문자할 수 있어요. 비워 두면 내 번호는 어디에도 나오지 않아요. 안심번호(050…)도 됩니다.</div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="setupNote">한마디 (QR 찍으면 먼저 보여요)</label>
+          <input class="input" id="setupNote" maxlength="60" value="잠시 주차합니다. 번호 남겨주시면 바로 연락드릴게요.">
+        </div>
+        <button class="btn" id="makeBtn" type="button">저장하고 QR 만들기</button>
+        <div class="msg" id="step3Msg"></div>
+      </div>
+    </div>
+
+    <div class="card reveal hidden" id="qrCard">
+      <div class="sub" id="qrPlateLabel"></div>
+      <div class="qrbox" id="qrBox"></div>
+      <div class="row">
+        <button class="btn" id="saveCardBtn" type="button">⬇ 주차카드 저장</button>
+        <button class="btn dark" id="saveQrBtn" type="button">⬇ QR만 저장</button>
+      </div>
+      <div class="row">
+        <button class="btn dark" id="testSendBtn" type="button">🔔 테스트 알림</button>
+        <a class="btn dark" id="previewBtn" href="#" target="_blank" rel="noopener">미리 보기</a>
+      </div>
+      <ol class="steps">
+        <li><b>주차카드 저장</b>을 눌러 그림을 받고 인쇄하세요.</li>
+        <li>대시보드 위, 앞유리 안쪽에 QR이 밖에서 보이게 두세요.</li>
+        <li>누군가 번호를 남기면 텔레그램 알림이 와요. 알림의 <b>전화하기·문자하기</b>를 누르세요.</li>
+      </ol>
+      <div class="link" id="linkOut"></div>
+      <div class="row">
+        <button class="btn ghost" id="copyLinkBtn" type="button">링크 복사</button>
+        <button class="btn ghost" id="editBtn" type="button">다시 만들기</button>
+      </div>
+    </div>
+
+    <div class="install hidden" id="installCard">
+      <img src="icon-192.png" alt="">
+      <div style="flex:1">
+        <b>폰에 앱으로 설치하기</b>
+        <p>홈 화면에 <b style="display:inline;font-size:inherit;color:var(--accent)">주차 QR</b> 아이콘이 생겨서 바로 열 수 있어요.</p>
+        <button class="btn hidden" id="installBtn" type="button">홈 화면에 앱 추가</button>
+        <div class="ios-steps hidden" id="iosSteps">Safari 아래 <span>공유 ⬆</span> → <span>홈 화면에 추가</span> 를 누르세요.<br><small style="color:var(--sub)">앱으로 연 뒤 한 번 더 저장하면 앱에서 내 QR이 바로 보여요.</small></div>
+        <div class="ios-steps hidden" id="otherSteps">브라우저 메뉴 <span>⋮</span> → <span>홈 화면에 추가</span> 또는 <span>앱 설치</span> 를 누르세요.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span id="footVisit" class="hidden">차주의 전화번호는 공개되지 않습니다.<br></span>
+    <a href="./" id="makeOwnLink">나도 주차 QR 만들기</a>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const VERSION = 'v2';
+  const STORE_KEY = 'parking-qr-owner-v2';
+  const DEFAULT_NOTE = '잠시 주차합니다. 번호 남겨주시면 바로 연락드릴게요.';
+  const COOLDOWN = 60; // 같은 폰에서 다시 알리기까지 기다리는 초
+  const TG = 'https://api.telegram.org/bot';
+
+  /* ---------- 공통 ---------- */
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function b64u(str) {
+    let s = '';
+    enc.encode(str).forEach((b) => (s += String.fromCharCode(b)));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64u(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return dec.decode(out);
+  }
+  function normPlate(raw) {
+    const s = String(raw || '').replace(/[\s\-·.]/g, '').toUpperCase();
+    const m = s.match(/(\d{2,3})([가-힣])(\d{4})$/);
+    return m ? m[1] + m[2] + m[3] : s;
+  }
+  function prettyPlate(raw) {
+    const p = normPlate(raw);
+    const m = p.match(/^(\d{2,3}[가-힣])(\d{4})$/);
+    return m ? m[1] + ' ' + m[2] : p;
+  }
+  function digitsOf(raw) { return String(raw || '').replace(/\D/g, ''); }
+  function prettyPhone(raw) {
+    const d = digitsOf(raw);
+    if (/^02\d{7,8}$/.test(d)) return d.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    if (/^050\d{8,9}$/.test(d)) return d.replace(/^(050\d)(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    if (/^0\d{9,10}$/.test(d)) return d.replace(/^(0\d{2})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    return d;
+  }
+  function isPhone(raw) { return /^(01\d{8,9}|02\d{7,8}|0[3-9]\d{8,9}|050\d{8,9})$/.test(digitsOf(raw)); }
+  function liveFormat(input) {
+    const d = digitsOf(input.value).slice(0, 11);
+    let v = d;
+    if (d.startsWith('02')) v = d.length > 9 ? d.replace(/^(02)(\d{4})(\d+)/, '$1-$2-$3') : d.length > 5 ? d.replace(/^(02)(\d{3})(\d+)/, '$1-$2-$3') : d.length > 2 ? d.replace(/^(02)(\d+)/, '$1-$2') : d;
+    else v = d.length > 10 ? d.replace(/^(\d{3})(\d{4})(\d+)/, '$1-$2-$3') : d.length > 6 ? d.replace(/^(\d{3})(\d{3})(\d+)/, '$1-$2-$3') : d.length > 3 ? d.replace(/^(\d{3})(\d+)/, '$1-$2') : d;
+    input.value = v;
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function setBusy(btn, busy, label, busyLabel) {
+    btn.disabled = busy;
+    btn.innerHTML = busy ? `<span class="spinner"></span>${busyLabel || '확인 중…'}` : label;
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    }
+  }
+  function baseUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+
+  /* ---------- 텔레그램 ---------- */
+  // 폼 형식으로 보내서 브라우저의 사전 확인(preflight) 없이 바로 전송
+  async function tg(token, method, params) {
+    const body = new URLSearchParams();
+    Object.entries(params || {}).forEach(([k, v]) => body.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v)));
+    const res = await fetch(TG + token + '/' + method, { method: 'POST', body });
+    const json = await res.json().catch(() => ({ ok: false, description: 'bad response' }));
+    if (!json.ok) { const err = new Error(json.description || 'telegram error'); err.code = json.error_code; throw err; }
+    return json.result;
+  }
+  function timeText() {
+    return new Date().toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  }
+  function sendAlert(cfg, phone, words, test) {
+    const d = digitsOf(phone);
+    const plate = cfg.p ? prettyPlate(cfg.p) : '';
+    const callUrl = baseUrl() + 'call.html#' + new URLSearchParams({ n: d, c: plate }).toString();
+    const text =
+      (test ? '🧪 <b>테스트 알림</b>\n\n' : '') +
+      `🚗 <b>차 빼주세요!</b>\n\n` +
+      (plate ? `차량  <b>${escapeHtml(plate)}</b>\n` : '') +
+      `요청한 분  <b>${escapeHtml(prettyPhone(d))}</b>\n` +
+      `전할 말  ${escapeHtml(words)}\n` +
+      `시간  ${escapeHtml(timeText())}\n\n` +
+      `👇 눌러서 바로 전화·문자하세요`;
+    return tg(cfg.t, 'sendMessage', {
+      chat_id: cfg.c,
+      text,
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[
+        { text: '📞 전화하기', url: callUrl + '&a=call' },
+        { text: '💬 문자하기', url: callUrl + '&a=sms' }
+      ]] }
+    });
+  }
+
+  /* ---------- QR 주소 ---------- */
+  function buildUrl(cfg, note) {
+    let h = VERSION + '.' + b64u(JSON.stringify(cfg));
+    if (note && note !== DEFAULT_NOTE) h += '.' + b64u(note);
+    return baseUrl() + '#' + h;
+  }
+  function parseHash() {
+    const parts = location.hash.replace(/^#/, '').split('.');
+    if (parts[0] !== VERSION || !parts[1]) return null;
+    try {
+      const cfg = JSON.parse(unb64u(parts[1]));
+      if (!cfg.t || !cfg.c) return null;
+      let note = DEFAULT_NOTE;
+      if (parts[2]) { try { note = unb64u(parts[2]); } catch (e) {} }
+      return { cfg, note };
+    } catch (e) { return null; }
+  }
+
+  /* ---------- QR 그림 ---------- */
+  function makeQr(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr; }
+  function qrToCanvas(qr, size, margin) {
+    const n = qr.getModuleCount();
+    const cell = Math.floor((size - margin * 2) / n);
+    const real = cell * n + margin * 2;
+    const c = document.createElement('canvas');
+    c.width = c.height = real;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, real, real);
+    g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
+      if (qr.isDark(r, col)) g.fillRect(margin + col * cell, margin + r * cell, cell, cell);
+    }
+    return c;
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  async function drawParkingCard(qr) {
+    try { await document.fonts.load('900 80px "Noto Sans KR"'); await document.fonts.load('500 40px "Noto Sans KR"'); } catch (e) {}
+    const W = 1200, H = 1700;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const F = '"Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1d2230'); grad.addColorStop(1, '#0d0f14');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+    g.fillStyle = '#ffc83d'; roundRect(g, 90, 100, 120, 120, 28); g.fill();
+    g.fillStyle = '#1a1400'; g.font = `900 92px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('P', 150, 164);
+    g.textAlign = 'left'; g.fillStyle = '#ffc83d'; g.font = `700 40px ${F}`;
+    g.fillText('PARKING CONTACT', 240, 162);
+
+    // 큰 문구(두 줄): 길면 글씨 크기를 줄여 카드 폭에 맞춤
+    const title = ['죄송합니다.', '금방 달려갈게요.'], sub = 'QR 찍어 주시면 바로 빼드릴게요';
+    let ts = 112;
+    g.textBaseline = 'alphabetic';
+    const widest = () => Math.max(...title.map((t) => g.measureText(t).width));
+    do { g.font = `900 ${ts}px ${F}`; } while (widest() > W - 180 && (ts -= 4) > 60);
+    g.fillStyle = '#ffffff';
+    title.forEach((t, i) => g.fillText(t, 90, 375 + i * Math.round(ts * 1.12)));
+    g.fillStyle = '#c3c8d1'; g.font = `500 58px ${F}`;
+    g.fillText(sub, 90, 375 + Math.round(ts * 1.12) + 76);
+
+    const qs = 640, qx = (W - qs) / 2, qy = 640;
+    g.fillStyle = '#ffffff'; roundRect(g, qx, qy, qs, qs, 44); g.fill();
+    const qc = qrToCanvas(qr, qs - 80, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(qc, qx + (qs - qc.width) / 2, qy + (qs - qc.height) / 2);
+
+    g.textAlign = 'center';
+    // 단계 안내: 큰 흰 글씨 두 줄
+    const steps = ['① QR 찍기', '② 내 번호 남기기'];
+    let ss = 116;
+    do { g.font = `900 ${ss}px ${F}`; } while (Math.max(...steps.map((t) => g.measureText(t).width)) > W - 160 && (ss -= 4) > 60);
+    g.fillStyle = '#ffffff';
+    const sw = Math.max(...steps.map((t) => g.measureText(t).width));
+    g.textAlign = 'left';
+    steps.forEach((t, i) => g.fillText(t, (W - sw) / 2, 1455 + i * Math.round(ss * 1.15)));
+    return c;
+  }
+  function downloadCanvas(canvas, name) {
+    canvas.toBlob((blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+  }
+
+  /* ---------- 방문자 화면 ---------- */
+  function startVisit({ cfg, note }) {
+    $('visit').classList.remove('hidden');
+    $('footVisit').classList.remove('hidden');
+    $('ownerNote').textContent = note;
+    if (cfg.p) { $('plateText').textContent = prettyPlate(cfg.p); $('plateView').classList.remove('hidden'); }
+    const ownerNum = digitsOf(cfg.n);
+    if (ownerNum) {
+      $('visitLead').innerHTML = '차를 빼야 하시면 <b>내 전화번호</b>를 남겨 주세요. 차주에게 알림이 가고, 남기신 뒤에는 <b>차주에게 바로 전화</b>할 수도 있어요.';
+      $('footVisit').classList.add('hidden');
+    }
+
+    const phoneIn = $('visitorPhone');
+    const msg = $('visitMsg');
+    const btn = $('sendBtn');
+    const coolKey = 'parking-sent-' + cfg.c;
+    let words = '차 좀 빼주세요';
+    let timer = null;
+
+    try { const last = localStorage.getItem('parking-my-phone'); if (last) phoneIn.value = prettyPhone(last); } catch (e) {}
+
+    $('chips').addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip'); if (!chip) return;
+      document.querySelectorAll('#chips .chip').forEach((c) => c.classList.remove('on'));
+      chip.classList.add('on'); words = chip.textContent;
+    });
+    phoneIn.addEventListener('input', () => { liveFormat(phoneIn); msg.textContent = ''; msg.className = 'msg'; });
+
+    function secondsLeft() {
+      let last = 0; try { last = +localStorage.getItem(coolKey) || 0; } catch (e) {}
+      return Math.max(0, Math.ceil((last + COOLDOWN * 1000 - Date.now()) / 1000));
+    }
+    function showSent() {
+      if (ownerNum) {
+        const mine = prettyPhone(phoneIn.value || '');
+        const body = encodeURIComponent(`안녕하세요, ${cfg.p ? prettyPlate(cfg.p) + ' ' : ''}차량 앞입니다. 차를 잠시 빼주실 수 있을까요?${mine ? ' 제 번호는 ' + mine + ' 입니다.' : ''}`);
+        $('ownerCallBtn').href = 'tel:' + ownerNum;
+        $('ownerSmsBtn').href = `sms:${ownerNum}?&body=${body}`;
+        $('ownerContact').classList.remove('hidden');
+      }
+      $('visitCard').classList.add('hidden');
+      $('sentCard').classList.remove('hidden');
+      const rb = $('resendBtn');
+      clearInterval(timer);
+      const tick = () => {
+        const left = secondsLeft();
+        rb.disabled = left > 0;
+        rb.textContent = left > 0 ? `다시 알리기 (${left}초 뒤)` : '다시 알리기';
+        if (!left) clearInterval(timer);
+      };
+      tick(); timer = setInterval(tick, 1000);
+    }
+    $('resendBtn').onclick = () => {
+      $('sentCard').classList.add('hidden');
+      $('visitCard').classList.remove('hidden');
+    };
+
+    $('visitForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isPhone(phoneIn.value)) {
+        msg.textContent = '전화번호를 정확히 입력해 주세요.'; msg.className = 'msg bad';
+        phoneIn.classList.remove('shake'); void phoneIn.offsetWidth; phoneIn.classList.add('shake');
+        return;
+      }
+      const left = secondsLeft();
+      if (left > 0) { msg.textContent = `방금 알렸어요. ${left}초 뒤에 다시 알릴 수 있어요.`; msg.className = 'msg bad'; return; }
+      phoneIn.blur();
+      setBusy(btn, true, '🔔 차주에게 알리기', '알리는 중…');
+      try {
+        await sendAlert(cfg, phoneIn.value, words, false);
+        try { localStorage.setItem(coolKey, String(Date.now())); localStorage.setItem('parking-my-phone', digitsOf(phoneIn.value)); } catch (e) {}
+        if (navigator.vibrate) navigator.vibrate(30);
+        showSent();
+      } catch (err) {
+        msg.className = 'msg bad';
+        msg.textContent = err.code === 429 ? '잠시 후 다시 시도해 주세요.'
+          : err.code ? '알림을 보내지 못했어요. 차주의 알림 설정에 문제가 있어요.'
+          : '인터넷 연결을 확인하고 다시 시도해 주세요.';
+      } finally {
+        setBusy(btn, false, '🔔 차주에게 알리기');
+      }
+    });
+  }
+
+  /* ---------- 차주 화면 ---------- */
+  function startSetup() {
+    $('setup').classList.remove('hidden');
+    $('makeOwnLink').classList.add('hidden');
+    let st = {};
+    try { st = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) {}
+    const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {} };
+
+    function stepState() {
+      const s1 = !!(st.token && st.bot), s2 = s1 && !!st.chat;
+      $('step1').classList.toggle('done', s1);
+      $('step2').classList.toggle('locked', !s1);
+      $('step2').classList.toggle('done', s2);
+      $('step3').classList.toggle('locked', !s2);
+      $('guide1').open = !s1;
+      $('guide2').open = s1 && !s2;
+      if (s1) {
+        $('tokenIn').value = st.token;
+        $('botNameLbl').textContent = '@' + st.bot;
+        $('openBotBtn').href = 'https://t.me/' + st.bot + '?start=parking';
+        $('step1Msg').className = 'msg ok'; $('step1Msg').textContent = `✓ @${st.bot} 확인됨`;
+      }
+      if (s2) { $('step2Msg').className = 'msg ok'; $('step2Msg').textContent = `✓ ${st.chatName || '내 텔레그램'}에 연결됨`; }
+      if (st.plate) $('setupPlate').value = st.plate;
+      if (st.note) $('setupNote').value = st.note;
+      if (st.phone) $('setupPhone').value = prettyPhone(st.phone);
+    }
+    stepState();
+    if (st.url) showQr();
+
+    $('tokenBtn').onclick = async () => {
+      const token = $('tokenIn').value.trim().replace(/\s/g, '');
+      const m1 = $('step1Msg');
+      if (!/^\d{5,}:[\w-]{30,}$/.test(token)) { m1.className = 'msg bad'; m1.textContent = '토큰 모양이 아니에요. BotFather가 준 긴 글자를 그대로 붙여넣어 주세요.'; return; }
+      setBusy($('tokenBtn'), true, '토큰 확인');
+      try {
+        const me = await tg(token, 'getMe');
+        if (st.token !== token) { st.chat = null; st.url = null; }
+        st.token = token; st.bot = me.username; save();
+        stepState();
+        toast('봇을 확인했어요');
+      } catch (err) {
+        m1.className = 'msg bad';
+        m1.textContent = err.code === 401 || err.code === 404 ? '토큰이 맞지 않아요. 다시 복사해 주세요.' : '확인하지 못했어요. 인터넷 연결을 확인해 주세요.';
+      } finally { setBusy($('tokenBtn'), false, '토큰 확인'); }
+    };
+
+    $('linkBtn').onclick = async () => {
+      const m2 = $('step2Msg');
+      setBusy($('linkBtn'), true, '연결 확인');
+      try {
+        const ups = await tg(st.token, 'getUpdates', { limit: 100, allowed_updates: ['message'] });
+        const hit = ups.map((u) => u.message).filter((m) => m && m.chat && m.chat.type === 'private').pop();
+        if (!hit) { m2.className = 'msg bad'; m2.textContent = '아직 메시지가 없어요. 봇을 열고 시작(START)을 누른 뒤 다시 눌러 주세요.'; return; }
+        st.chat = hit.chat.id;
+        st.chatName = [hit.chat.first_name, hit.chat.last_name].filter(Boolean).join(' ') || hit.chat.username || '';
+        await tg(st.token, 'sendMessage', { chat_id: st.chat, text: '✅ 주차 QR 알림이 연결됐어요!\n누군가 QR을 찍고 번호를 남기면 여기로 알려드릴게요.' });
+        save(); stepState();
+        toast('연결됐어요! 텔레그램을 확인하세요');
+      } catch (err) {
+        m2.className = 'msg bad';
+        m2.textContent = err.code === 409 ? '이 봇에 다른 설정(웹훅)이 있어요. 새 봇을 만들어 주세요.' : '연결하지 못했어요. 다시 시도해 주세요.';
+      } finally { setBusy($('linkBtn'), false, '연결 확인'); }
+    };
+
+    $('setupPhone').addEventListener('input', (e) => liveFormat(e.target));
+    $('makeBtn').onclick = () => {
+      const m3 = $('step3Msg');
+      const plateRaw = $('setupPlate').value.trim();
+      if (plateRaw && !/^\d{2,3}[가-힣]\d{4}$/.test(normPlate(plateRaw))) { m3.className = 'msg bad'; m3.textContent = '차량번호를 확인해 주세요. 예) 12가 3456'; return; }
+      st.plate = plateRaw ? prettyPlate(plateRaw) : '';
+      st.note = $('setupNote').value.trim() || DEFAULT_NOTE;
+      const ph = $('setupPhone').value.trim();
+      if (ph && !isPhone(ph)) { m3.className = 'msg bad'; m3.textContent = '내 전화번호를 확인해 주세요. 비워 두셔도 돼요.'; return; }
+      st.phone = ph ? digitsOf(ph) : '';
+      const cfg = { t: st.token, c: st.chat };
+      if (st.plate) cfg.p = normPlate(st.plate);
+      if (st.phone) cfg.n = st.phone;
+      st.url = buildUrl(cfg, st.note);
+      save(); showQr();
+      toast('저장했어요! QR이 만들어졌습니다');
+    };
+
+    function showQr() {
+      const qr = makeQr(st.url);
+      $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+      $('qrPlateLabel').textContent = (st.plate ? `내 차량 ${st.plate} · ` : '') + '이 QR을 찍으면 됩니다';
+      $('linkOut').textContent = st.url;
+      $('previewBtn').href = st.url;
+      $('wizard').classList.add('hidden');
+      $('qrCard').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    const fileName = (kind) => `${kind}_${(st.plate || 'parking').replace(/\s/g, '')}.png`;
+    $('saveCardBtn').onclick = async () => downloadCanvas(await drawParkingCard(makeQr(st.url)), fileName('주차카드'));
+    $('saveQrBtn').onclick = () => downloadCanvas(qrToCanvas(makeQr(st.url), 1000, 60), fileName('주차QR'));
+    $('copyLinkBtn').onclick = async () => { if (await copyText(st.url)) toast('링크를 복사했어요'); };
+    $('testSendBtn').onclick = async () => {
+      const b = $('testSendBtn');
+      setBusy(b, true, '🔔 테스트 알림', '보내는 중…');
+      try {
+        await sendAlert({ t: st.token, c: st.chat, p: st.plate ? normPlate(st.plate) : '' }, '010-0000-0000', '차 좀 빼주세요', true);
+        toast('텔레그램을 확인해 보세요');
+      } catch (e) { toast('보내지 못했어요'); }
+      finally { setBusy(b, false, '🔔 테스트 알림'); }
+    };
+    $('editBtn').onclick = () => {
+      $('qrCard').classList.add('hidden');
+      $('wizard').classList.remove('hidden');
+      stepState();
+    };
+  }
+
+  /* ---------- 그림 안내 ---------- */
+  const BF = { name: 'BotFather', sub: 'bot', color: '#2a8bd8', letter: 'B', vf: true };
+  const MY = { name: '내차 주차알림', sub: 'bot', color: '#e0a800', letter: 'P' };
+  const GUIDES = {
+    1: [
+      { who: BF, foot: 'start', tap: [150, 330], msgs: [{ t: 'What can this bot do?<br>BotFather is the one bot to rule them all…', ko: '봇을 만들어 주는 공식 봇이에요' }],
+        cap: '<b class="n">1</b><b>BotFather 열기</b>를 누르고, 아래 <b>시작(START)</b>을 누르세요. 이름 옆 파란 체크 확인!' },
+      { who: BF, foot: 'type:/newbot', tap: [190, 336], msgs: [{ t: 'I can help you create and manage Telegram bots…', ko: '도와드릴게요' }],
+        cap: '<b class="n">2</b>메시지 칸에 <b>/newbot</b> 을 쓰고 보내세요.' },
+      { who: BF, foot: 'type:내차 주차알림', tap: [190, 336], msgs: [{ me: 1, t: '/newbot' }, { t: 'Alright, a new bot. How are we going to call it? Please choose a name for your bot.', ko: '→ 봇 이름을 물어봐요' }],
+        cap: '<b class="n">3</b>봇 <b>이름</b>을 보내세요. 한글도 돼요. 예) 내차 주차알림' },
+      { who: BF, foot: 'type:hong1234_parking_bot', tap: [190, 336], msgs: [{ me: 1, t: '내차 주차알림' }, { t: 'Good. Now let\'s choose a username for your bot. It must end in `bot`.', ko: '→ 영어 아이디, 끝은 bot' }],
+        cap: '<b class="n">4</b><b>아이디</b>를 보내세요. 영어+숫자, 끝이 <b>bot</b>. 이미 있다고 하면 숫자를 바꿔요.' },
+      { who: BF, foot: null, tap: [118, 262], msgs: [{ me: 1, t: 'hong1234_parking_bot' }, { t: 'Done! Congratulations on your new bot…<br><br>Use this token to access the HTTP API:<br><span class="tok">7123456789:AAHk3x…Qz9</span>', ko: '→ 노란 글자가 토큰이에요. 눌러서 복사!' }],
+        cap: '<b class="n">5</b><b>Done!</b> 메시지의 <b>토큰</b>(숫자:영문 긴 글자)을 한 번 눌러 <b>복사</b>하세요.' },
+      { web: 'token', tap: [150, 100],
+        cap: '<b class="n">6</b>이 페이지로 돌아와 칸에 <b>붙여넣기</b> → <b>토큰 확인</b>을 누르세요.' }
+    ],
+    2: [
+      { web: 'openbot', tap: [150, 62],
+        cap: '<b class="n">1</b><b>내 봇 열기</b>를 누르세요. 방금 만든 봇이 텔레그램에서 열려요.' },
+      { who: MY, foot: 'start', tap: [150, 330], msgs: [],
+        cap: '<b class="n">2</b>아래 <b>시작(START)</b>을 꼭 누르세요. 그래야 봇이 알림을 보낼 수 있어요.' },
+      { web: 'link', tap: [150, 104],
+        cap: '<b class="n">3</b>이 페이지로 돌아와 <b>연결 확인</b>을 누르세요.' },
+      { who: MY, foot: null, msgs: [{ me: 1, t: '/start' }, { t: '✅ 주차 QR 알림이 연결됐어요!<br>누군가 QR을 찍고 번호를 남기면 여기로 알려드릴게요.' }],
+        cap: '<b class="n">4</b>텔레그램에 이 메시지가 오면 <b>연결 완료!</b>' },
+      { who: MY, foot: null, msgs: [{ t: '🚗 <b>차 빼주세요!</b><br><br>차량 <b>12가 3456</b><br>요청한 분 <b>010-9876-5432</b><br>전할 말 차 좀 빼주세요<div class="ibtn"><span>📞 전화하기</span><span>💬 문자하기</span></div>' }],
+        cap: '<b class="n">★</b>앞으로 이렇게 알림이 와요. 버튼을 누르면 바로 <b>전화·문자</b>!' }
+    ]
+  };
+  function phoneHtml(sl) {
+    const tap = sl.tap ? `<div class="tap" style="left:${sl.tap[0]}px;top:${sl.tap[1]}px">👆</div>` : '';
+    if (sl.web) {
+      const body = {
+        token: '<div class="t">1 텔레그램 알림 봇 만들기</div><div class="in">7123456789:AAHk3x…Qz9</div><div class="b">토큰 확인</div><div class="ok">✓ @hong1234_parking_bot 확인됨</div>',
+        openbot: '<div class="t">2 내 봇과 연결하기</div><div class="b tg">내 봇 열기</div><div class="b">연결 확인</div>',
+        link: '<div class="t">2 내 봇과 연결하기</div><div class="b tg">내 봇 열기</div><div class="b">연결 확인</div><div class="ok">✓ 연결됨</div>'
+      }[sl.web];
+      return `<div class="phone-m"><div class="scr web"><div class="wb">${body}</div></div>${tap}</div>`;
+    }
+    const w = sl.who;
+    const msgs = sl.msgs.map((m) => `<div class="bub${m.me ? ' me' : ''}">${m.t}${m.ko ? `<span class="ko">${m.ko}</span>` : ''}</div>`).join('');
+    let foot = '';
+    if (sl.foot === 'start') foot = '<div class="foot"><div class="start">시작 (START)</div></div>';
+    else if (sl.foot && sl.foot.startsWith('type:')) foot = `<div class="foot"><div class="typing"><span>${sl.foot.slice(5)}</span><i>➤</i></div></div>`;
+    else foot = '<div class="foot"><div class="typing"><span style="color:#aaa">메시지</span><i>➤</i></div></div>';
+    return `<div class="phone-m"><div class="scr">
+      <div class="bar"><span class="back">‹</span><div class="av" style="background:${w.color}">${w.letter}</div>
+      <div class="nm">${w.name}${w.vf ? '<span class="vf">✓</span>' : ''}<small>${w.sub}</small></div></div>
+      <div class="chat">${msgs}</div>${foot}</div>${tap}</div>`;
+  }
+  document.querySelectorAll('.gallery[data-guide]').forEach((gal) => {
+    const slides = GUIDES[gal.dataset.guide];
+    gal.innerHTML = slides.map((sl) => `<div class="slide">${phoneHtml(sl)}<div class="cap">${sl.cap}</div></div>`).join('');
+    const dots = gal.parentElement.querySelector('.dots');
+    dots.innerHTML = slides.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('');
+    gal.addEventListener('scroll', () => {
+      const i = Math.round(gal.scrollLeft / 250);
+      dots.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === Math.min(i, slides.length - 1)));
+    }, { passive: true });
+  });
+
+  /* ---------- 앱 설치 ---------- */
+  const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); // 방문자 화면에는 설치 안내를 띄우지 않음
+    installEvt = e;
+    if (!$('setup').classList.contains('hidden')) showInstall();
+  });
+  window.addEventListener('appinstalled', () => { $('installCard').classList.add('hidden'); toast('설치됐어요! 홈 화면을 확인하세요'); });
+  function showInstall() {
+    if (isStandalone) return;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('installBtn').classList.toggle('hidden', !installEvt);
+    $('iosSteps').classList.toggle('hidden', !!installEvt || !ios);
+    $('otherSteps').classList.toggle('hidden', !!installEvt || ios);
+    $('installCard').classList.remove('hidden');
+  }
+  $('installBtn').onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice.catch(() => {});
+    installEvt = null;
+    $('installBtn').classList.add('hidden');
+  };
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+
+  /* ---------- 시작 ---------- */
+  if (/^#v1\./.test(location.hash)) return;
+  const data = parseHash();
+  if (data) startVisit(data); else { startSetup(); showInstall(); }
+  window.addEventListener('hashchange', () => location.reload());
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>학부모 방문 관리</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5fd1">
+<meta name="apple-mobile-web-app-title" content="방문 관리">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap { max-width: 1800px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .sp { flex: 1; }
+  #roleBadge.guard { background: #e8590c; color: #fff; }
+  #roleBadge.admin { background: rgba(31,95,209,.1); color: var(--brand); }
+  .login { max-width: 380px; margin: 12vh auto 0; }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: stretch; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .f + .f { margin-top: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two > div { min-width: 0; }
+  .nw { white-space: nowrap; }
+  .days { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .days .btn.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .days input[type=date] { width: auto; padding: 7px 10px; font-size: 14px; }
+  .stat { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .stat div { background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--sub); }
+  .stat b { font-size: 18px; color: var(--text); margin-left: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th { text-align: left; font-size: 12.5px; color: var(--sub); font-weight: 700; padding: 8px 8px; border-bottom: 1.5px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.in td { background: var(--ok-bg); }
+  .st { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .st.wait { background: #fff4e0; color: var(--warn); }
+  .st.in { background: var(--ok); color: #fff; }
+  .st.out { background: #e6e9ee; color: #4a5361; }
+  tr.out td { background: #f6f7f9; color: var(--sub); }
+  .stat div.now { background: var(--ok-bg); } .stat div.now b { color: var(--ok); }
+  .muted { color: var(--sub); font-size: 13px; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .empty { text-align: center; color: var(--sub); padding: 36px 0; }
+  .miss { margin-top: 14px; background: var(--bad-bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .miss b { color: var(--bad); }
+  .tblwrap { overflow-x: auto; }
+  .guard-note { background: #fff1e0; color: #7a3d00; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+  .editing { outline: 3px solid rgba(31,95,209,.25); }
+  /* 경비실로 들어오면 화면 전체를 주황 분위기로 */
+  body.guard-mode { --brand: #e8590c; --bg: #fdf3ea; --line: #f1dcc8;
+    background: linear-gradient(180deg, #fde6d0 0, #fdf3ea 240px) fixed, #fdf3ea; }
+  body.guard-mode .card { border-color: #f3d9c1; box-shadow: 0 6px 24px rgba(160,70,0,.08); }
+  body.guard-mode header h1 { color: #8a3a00; }
+  body.guard-mode #listCard .stat div { background: #fdeee0; }
+  body.guard-mode #listCard .stat div.now { background: var(--ok-bg); }
+  body.guard-mode th { color: #9a5a2a; }
+  body.guard-mode .btn.ghost { border-color: #f1d3b6; }
+  body.guard-mode input:focus { box-shadow: 0 0 0 3px rgba(232,89,12,.18); }
+  /* 바로가기 안내 창 */
+  .modal { position: fixed; inset: 0; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal-box { background: #fff; border-radius: 18px; padding: 22px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .isteps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .isteps li { counter-increment: s; display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 16px; line-height: 1.5; }
+  .isteps li:last-child { border-bottom: 0; }
+  .isteps li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 900; font-size: 14px; display: grid; place-items: center; margin-top: 1px; }
+  .isteps kbd { font-family: inherit; background: #eef1f5; border: 1px solid #d9dee6; border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; font-weight: 700; white-space: nowrap; }
+  @media print { .modal { display: none !important; } }
+  /* 만날 분: 고르기 목록 (× 로 지우기) */
+  .combo { position: relative; }
+  .combo input { padding-right: 38px; }
+  .combo .arrow { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; background: none;
+    color: var(--sub); font-size: 13px; cursor: pointer; border-radius: 8px; }
+  .combo .arrow:hover { background: var(--bg); }
+  .menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(20,30,50,.14); z-index: 30; max-height: 240px; overflow-y: auto; padding: 4px; min-width: 200px; }
+  .menu .it { display: flex; align-items: center; border-radius: 7px; }
+  .menu .it:hover { background: #eef4ff; }
+  .menu .it span { flex: 1; padding: 9px 10px; cursor: pointer; font-size: 15px; }
+  .menu .it button { width: 30px; height: 30px; border: 0; background: none; color: #8a93a0; font-size: 18px; cursor: pointer; border-radius: 6px; flex: none; }
+  .menu .it button:hover { background: var(--bad-bg); color: var(--bad); }
+  .menu .none { padding: 10px; color: var(--sub); font-size: 13.5px; }
+  /* 오른쪽 목록 창: 크게 */
+  #listCard { padding: 26px 28px; min-height: calc(100vh - 110px); display: flex; flex-direction: column; }
+  #visitForm { align-self: start; }
+  #listCard .tblwrap { flex: none; }
+  #listCard .empty { flex: 1; display: flex; align-items: center; justify-content: center; }
+  @media (max-width: 860px) { #listCard { min-height: 60vh; } }
+  #listCard .days { gap: 10px; margin-bottom: 16px; }
+  #listCard .days .btn.small { font-size: 17px; padding: 11px 20px; border-radius: 11px; }
+  #listCard .days input[type=date] { font-size: 17px; padding: 10px 12px; }
+  #listTitle { font-size: 24px !important; margin-bottom: 14px !important; }
+  #listCard .stat { gap: 12px; margin-bottom: 16px; }
+  #listCard .stat div { font-size: 16px; padding: 12px 18px; border-radius: 12px; }
+  #listCard .stat b { font-size: 26px; margin-left: 6px; }
+  #listCard table { font-size: 17.5px; }
+  #listCard th { font-size: 14.5px; padding: 10px 10px; }
+  #listCard td { padding: 14px 10px; }
+  #listCard .muted { font-size: 15px; }
+  #listCard .st { font-size: 15px; padding: 5px 12px; }
+  #listCard .acts .btn.small { font-size: 13px; padding: 5px 9px; border-radius: 8px; }
+  #listCard .acts { gap: 5px; }
+  #listCard .miss { font-size: 16.5px; padding: 14px 18px; line-height: 1.7; }
+  #listCard .guard-note { font-size: 16px; padding: 12px 16px; }
+  #listCard .empty { font-size: 17px; }
+  .clb { display: none; }
+  .inl { margin-bottom: 4px; }
+  @media (max-width: 700px) { #listCard .c-st .inl { margin-bottom: 0; } }
+  /* 시간 고르기: 오전/오후 · 시 · 분 을 따로 */
+  .tpick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .tpick select { padding: 11px 6px; text-align: center; font-weight: 700; appearance: auto; }
+  .tpick select:invalid, .tpick select.empty { color: var(--sub); font-weight: 400; }
+  @media (max-width: 1100px) { .two.tw { grid-template-columns: 1fr; } }
+  /* 휴대폰: 옆으로 밀지 않고 위아래로만 보이게 (한 사람 = 카드 한 장) */
+  @media (max-width: 700px) {
+    #listCard { padding: 18px 14px; }
+    #listCard .tblwrap { overflow: visible; }
+    #listCard table, #listCard tbody { display: block; }
+    #listCard thead { display: none; }
+    #listCard tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: start;
+      border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: #fff; }
+    #listCard tr.in { background: var(--ok-bg); border-color: #bfe3c9; }
+    #listCard tr.out { background: #f6f7f9; }
+    #listCard td { display: block; padding: 0; border: 0; background: none !important; min-width: 0; }
+    #listCard .c-time { display: none; }
+    #listCard .c-name { grid-column: 1 / -1; grid-row: 1; font-size: 22px; word-break: keep-all; line-height: 1.35; }
+    #listCard .c-name .mt { font-weight: 800; margin-right: 10px; }
+    #listCard .c-name .mt:empty { display: none; }
+    #listCard .c-name .ph { display: inline-block; font-size: 17px; margin-left: 10px; }
+    #listCard .c-st { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }
+    #listCard .c-st .muted { margin-top: 0 !important; }
+    #listCard .c-stu { grid-column: 1; grid-row: 3; }
+    #listCard .c-who { grid-column: 2; grid-row: 3; }
+    #listCard .c-stu, #listCard .c-who { font-size: 19px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+    #listCard tr:has(.c-stu:empty) .c-who, #listCard tr:has(.c-who:empty) .c-stu { grid-column: 1 / -1; }
+    #listCard .c-who .muted { font-size: 16.5px; margin-top: 2px; }
+    #listCard .c-stu:empty, #listCard .c-who:empty { display: none; }
+    #listCard .c-act { grid-column: 1 / -1; grid-row: 4; margin-top: 2px; }
+    #listCard .acts { justify-content: flex-start; gap: 6px; }
+    #listCard .acts .btn.small { font-size: 15px; padding: 8px 12px; }
+    #listCard .clb { display: block; font-size: 13.5px; color: var(--sub); font-weight: 700; margin-bottom: 2px; }
+    #listCard .st { font-size: 15px; padding: 5px 12px; }
+    #listCard .c-st .muted { font-size: 15.5px; }
+  }
+  /* 경비실 QR 안내문 (인쇄용) */
+  #poster { display: none; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body, body.guard-mode { background: #fff !important; }
+    body > *:not(#poster) { display: none !important; }
+    #poster { display: flex !important; }
+  }
+  #poster { width: 210mm; height: 296mm; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14mm 18mm; color: #111;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #poster .ps { display: flex; align-items: center; justify-content: center; gap: 4mm; font-size: 24pt; font-weight: 900; color: #1f5fd1; }
+  #poster h2 { font-size: 40pt; margin: 5mm 0 2mm; letter-spacing: -.02em; }
+  #poster p { font-size: 17pt; margin: 0 0 8mm; color: #333; }
+  #pQr { width: 105mm; height: 105mm; image-rendering: pixelated; border: 2mm solid #111; border-radius: 6mm; padding: 4mm; }
+  #poster .steps { width: 160mm; margin: 9mm 0 0; text-align: left; }
+  #poster .st1 { display: flex; gap: 4mm; align-items: center; font-size: 15pt; color: #333; padding: 1.6mm 4mm; }
+  #poster .st1 i { font-style: normal; width: 9mm; height: 9mm; border-radius: 50%; background: #e3e7ee; color: #333; display: grid; place-items: center; font-weight: 900; font-size: 13pt; flex: none; }
+  #poster .big { display: flex; gap: 4mm; align-items: center; font-size: 19pt; font-weight: 900; border-radius: 5mm; padding: 4mm 5mm; margin-top: 3mm; line-height: 1.35; }
+  #poster .big i { font-style: normal; width: 12mm; height: 12mm; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 17pt; flex: none; }
+  #poster .big.g { background: #e5f6ec; border: 1.2mm solid #12a150; color: #0c6b36; }
+  #poster .big.g i { background: #12a150; }
+  #poster .big.b { background: #e8f0fd; border: 1.2mm solid #1f5fd1; color: #17459a; }
+  #poster .big.b i { background: #1f5fd1; }
+  #poster .big u { text-decoration: none; background: #fff; border-radius: 2mm; padding: 0 2mm; }
+  .qrprev { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
+  .qrprev img { width: 110px; height: 110px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; }
+  .qrprev a { word-break: break-all; font-size: 12px; color: var(--sub); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 로그인 -->
+  <section id="vLogin" class="login hidden">
+    <div class="badge">🏫 학부모 방문 QR</div>
+    <h1 style="margin-top:12px">방문 관리</h1>
+    <p class="sub">관리자 비밀번호로 들어오면 방문을 등록하고, 경비실 비밀번호로 들어오면 오늘 방문을 볼 수 있어요.</p>
+    <form class="card" id="loginForm">
+      <label class="lbl" for="pw">비밀번호</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <div class="msg" id="loginMsg"></div>
+      <button class="btn block" id="loginBtn" type="submit" style="margin-top:4px">들어가기</button>
+    </form>
+    <button class="btn ghost block" data-install type="button" style="margin-top:12px">📲 바탕화면·홈 화면에 바로가기 만들기</button>
+    <p class="sub" style="text-align:center;margin-top:14px;font-size:14px">비밀번호를 바꾸려면 관리자로 들어가 <b>⚙️ 설정</b>을 누르세요.<br>안 들어가지나요? <a href="check.html"><b>설정 점검하기</b></a></p>
+  </section>
+
+  <!-- 처음 설정 -->
+  <section id="vSetup" class="login hidden">
+    <div class="badge">🏫 학부모 방문 QR</div>
+    <h1 style="margin-top:12px">처음 설정</h1>
+    <p class="sub">설치가 끝났어요! 학교 이름과 비밀번호 두 개를 정해 주세요. 나중에 언제든지 바꿀 수 있어요.</p>
+    <form class="card" id="setupForm" spellcheck="false">
+      <div class="f"><label class="lbl" for="sSchool">학교 이름</label><input id="sSchool" maxlength="40" required placeholder="행복초등학교"></div>
+      <div class="f"><label class="lbl" for="sAdmin">관리자 비밀번호 (선생님·행정실용, 6자 이상)</label><input id="sAdmin" type="password" autocomplete="new-password" required></div>
+      <div class="f"><label class="lbl" for="sAdmin2">관리자 비밀번호 한 번 더</label><input id="sAdmin2" type="password" autocomplete="new-password" required></div>
+      <div class="f"><label class="lbl" for="sGuard">경비실 비밀번호 (경비실용, 4자 이상, 보기만 가능)</label><input id="sGuard" type="password" autocomplete="new-password" required></div>
+      <p class="muted" style="margin:10px 0 0">💡 영어 소문자와 숫자로 정하면 편해요. 두 비밀번호를 종이에 적어 두세요.</p>
+      <div class="msg" id="setupMsg"></div>
+      <button class="btn block" id="setupBtn" type="submit" style="margin-top:4px">설정 마치고 들어가기</button>
+    </form>
+  </section>
+
+  <!-- 본 화면 -->
+  <section id="vMain" class="hidden">
+    <header>
+      <h1 id="title">학부모 방문 관리</h1>
+      <span class="badge" id="roleBadge"></span>
+      <span class="sp"></span>
+      <button class="btn ghost small" id="posterBtn" type="button">🖨️ 경비실 QR 인쇄</button>
+      <button class="btn ghost small" data-install type="button">📲 바로가기</button>
+      <button class="btn ghost small" id="setBtn" type="button">⚙️ 설정</button>
+      <button class="btn ghost small" id="logout" type="button">나가기</button>
+    </header>
+
+    <form class="card hidden" id="setCard" spellcheck="false" style="margin-bottom:16px;max-width:560px">
+      <h2 style="margin:0 0 4px;font-size:18px">⚙️ 학교 이름 · 비밀번호 바꾸기</h2>
+      <p class="muted" style="margin:0 0 12px">바꾸지 않을 칸은 비워 두세요. 등록된 방문은 그대로 남아요.</p>
+      <div class="f"><label class="lbl" for="cSchool">학교 이름</label><input id="cSchool" maxlength="40"></div>
+      <div class="two f">
+        <div><label class="lbl" for="cAdmin">새 관리자 비밀번호</label><input id="cAdmin" type="password" autocomplete="new-password" placeholder="6자 이상"></div>
+        <div><label class="lbl" for="cAdmin2">한 번 더</label><input id="cAdmin2" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="f"><label class="lbl" for="cGuard">새 경비실 비밀번호</label><input id="cGuard" type="password" autocomplete="new-password" placeholder="4자 이상"></div>
+      <div class="msg" id="setMsg"></div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button class="btn" id="setSave" type="submit">저장</button>
+        <button class="btn ghost" id="setClose" type="button">닫기</button>
+      </div>
+    </form>
+
+    <div class="grid">
+      <!-- 등록 -->
+      <form class="card" id="visitForm" autocomplete="off" spellcheck="false">
+        <h2 style="margin:0 0 12px;font-size:18px" id="formTitle">방문 등록</h2>
+        <div class="two f tw">
+          <div><label class="lbl" for="fDate">방문 날짜</label><input id="fDate" type="date" required></div>
+          <div><label class="lbl" for="tAp">시간 (선택)</label><input id="fTime" type="hidden">
+            <div class="tpick">
+              <select id="tAp" aria-label="오전 오후"><option value="">--</option><option value="am">오전</option><option value="pm">오후</option></select>
+              <select id="tH" aria-label="시"></select>
+              <select id="tM" aria-label="분"></select>
+            </div></div>
+        </div>
+        <div class="two f">
+          <div><label class="lbl" for="fName">학부모 이름</label><input id="fName" autocomplete="off" maxlength="30" required placeholder="김영희"></div>
+          <div><label class="lbl" for="fPhone">휴대폰 번호</label><input id="fPhone" autocomplete="off" type="tel" inputmode="numeric" maxlength="13" required placeholder="010-0000-0000"></div>
+        </div>
+        <div class="f"><label class="lbl" for="fStudent">학생 (학년·반·이름)</label><input id="fStudent" autocomplete="off" maxlength="40" placeholder="3학년 2반 김민수"></div>
+        <div class="two f">
+          <div><label class="lbl" for="fTeacher">만날 분</label><div class="combo" id="tCombo"><input id="fTeacher" autocomplete="off" maxlength="30" placeholder="3-2 담임 박선생님"><button class="arrow" type="button" id="tArrow" aria-label="목록 보기" tabindex="-1">▼</button><div class="menu hidden" id="tMenu"></div></div></div>
+          <div><label class="lbl" for="fPurpose">방문 목적</label><input id="fPurpose" autocomplete="off" maxlength="60" placeholder="학부모 상담" list="purposeList"></div>
+        </div>
+        <div class="f"><label class="lbl" for="fMemo">메모 (경비실에만 보임)</label><textarea id="fMemo" autocomplete="off" maxlength="200" rows="2" placeholder="예: 차량 12가3456 / 주차 안내"></textarea></div>
+        <datalist id="purposeList"><option>학부모 상담</option><option>준비물 전달</option><option>조퇴·하교 동행</option><option>행사 참여</option><option>서류 제출</option></datalist>
+                <div class="msg" id="formMsg"></div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn" style="flex:1" id="saveBtn" type="submit">등록하기</button>
+          <button class="btn ghost hidden" id="cancelEdit" type="button">취소</button>
+        </div>
+        <div class="qrprev" id="qrPrev"></div>
+      </form>
+
+      <!-- 목록 -->
+      <div class="card" id="listCard">
+        <div class="guard-note hidden" id="guardNote">경비실 화면이에요. 15초마다 자동으로 새로고침돼요. 학부모가 휴대폰이 없으면 <b>입실 처리</b>·<b>퇴실 처리</b>를 눌러 주세요.</div>
+        <div class="days" id="days">
+          <button class="btn ghost small" data-off="0" type="button">오늘</button>
+          <button class="btn ghost small" data-off="1" type="button">내일</button>
+          <input id="pick" type="date" aria-label="날짜 고르기">
+          <span class="sp" style="flex:1"></span>
+          <button class="btn ghost small" id="refresh" type="button">↻ 새로고침</button>
+        </div>
+        <h2 style="margin:0 0 10px;font-size:18px" id="listTitle"></h2>
+        <div class="stat" id="stat"></div>
+        <div class="tblwrap"><table>
+          <thead><tr><th>상태</th><th>시간</th><th>학부모</th><th>학생</th><th>만날 분 · 목적</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty hidden" id="empty">이 날 등록된 방문이 없어요.</div>
+        <div class="miss hidden" id="miss"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="instModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="instTitle">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+      <img src="icon-192.png" alt="" width="52" height="52" style="border-radius:12px">
+      <div><h2 id="instTitle" style="margin:0;font-size:20px">바로가기 만들기</h2><div class="muted" id="instWho"></div></div>
+    </div>
+    <ol id="instSteps" class="isteps"></ol>
+    <div id="instCopy" class="hidden" style="margin-top:10px">
+      <button class="btn block" type="button" id="instCopyBtn">🔗 주소 복사하기</button>
+      <div class="muted" style="margin-top:6px;word-break:break-all" id="instUrl"></div>
+    </div>
+    <button class="btn ghost block" type="button" id="instClose" style="margin-top:14px">닫기</button>
+  </div>
+</div>
+
+<div id="qrModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrmTitle">
+  <div class="modal-box" style="text-align:center;max-width:480px">
+    <div class="muted" id="qrmSchool" style="font-weight:900;color:var(--brand);font-size:15px"></div>
+    <h2 id="qrmTitle" style="margin:4px 0 2px;font-size:24px">경비실 QR</h2>
+    <p class="muted" style="margin:0 0 12px;font-size:15px">학부모님이 이 QR을 휴대폰 카메라로 찍으면 방문 확인 화면이 열려요.</p>
+    <img id="qrmImg" alt="경비실 QR" style="width:min(300px,70vw);height:auto;image-rendering:pixelated;border:6px solid #111;border-radius:16px;padding:8px;background:#fff">
+    <p class="muted" style="margin:10px 0 0;font-size:14px">💡 인쇄가 안 되면 이 화면을 그대로 학부모님께 보여 주셔도 돼요.</p>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn" type="button" id="qrmPrint" style="flex:1;font-size:17px;padding:14px">🖨️ A4 안내문 인쇄</button>
+      <button class="btn ghost" type="button" id="qrmClose" style="font-size:17px;padding:14px 20px">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div id="poster">
+  <div class="ps"><span id="pSchool"></span></div>
+  <h2>학부모님 방문 확인</h2>
+  <p>휴대폰 카메라로 아래 QR을 찍어 주세요</p>
+  <img id="pQr" alt="방문 확인 QR">
+  <div class="steps">
+    <div class="st1"><i>1</i>카메라로 QR을 찍고 뜨는 주소를 누르세요</div>
+    <div class="st1"><i>2</i>학교에 알려 주신 휴대폰 번호를 넣으세요</div>
+    <div class="big g"><i>3</i><span>초록색 <u>방문 승인</u> 화면을<br>경비실에 보여 주세요</span></div>
+    <div class="big b"><i>4</i><span>나가실 때도 QR을 찍고<br><u>퇴실하기</u>를 눌러 주세요</span></div>
+  </div>
+</div>
+
+<script src="../parking/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const { api, $, esc, errText, dateKo, seoulToday, prettyPhone, phoneOk, phoneInput, store } = SV;
+  let PW = store.sget('sv_pw'), ROLE = '', GATE = '', DAY = '', SCHOOL = '', poll = null, editId = null, list = [];
+
+  const show = (id) => ['vLogin', 'vSetup', 'vMain'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
+  phoneInput($('fPhone'));
+
+  async function login(pw) {
+    const r = await api('sv_login', { p_pw: pw });
+    if (!r.ok) return r;
+    PW = pw; ROLE = r.role; GATE = r.gate_key || ''; SCHOOL = r.school || '';
+    store.sset('sv_pw', pw);
+    document.title = r.school + ' 방문 관리';
+    $('title').textContent = r.school + ' 방문 관리';
+    $('pSchool').textContent = r.school;
+    const admin = ROLE === 'admin';
+    $('roleBadge').textContent = admin ? '관리자' : '🛡️ 경비실';
+    $('roleBadge').className = 'badge ' + (admin ? 'admin' : 'guard');
+    document.body.classList.toggle('guard-mode', !admin);
+    document.querySelector('meta[name=theme-color]').setAttribute('content', admin ? '#1f5fd1' : '#e8590c');
+    $('visitForm').classList.toggle('hidden', !admin);
+    $('posterBtn').textContent = admin ? '🖨️ 경비실 QR 인쇄' : '🖨️ 경비실 QR';
+    $('posterBtn').classList.toggle('hidden', !GATE);
+    $('setBtn').classList.toggle('hidden', !admin);
+    $('guardNote').classList.toggle('hidden', admin);
+    document.querySelector('.grid').style.gridTemplateColumns = admin ? '' : '1fr';
+    if (GATE) setupQr();
+    if (admin) resetForm();
+    show('vMain');
+    setDay(admin ? seoulToday(1) : seoulToday(0));
+    return r;
+  }
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('loginBtn').disabled = true;
+    const r = await login($('pw').value);
+    $('loginBtn').disabled = false;
+    if (!r.ok) { $('loginMsg').textContent = errText(r); $('pw').select(); }
+  });
+  $('logout').addEventListener('click', () => { store.sset('sv_pw', ''); location.reload(); });
+
+  /* ---------- 경비실 QR ---------- */
+  function gateUrl() { return new URL('./?k=' + GATE, location.href).href; }
+  function qrDataUrl(text, cell) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(cell, 2); }
+  function setupQr() {
+    const url = gateUrl(), img = qrDataUrl(url, 4);
+    $('qrPrev').innerHTML = `<img src="${img}" alt="경비실 QR"><div><b style="font-size:14px">경비실 QR</b><br><a href="${esc(url)}" target="_blank">${esc(url)}</a><br><span class="muted">위 <b>경비실 QR 인쇄</b>로 A4 안내문을 뽑아 붙이세요.</span></div>`;
+    $('pQr').src = qrDataUrl(url, 12);
+  }
+  // 경비실 QR: 화면에 크게 보여 주고, 원하면 A4 안내문 인쇄 (관리자·경비실 모두)
+  $('posterBtn').addEventListener('click', () => {
+    $('qrmSchool').textContent = SCHOOL;
+    $('qrmImg').src = qrDataUrl(gateUrl(), 10);
+    $('qrModal').classList.remove('hidden');
+  });
+  $('qrmPrint').addEventListener('click', () => window.print());
+  $('qrmClose').addEventListener('click', () => $('qrModal').classList.add('hidden'));
+  $('qrModal').addEventListener('click', (e) => { if (e.target === $('qrModal')) $('qrModal').classList.add('hidden'); });
+
+  /* ---------- 날짜·목록 ---------- */
+  function setDay(d) {
+    DAY = d; $('pick').value = d;
+    document.querySelectorAll('#days [data-off]').forEach((b) => b.classList.toggle('on', seoulToday(+b.dataset.off) === d));
+    load();
+  }
+  document.querySelectorAll('#days [data-off]').forEach((b) => b.addEventListener('click', () => setDay(seoulToday(+b.dataset.off))));
+  $('pick').addEventListener('change', () => $('pick').value && setDay($('pick').value));
+  $('refresh').addEventListener('click', () => load());
+
+  async function load() {
+    clearTimeout(poll);
+    const r = await api('sv_list', { p_pw: PW, p_date: DAY });
+    if (!r.ok) {
+      if (r.error === 'BAD_PW' || r.error === 'LOCKED') { store.sset('sv_pw', ''); location.reload(); return; }
+      $('listTitle').textContent = errText(r);
+    } else render(r);
+    if (DAY === seoulToday(0)) poll = setTimeout(load, 15000);
+  }
+
+  function render(r) {
+    list = r.visits;
+    seedT(list);
+    const today = r.date === r.today;
+    $('listTitle').textContent = dateKo(r.date) + (today ? ' · 오늘' : r.date === seoulToday(1) ? ' · 내일' : '');
+    const inside = list.filter((v) => v.checked_in && !v.checked_out).length;
+    const out = list.filter((v) => v.checked_out).length;
+    const wait = list.filter((v) => !v.checked_in).length;
+    $('stat').innerHTML = `<div>전체<b>${list.length}</b></div>${today ? `<div class="now">지금 학교 안<b>${inside}</b></div>` : ''}<div>퇴실<b>${out}</b></div><div>대기<b>${wait}</b></div>`;
+    $('empty').classList.toggle('hidden', list.length > 0);
+    const admin = ROLE === 'admin';
+    $('rows').innerHTML = list.map((v) => `
+      <tr class="${v.checked_out ? 'out' : v.checked_in ? 'in' : ''}">
+        <td class="c-st">${v.checked_out ? `<div class="muted nw inl">입실 ${esc(v.checked_in || '')}</div><span class="st out">퇴실 ${esc(v.checked_out)}</span>`
+             : v.checked_in ? `<span class="st in">✓ 입실 ${esc(v.checked_in)}</span>` : '<span class="st wait">대기</span>'}</td>
+        <td class="c-time">${esc(v.time || '-')}</td>
+        <td class="c-name"><span class="mt">${esc(v.time || '')}</span><b>${esc(v.name)}</b><div class="muted nw ph">${esc(prettyPhone(v.phone))}</div></td>
+        <td class="c-stu">${v.student ? `<span class="clb">학생</span>` : ''}${esc(v.student || '')}</td>
+        <td class="c-who">${v.teacher ? `<span class="clb">만날 분</span>` : ''}${esc(v.teacher || '')}${v.purpose ? `<div class="muted">${esc(v.purpose)}</div>` : ''}${v.memo ? `<div class="muted">📝 ${esc(v.memo)}</div>` : ''}</td>
+        <td class="c-act"><div class="acts">
+          ${today ? (v.checked_out ? `<button class="btn ghost small" data-out="${v.id}" data-v="0">퇴실 취소</button>`
+            : v.checked_in ? `<button class="btn small" data-out="${v.id}" data-v="1">퇴실 처리</button><button class="btn ghost small" data-mark="${v.id}" data-in="0">입실 취소</button>`
+            : `<button class="btn small" data-mark="${v.id}" data-in="1">입실 처리</button>`) : ''}
+          ${admin ? `<button class="btn ghost small" data-edit="${v.id}">고치기</button><button class="btn ghost small danger" data-del="${v.id}">삭제</button>` : ''}
+        </div></td>
+      </tr>`).join('');
+    const m = r.misses || [];
+    $('miss').classList.toggle('hidden', !m.length);
+    $('miss').innerHTML = `<b>⚠️ 등록 안 된 번호로 QR을 찍은 기록 (오늘)</b><br>` +
+      m.map((x) => `${esc(x.at)} · ${esc(prettyPhone(x.phone))}`).join('<br>');
+  }
+
+  $('rows').addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mark) {
+      if (b.dataset.in === '0' && !confirm('입실 표시를 취소할까요?')) return;
+      b.disabled = true;
+      const r = await api('sv_mark', { p_pw: PW, p_id: +b.dataset.mark, p_in: b.dataset.in === '1' });
+      if (!r.ok) alert(errText(r));
+      load();
+    } else if (b.dataset.out) {
+      if (b.dataset.v === '0' && !confirm('퇴실 표시를 취소할까요? (다시 학교 안으로 표시돼요)')) return;
+      b.disabled = true;
+      const r = await api('sv_mark_out', { p_pw: PW, p_id: +b.dataset.out, p_out: b.dataset.v === '1' });
+      if (!r.ok) alert(errText(r));
+      load();
+    } else if (b.dataset.edit) {
+      startEdit(list.find((v) => v.id === +b.dataset.edit));
+    } else if (b.dataset.del) {
+      const v = list.find((x) => x.id === +b.dataset.del);
+      if (!confirm(`${v.name} 학부모님 방문을 삭제할까요?`)) return;
+      const r = await api('sv_delete', { p_pw: PW, p_id: v.id });
+      if (!r.ok) alert(errText(r));
+      if (editId === v.id) resetForm();
+      load();
+    }
+  });
+
+  /* ---------- 만날 분 목록 (이 컴퓨터에 저장, × 로 지우기) ---------- */
+  const TKEY = 'sv_teachers';
+  const getT = () => { try { return JSON.parse(store.get(TKEY) || '[]'); } catch (e) { return []; } };
+  const setT = (a) => store.set(TKEY, JSON.stringify(a.slice(0, 50)));
+  function addT(name) { name = (name || '').trim(); if (!name) return; setT([name, ...getT().filter((t) => t !== name)]); }
+  function seedT(list) {  // 처음 한 번: 목록에 있는 선생님 이름으로 채우기
+    if (store.get(TKEY)) return;
+    const names = [...new Set(list.map((v) => (v.teacher || '').trim()).filter(Boolean))];
+    if (names.length) setT(names);
+  }
+  function drawT(all) {
+    const q = all ? '' : $('fTeacher').value.trim();
+    const items = getT().filter((t) => !q || t.includes(q));
+    $('tMenu').innerHTML = items.length
+      ? items.map((t) => `<div class="it"><span data-pick="${esc(t)}">${esc(t)}</span><button type="button" data-delt="${esc(t)}" title="목록에서 지우기" aria-label="${esc(t)} 지우기">×</button></div>`).join('')
+      : `<div class="none">${getT().length ? '맞는 이름이 없어요' : '등록하면 여기에 이름이 저장돼요'}</div>`;
+    $('tMenu').classList.remove('hidden');
+  }
+  const hideT = () => $('tMenu').classList.add('hidden');
+  $('fTeacher').addEventListener('focus', () => drawT(true));
+  $('fTeacher').addEventListener('input', () => drawT(false));
+  $('fTeacher').addEventListener('keydown', (e) => { if (e.key === 'Escape') hideT(); });
+  $('tArrow').addEventListener('click', () => { if ($('tMenu').classList.contains('hidden')) { drawT(true); $('fTeacher').focus(); } else hideT(); });
+  $('tMenu').addEventListener('mousedown', (e) => e.preventDefault());  // 눌러도 입력칸 포커스 유지
+  $('tMenu').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-pick]'), del = e.target.closest('[data-delt]');
+    if (del) { setT(getT().filter((t) => t !== del.dataset.delt)); drawT(true); return; }
+    if (pick) { $('fTeacher').value = pick.dataset.pick; hideT(); $('fPurpose').focus(); }
+  });
+  document.addEventListener('click', (e) => { if (!e.composedPath().includes($('tCombo'))) hideT(); });
+  $('fTeacher').addEventListener('blur', () => setTimeout(hideT, 150));
+
+  /* ---------- 등록·고치기 ---------- */
+  /* 시간 고르기 (오전/오후 · 시 · 분) */
+  const tAp = $('tAp'), tH = $('tH'), tM = $('tM');
+  tH.innerHTML = '<option value="">--시</option>' + Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}시</option>`).join('');
+  const mOpts = () => '<option value="">--분</option>' + Array.from({ length: 12 }, (_, i) => { const m = String(i * 5).padStart(2, '0'); return `<option value="${m}">${m}분</option>`; }).join('');
+  tM.innerHTML = mOpts();
+  function syncTime() {
+    [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
+    if (!tAp.value && !tH.value && !tM.value) { $('fTime').value = ''; return; }
+    if (tH.value && !tAp.value) tAp.value = (+tH.value >= 7 && +tH.value <= 11) ? 'am' : 'pm';
+    if (tH.value && !tM.value) tM.value = '00';
+    [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
+    if (!tH.value) { $('fTime').value = ''; return; }
+    let h = +tH.value % 12; if (tAp.value === 'pm') h += 12;
+    $('fTime').value = String(h).padStart(2, '0') + ':' + tM.value;
+  }
+  function setTime(v) {
+    tM.innerHTML = mOpts();
+    const m = /^(\d{2}):(\d{2})$/.exec(v || '');
+    if (!m) { tAp.value = tH.value = tM.value = ''; }
+    else {
+      const h = +m[1];
+      tAp.value = h < 12 ? 'am' : 'pm'; tH.value = String(h % 12 || 12);
+      if (![...tM.options].some((o) => o.value === m[2])) tM.insertAdjacentHTML('beforeend', `<option value="${m[2]}">${m[2]}분</option>`);
+      tM.value = m[2];
+    }
+    syncTime();
+  }
+  [tAp, tH, tM].forEach((x) => x.addEventListener('change', syncTime));
+  setTime('');
+
+  const F = ['fDate', 'fTime', 'fName', 'fPhone', 'fStudent', 'fTeacher', 'fPurpose', 'fMemo'];
+  function resetForm(keepDate) {
+    const d = $('fDate').value;
+    F.forEach((id) => { $(id).value = ''; }); setTime('');
+    $('fDate').value = keepDate && d ? d : seoulToday(1);
+    editId = null;
+    $('formTitle').textContent = '방문 등록'; $('saveBtn').textContent = '등록하기';
+    $('cancelEdit').classList.add('hidden'); $('visitForm').classList.remove('editing');
+  }
+  function startEdit(v) {
+    editId = v.id;
+    $('fDate').value = v.date; setTime(v.time);
+    $('fName').value = v.name; $('fPhone').value = prettyPhone(v.phone);
+    $('fStudent').value = v.student || ''; $('fTeacher').value = v.teacher || '';
+    $('fPurpose').value = v.purpose || ''; $('fMemo').value = v.memo || '';
+    $('formTitle').textContent = '방문 고치기'; $('saveBtn').textContent = '고친 내용 저장';
+    $('cancelEdit').classList.remove('hidden'); $('visitForm').classList.add('editing');
+    $('formMsg').textContent = '';
+    $('visitForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('fName').focus();
+  }
+  $('cancelEdit').addEventListener('click', () => resetForm());
+  $('visitForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('formMsg'); msg.className = 'msg';
+    if (!phoneOk($('fPhone').value)) { msg.textContent = '휴대폰 번호를 다시 확인해 주세요.'; return; }
+    $('saveBtn').disabled = true;
+    const r = await api('sv_save', {
+      p_pw: PW, p_id: editId, p_date: $('fDate').value, p_time: $('fTime').value,
+      p_name: $('fName').value, p_phone: $('fPhone').value, p_student: $('fStudent').value,
+      p_teacher: $('fTeacher').value, p_purpose: $('fPurpose').value, p_memo: $('fMemo').value
+    });
+    $('saveBtn').disabled = false;
+    if (!r.ok) { msg.textContent = errText(r); return; }
+    const d = $('fDate').value, nm = $('fName').value;
+    msg.className = 'msg ok';
+    msg.textContent = `✓ ${nm} 학부모님 ${dateKo(d)} 방문이 ${editId ? '고쳐졌어요' : '등록됐어요'}.`;
+    addT($('fTeacher').value);
+    resetForm(true);
+    $('fName').focus();
+    if (d !== DAY) setDay(d); else load();
+  });
+
+  /* ---------- 처음 설정 ---------- */
+  $('setupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('setupMsg');
+    if ($('sAdmin').value !== $('sAdmin2').value) { msg.textContent = '관리자 비밀번호 두 칸이 서로 달라요.'; return; }
+    $('setupBtn').disabled = true;
+    const r = await api('sv_setup', { p_school: $('sSchool').value, p_admin: $('sAdmin').value, p_guard: $('sGuard').value });
+    if (!r.ok) { $('setupBtn').disabled = false; msg.textContent = errText(r); if (r.error === 'ALREADY') setTimeout(() => location.reload(), 1500); return; }
+    await login($('sAdmin').value);
+    $('setupBtn').disabled = false;
+  });
+
+  /* ---------- 설정 (학교 이름·비밀번호 바꾸기) ---------- */
+  $('setBtn').addEventListener('click', () => {
+    const c = $('setCard'); c.classList.toggle('hidden');
+    ['cAdmin', 'cAdmin2', 'cGuard'].forEach((id) => { $(id).value = ''; });
+    $('cSchool').value = SCHOOL; $('setMsg').textContent = '';
+    if (!c.classList.contains('hidden')) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('setClose').addEventListener('click', () => $('setCard').classList.add('hidden'));
+  $('setCard').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('setMsg'); msg.className = 'msg';
+    const na = $('cAdmin').value, ng = $('cGuard').value, sc = $('cSchool').value.trim();
+    if (na !== $('cAdmin2').value) { msg.textContent = '새 관리자 비밀번호 두 칸이 서로 달라요.'; return; }
+    if (!na && !ng && (!sc || sc === SCHOOL)) { msg.textContent = '바꿀 내용을 넣어 주세요.'; return; }
+    $('setSave').disabled = true;
+    const r = await api('sv_change', { p_pw: PW, p_school: sc, p_new_admin: na, p_new_guard: ng });
+    $('setSave').disabled = false;
+    if (!r.ok) { msg.textContent = errText(r); return; }
+    if (na) { PW = na; store.sset('sv_pw', na); }
+    if (sc) { SCHOOL = sc; document.title = sc + ' 방문 관리'; $('title').textContent = sc + ' 방문 관리'; $('pSchool').textContent = sc; }
+    msg.className = 'msg ok';
+    msg.textContent = '✓ 저장했어요.' + (na ? ' 다음부터 새 관리자 비밀번호로 들어오세요.' : '') + (ng ? ' 경비실에 새 비밀번호를 알려 주세요.' : '');
+    ['cAdmin', 'cAdmin2', 'cGuard'].forEach((id) => { $(id).value = ''; });
+  });
+
+  /* ---------- 바로가기 만들기 ---------- */
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+  window.addEventListener('appinstalled', () => { installEvt = null; $('instModal').classList.add('hidden'); alert('바로가기가 만들어졌어요! 이제 아이콘을 눌러 바로 여세요.'); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) document.querySelectorAll('[data-install]').forEach((b) => b.classList.add('hidden'));
+  function installGuide() {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const android = /Android/.test(ua);
+    const inApp = /NAVER|KAKAOTALK|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|BAND/i.test(ua);
+    const samsung = /SamsungBrowser/.test(ua), edge = /Edg\//.test(ua), whale = /Whale/.test(ua);
+    const url = location.href.split('#')[0].split('?')[0];
+    let who, steps, copy = false;
+    if (inApp) {
+      who = '앱 안의 브라우저에서 열려 있어요';
+      copy = true;
+      steps = ios
+        ? ['아래 <b>주소 복사하기</b>를 누르세요', '<b>사파리(Safari)</b>를 열고 주소창에 붙여넣어 여세요', '사파리 아래 <kbd>공유 □↑</kbd> → <b>홈 화면에 추가</b> → <b>추가</b>']
+        : ['아래 <b>주소 복사하기</b>를 누르세요', '<b>크롬</b>이나 <b>삼성 인터넷</b>을 열고 주소창에 붙여넣어 여세요', '다시 이 버튼(📲 바로가기)을 누르세요'];
+    } else if (ios) {
+      who = '아이폰·아이패드';
+      if (/CriOS|FxiOS|EdgiOS|Whale/.test(ua)) { copy = true; steps = ['아이폰은 <b>사파리(Safari)</b>에서만 홈 화면에 추가할 수 있어요', '아래 <b>주소 복사하기</b> → 사파리에서 열기', '사파리 아래 <kbd>공유 □↑</kbd> → <b>홈 화면에 추가</b> → <b>추가</b>']; }
+      else steps = ['화면 아래(아이패드는 위) <kbd>공유 □↑</kbd> 버튼을 누르세요', '목록을 아래로 내려 <b>홈 화면에 추가</b>를 누르세요', '오른쪽 위 <b>추가</b>를 누르면 끝!'];
+    } else if (android && samsung) {
+      who = '삼성 인터넷';
+      steps = ['화면 아래 <kbd>≡</kbd> (메뉴) 버튼을 누르세요', '<b>현재 페이지 추가</b> (또는 <b>페이지 추가</b>)를 누르세요', '<b>홈 화면</b>을 고르고 <b>추가</b>를 누르세요'];
+    } else if (android) {
+      who = '안드로이드 휴대폰';
+      steps = ['오른쪽 위 <kbd>⋮</kbd> 버튼을 누르세요', '<b>홈 화면에 추가</b> (또는 <b>앱 설치</b>)를 누르세요', '<b>추가</b> (또는 <b>설치</b>)를 누르면 끝!'];
+    } else if (edge) {
+      who = 'PC · 엣지';
+      steps = ['오른쪽 위 <kbd>…</kbd> 버튼을 누르세요', '<b>앱</b> → <b>이 사이트를 앱으로 설치</b>를 누르세요', '<b>설치</b>를 누르면 바탕화면·시작 메뉴에 아이콘이 생겨요'];
+    } else if (whale) {
+      who = 'PC · 웨일';
+      steps = ['오른쪽 위 <kbd>⋮</kbd> 버튼을 누르세요', '<b>도구 더보기</b> → <b>바로가기 만들기</b> (또는 <b>앱으로 설치</b>)', '<b>만들기</b>를 누르세요'];
+    } else {
+      who = 'PC · 크롬';
+      steps = ['오른쪽 위 <kbd>⋮</kbd> 버튼을 누르세요', '<b>캐스팅, 저장, 공유</b> (또는 <b>전송, 저장, 공유</b> / <b>저장 및 공유</b>)에 마우스를 올리세요', '<b>페이지를 앱으로 설치</b>를 누르고 <b>설치</b>를 누르세요<br><small>(이 메뉴가 없으면 <b>바로가기 만들기</b> → <b>창으로 열기</b> 체크 → <b>만들기</b>)</small>', '바탕화면에 파란 <b>방문</b> 아이콘이 생겨요. 작업 표시줄에 고정하려면 아이콘을 오른쪽 클릭 → <b>작업 표시줄에 고정</b>'];
+    }
+    $('instWho').textContent = who;
+    $('instSteps').innerHTML = steps.map((t) => `<li><span>${t}</span></li>`).join('');
+    $('instCopy').classList.toggle('hidden', !copy);
+    $('instUrl').textContent = url;
+    $('instModal').classList.remove('hidden');
+  }
+  document.querySelectorAll('[data-install]').forEach((b) => b.addEventListener('click', async () => {
+    if (installEvt) {
+      installEvt.prompt();
+      const r = await installEvt.userChoice.catch(() => null);
+      installEvt = null;
+      if (r && r.outcome === 'accepted') return;
+    }
+    installGuide();
+  }));
+  $('instClose').addEventListener('click', () => $('instModal').classList.add('hidden'));
+  $('instModal').addEventListener('click', (e) => { if (e.target === $('instModal')) $('instModal').classList.add('hidden'); });
+  $('instCopyBtn').addEventListener('click', async () => {
+    const u = $('instUrl').textContent;
+    try { await navigator.clipboard.writeText(u); $('instCopyBtn').textContent = '✓ 복사했어요'; }
+    catch (e) { prompt('아래 주소를 길게 눌러 복사하세요', u); }
+  });
+
+  /* ---------- 시작 ---------- */
+  (async () => {
+    const st = await api('sv_status', {});
+    if (st.ok && st.needs_setup) { show('vSetup'); if (st.school) $('sSchool').value = st.school; $('sSchool').focus(); return; }
+    if (!st.ok) { show('vLogin'); $('loginMsg').textContent = errText(st); return; }
+    if (PW) { const r = await login(PW); if (r.ok) return; store.sset('sv_pw', ''); }
+    show('vLogin'); $('pw').focus();
+  })();
+})();
+</script>
+</body>
+</html>

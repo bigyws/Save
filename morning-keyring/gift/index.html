@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF1F3">
+<title>선물 키링 만들기 · 직장인 아침저녁 명언카드</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E🎁%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#FFF4F2;--ink:#3A2A30;--sub:#8C7479;--accent:#FF7A8A;--line:#F2D9DD}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:radial-gradient(120% 50% at 50% 0%,#FFE1E6,var(--bg) 60%) fixed,var(--bg);min-height:100dvh}
+.wrap{max-width:520px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px 40px}
+h1{font-size:24px;margin:6px 0 4px;letter-spacing:-.03em}
+.lead{color:var(--sub);font-size:14px;line-height:1.6;margin:0 0 20px}
+.box{background:#fff;border-radius:20px;padding:18px;box-shadow:0 4px 18px -10px rgba(140,60,80,.35);margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
+label small{font-weight:400;color:var(--sub)}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:#FFFBFB;color:var(--ink);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:96px;line-height:1.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{margin-bottom:14px}
+.count{text-align:right;font-size:12px;color:var(--sub);margin-top:4px}
+.card{container-type:inline-size;position:relative;width:min(100%,300px);aspect-ratio:3/4;margin:4px auto 0;border-radius:22px;overflow:hidden;background:linear-gradient(165deg,#FFF6F1,#FFE7EC);padding:10cqw 8.5cqw 8cqw;display:flex;flex-direction:column;color:#5A3A44;box-shadow:0 18px 40px -20px rgba(160,60,80,.5)}
+.card::before{content:"";position:absolute;inset:4cqw;border:1.5px dashed #F2B8C4;border-radius:16px}
+.card .rb{position:absolute;right:7cqw;top:5cqw;font-size:11cqw}
+.card .to{font-family:"Gowun Batang",serif;font-weight:700;font-size:5.4cqw}
+.card .msg{flex:1;font-family:"Nanum Pen Script",cursive;font-size:9.4cqw;line-height:1.35;margin:5cqw 0 3cqw;word-break:keep-all;white-space:pre-line;overflow:hidden;color:#4A2E38}
+.card .from{font-family:"Gowun Batang",serif;font-weight:700;font-size:5cqw;text-align:right}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;background:#FFF6F7;border:1.5px dashed var(--line);border-radius:12px;padding:12px;line-height:1.5}
+.tag{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:13px;line-height:1.5}
+.tag b{padding:3px 9px;border-radius:99px;background:#E8F6EA;color:#2F7A3E;font-size:12px;white-space:nowrap}
+.tag.warn b{background:#FFF0D9;color:#A0620A}
+.tag.bad b{background:#FFE3E3;color:#B03030}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.btn{font:inherit;font-weight:800;font-size:15px;padding:14px;border-radius:14px;border:0;cursor:pointer;background:#FFE9EC;color:var(--accent);text-align:center;text-decoration:none}
+.btn.p{background:var(--accent);color:#fff}
+.how{font-size:13.5px;line-height:1.75;color:#5c4a4f;padding-left:20px;margin:0}
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);background:#3A2A30;color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="font-size:40px">🎁</div>
+  <h1>선물 키링 만들기</h1>
+  <p class="lead">받는 분이 키링을 처음 휴대폰에 대면 <b>당신의 손글씨 메시지</b>가 먼저 열리고, 그다음부터는 매일 아침 카드와 저녁 카드를 받아요.</p>
+
+  <div class="box">
+    <div class="row f">
+      <div><label for="to">받는 분</label><input id="to" maxlength="10" placeholder="예: 민지" value="민지"></div>
+      <div><label for="from">보내는 분</label><input id="from" maxlength="10" placeholder="예: 언니" value="언니"></div>
+    </div>
+    <div class="f">
+      <label for="msg">메시지 <small>(줄바꿈 가능, 60자까지)</small></label>
+      <textarea id="msg" maxlength="60">첫 출근 축하해!
+매일 아침 이 키링이 너를 응원할 거야</textarea>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="f" style="margin:0">
+      <label for="ver">키링 버전</label>
+      <select id="ver">
+        <option value="../">기본 (직장인 아침저녁 명언카드)</option>
+        <option value="../company/sample/">회사 버전 · 샘플컴퍼니</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="box">
+    <label>받는 분이 보게 될 메시지 카드</label>
+    <div class="card"><span class="rb">🎀</span><div class="to" id="pTo"></div><div class="msg" id="pMsg"></div><div class="from" id="pFrom"></div></div>
+  </div>
+
+  <div class="box">
+    <label>NFC 키링에 넣을 주소</label>
+    <div class="url" id="url"></div>
+    <div class="tag" id="tag"></div>
+    <div class="btns">
+      <button class="btn p" id="copy">주소 복사</button>
+      <a class="btn" id="preview" target="_blank" rel="noopener">미리 열어 보기</a>
+    </div>
+  </div>
+
+  <div class="box">
+    <label>키링에 넣는 방법</label>
+    <ol class="how">
+      <li>휴대폰에 <b>NFC Tools</b> 앱(무료)을 설치해요.</li>
+      <li>쓰기 → 레코드 추가 → <b>URL/URI</b> 를 고르고 위 주소를 붙여 넣어요.</li>
+      <li>쓰기를 누르고 키링을 휴대폰 뒷면에 대면 끝!</li>
+      <li>선물 키링은 메시지가 들어가서 주소가 길어요. <b>NTAG215 이상</b> 칩을 권해요.</li>
+    </ol>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  function enc(s) {
+    const b = new TextEncoder().encode(s);
+    let bin = ""; b.forEach((x) => (bin += String.fromCharCode(x)));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function link(withTag) {
+    const base = new URL($("ver").value, location.href).href;
+    const code = enc([$("to").value.trim(), $("from").value.trim(), $("msg").value.trim()].join("\n"));
+    return `${base}?${withTag ? "tag=1&" : ""}gift=${code}`;
+  }
+  function update() {
+    $("pTo").textContent = "To. " + ($("to").value.trim() || "소중한 당신");
+    $("pMsg").textContent = $("msg").value.trim() || "오늘도 힘내요!";
+    $("pFrom").textContent = "From. " + $("from").value.trim();
+    $("count").textContent = `${$("msg").value.length} / 60`;
+    const u = link(true);
+    $("url").textContent = u;
+    $("preview").href = link(false);
+    // NFC 칩에 들어가는 크기 (https:// 는 1바이트로 줄어듦)
+    const n = new TextEncoder().encode(u.replace(/^https:\/\//, "")).length;
+    const t = $("tag");
+    if (n <= 130) { t.className = "tag"; t.innerHTML = `<b>${n}바이트</b><span>모든 NFC 칩(NTAG213 이상)에 들어가요</span>`; }
+    else if (n <= 480) { t.className = "tag warn"; t.innerHTML = `<b>${n}바이트</b><span><b style="all:unset;font-weight:700">NTAG215</b> 이상 칩에 넣어 주세요 (NTAG213 은 부족해요)</span>`; }
+    else if (n <= 860) { t.className = "tag warn"; t.innerHTML = `<b>${n}바이트</b><span>NTAG216 칩이 필요해요. 메시지를 줄이면 더 좋아요</span>`; }
+    else { t.className = "tag bad"; t.innerHTML = `<b>${n}바이트</b><span>너무 길어요. 메시지를 줄여 주세요</span>`; }
+  }
+  ["to", "from", "msg", "ver"].forEach((id) => $(id).addEventListener("input", update));
+  $("copy").addEventListener("click", async () => {
+    const u = link(true);
+    try { await navigator.clipboard.writeText(u); }
+    catch (e) { const t = document.createElement("textarea"); t.value = u; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    const el = $("toast"); el.textContent = "주소를 복사했어요"; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2000);
+  });
+  update();
+})();
+</script>
+</body>
+</html>

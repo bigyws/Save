@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>오늘 밥 한끼 술 한잔 키링 인쇄용</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* 실제 크기 인쇄용 (mm). 마젠타 가는 선 = 재단선, 바깥 2mm = 도련, 위쪽 작은 원 = 고리 구멍
+     앞면 = 밥 한끼 (밥·국·수저), 뒷면 = 술 한잔 (맥주·소주·안주). 두 면 모두 NFC 안내 */
+  :root{ --red:#E8402B; --red-dk:#B92D1C; --cream:#FFF6DE; --yellow:#FFC93C; --ink:#1E1714; --night:#1B2547; --cut:#E6007E; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  @page{ margin:0 }
+  body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page{position:relative;overflow:hidden;break-after:page;background:#fff}
+  .page:last-child{break-after:auto}
+  .cut{position:absolute;border:0.2mm solid var(--cut);pointer-events:none}
+  .abs{position:absolute;left:0;right:0;text-align:center}
+  .bhs{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400}
+  .art{position:absolute;left:50%;transform:translateX(-50%)}
+
+  /* A 원형 50mm: 페이지 60mm, 도련 54mm */
+  .pA{width:60mm;height:60mm}
+  .pA .bleed{position:absolute;left:3mm;top:3mm;width:54mm;height:54mm;border-radius:50%;overflow:hidden}
+  .pA .cut.outer{left:5mm;top:5mm;width:50mm;height:50mm;border-radius:50%}
+  .pA .cut.hole{left:28.25mm;top:7.25mm;width:3.5mm;height:3.5mm;border-radius:50%}
+  /* B 카드형 40x60mm: 페이지 48x68mm, 도련 44x64mm */
+  .pB{width:48mm;height:68mm}
+  .pB .bleed{position:absolute;left:2mm;top:2mm;width:44mm;height:64mm;border-radius:7.5mm;overflow:hidden}
+  .pB .cut.outer{left:4mm;top:4mm;width:40mm;height:60mm;border-radius:5.5mm}
+  .pB .cut.hole{left:22.25mm;top:6.25mm;width:3.5mm;height:3.5mm;border-radius:50%}
+
+  /* 밥 면: 따뜻한 크림 / 술 면: 밤하늘 */
+  .bleed.meal{background:radial-gradient(120% 90% at 50% 20%,#FFF9E8 0%,#FFEBB8 58%,#FFD784 100%)}
+  .meal .t1{color:var(--red)}
+  .meal .t2{color:#7A5A2E}
+  .bleed.drink{background:radial-gradient(120% 95% at 50% 15%,#2C3B6E 0%,#1B2547 60%,#121A36 100%);}
+  .drink{color:#fff}
+  .drink .t1{color:var(--yellow)}
+  .drink .t2{color:#C9D3F2}
+  .stars{position:absolute;inset:0}
+
+  /* A 원형 배치 (페이지 기준 mm) */
+  .pA .art{top:12.4mm;width:31mm}
+  .pA .t1{top:34.6mm;font-size:5mm;letter-spacing:.05mm}
+  .pA .drink .t1{font-size:5.8mm;top:34.2mm}
+  .pA .t2{top:41.2mm;font-size:1.7mm;font-weight:700}
+  .pA .nfcon{top:44.4mm}
+  /* B 카드형 배치 */
+  .pB .t0{top:10.6mm;font-size:2mm;font-weight:900;letter-spacing:.4mm}
+  .pB .t1{top:13.4mm;font-size:5.6mm;letter-spacing:.05mm}
+  .pB .art{top:23mm;width:35mm}
+  .pB .t2{top:50.6mm;font-size:1.9mm;font-weight:700}
+  .pB .nfcon{top:54.8mm}
+  .meal .t0{color:var(--red-dk)}
+  .drink .t0{color:#9FB0E6}
+
+  .nfcon{position:absolute;left:0;right:0;display:flex;justify-content:center}
+  .nfcon span{display:inline-flex;align-items:center;gap:.7mm;border-radius:5mm;padding:.8mm 2.3mm .8mm 1.7mm;font-size:1.9mm;font-weight:900;line-height:1;letter-spacing:-.02mm}
+  .nfcon svg{width:2.4mm;height:2.4mm}
+  .meal .nfcon span{background:var(--red);color:#fff}
+  .drink .nfcon span{background:var(--yellow);color:var(--ink)}
+  .pB .nfcon span{font-size:2.05mm;padding:.95mm 2.6mm .95mm 1.9mm}
+
+  /* 화면에서 볼 때만: 면 이름 */
+  @media screen{
+    body{background:#EEE;display:flex;flex-wrap:wrap;gap:8mm;padding:8mm}
+    .page{box-shadow:0 1mm 4mm rgba(0,0,0,.15)}
+    .page::after{content:attr(data-name);position:absolute;left:1mm;top:.6mm;font-size:2mm;color:#999}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- 밥 한끼: 밥공기 + 된장국 + 숟가락·젓가락 (viewBox 0 0 122 84) -->
+    <symbol id="meal" viewBox="0 0 122 84">
+      <ellipse cx="62" cy="77" rx="56" ry="4.5" fill="#7A4A12" opacity=".14"/>
+      <!-- 김 -->
+      <g fill="none" stroke="#C98A3A" stroke-width="2.2" stroke-linecap="round" opacity=".55">
+        <path d="M28 19c-3-4 3-6 0-10s2-6 0-8"/><path d="M38 17c-3-4 3-6 0-10s2-6 0-8"/><path d="M48 19c-3-4 3-6 0-10s2-6 0-8"/>
+        <path d="M82 34c-2-3 2-4 0-7s2-4 0-6"/><path d="M90 34c-2-3 2-4 0-7s2-4 0-6"/>
+      </g>
+      <!-- 밥공기 -->
+      <path d="M13 44C13 21 63 21 63 44Z" fill="#FFFDF6" stroke="#E9DFCB" stroke-width="1"/>
+      <g fill="#E9E0CC">
+        <ellipse cx="24" cy="38" rx="1.8" ry="1" transform="rotate(-25 24 38)"/><ellipse cx="31" cy="31" rx="1.8" ry="1" transform="rotate(20 31 31)"/>
+        <ellipse cx="40" cy="28" rx="1.8" ry="1" transform="rotate(-10 40 28)"/><ellipse cx="49" cy="32" rx="1.8" ry="1" transform="rotate(30 49 32)"/>
+        <ellipse cx="55" cy="39" rx="1.8" ry="1" transform="rotate(-30 55 39)"/><ellipse cx="38" cy="38" rx="1.8" ry="1" transform="rotate(15 38 38)"/>
+        <ellipse cx="45" cy="40" rx="1.8" ry="1" transform="rotate(-20 45 40)"/><ellipse cx="30" cy="41" rx="1.8" ry="1"/>
+      </g>
+      <ellipse cx="29" cy="27" rx="6" ry="2.6" fill="#fff" transform="rotate(-25 29 27)"/>
+      <rect x="29" y="64" width="18" height="6" rx="2" fill="#24407E"/>
+      <path d="M11 43H65A27 25 0 0 1 11 43Z" fill="#2F55A4"/>
+      <path d="M14.5 52H61.5" stroke="#fff" stroke-width="2.2" stroke-dasharray="3.2 2.6" opacity=".9"/>
+      <path d="M17 47C20 58 29 64 38 65" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".28"/>
+      <rect x="10" y="41.5" width="56" height="3.4" rx="1.7" fill="#3E67BD"/>
+      <!-- 된장국 -->
+      <rect x="78" y="70" width="16" height="5" rx="2" fill="#B92D1C"/>
+      <path d="M65 51H107A21 20 0 0 1 65 51Z" fill="#E8402B"/>
+      <path d="M69 56C72 64 78 68 85 69" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".3"/>
+      <ellipse cx="86" cy="51" rx="21" ry="5.6" fill="#F05B45"/>
+      <ellipse cx="86" cy="51.3" rx="18.2" ry="4.2" fill="#C9772E"/>
+      <rect x="77" y="49.4" width="4" height="3" rx=".6" fill="#FFF6DE"/><rect x="88" y="50.6" width="4" height="3" rx=".6" fill="#FFF6DE"/>
+      <g fill="#5CB85C"><circle cx="84" cy="49.6" r="1.1"/><circle cx="94.5" cy="50" r="1.1"/><circle cx="73" cy="51.8" r="1.1"/><circle cx="98" cy="52.6" r="1"/><circle cx="86" cy="53.3" r="1"/></g>
+      <!-- 숟가락 · 젓가락 -->
+      <g>
+        <rect x="108.6" y="32" width="2.8" height="45" rx="1.4" fill="#C3CAD3"/>
+        <ellipse cx="110" cy="22" rx="4.6" ry="7.6" fill="#D9DEE5" stroke="#A7B0BB" stroke-width=".8"/>
+        <ellipse cx="108.6" cy="19.5" rx="1.4" ry="3" fill="#fff" opacity=".8"/>
+        <path d="M115.6 12L116.4 78" stroke="#B5BDC7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M119.4 12L119 78" stroke="#C9CFD7" stroke-width="2" stroke-linecap="round"/>
+      </g>
+    </symbol>
+
+    <!-- 술 한잔: 맥주잔 + 소주병·소주잔 + 치킨 안주 (viewBox 0 0 122 84) -->
+    <symbol id="drink" viewBox="0 0 122 84">
+      <linearGradient id="beer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC93C"/><stop offset="1" stop-color="#F08A17"/></linearGradient>
+      <ellipse cx="62" cy="77" rx="56" ry="4.5" fill="#000" opacity=".28"/>
+      <!-- 짠! -->
+      <g stroke="#FFC93C" stroke-width="2" stroke-linecap="round"><path d="M45 12l2.5 5"/><path d="M52 9v6"/><path d="M59 12l-2.5 5"/></g>
+      <!-- 맥주잔 -->
+      <path d="M12 36H6.5Q2.5 36 2.5 40V56Q2.5 60 6.5 60H12" fill="none" stroke="#E7F1FF" stroke-width="4" opacity=".85"/>
+      <rect x="11" y="28" width="32" height="46" rx="4" fill="url(#beer)"/>
+      <rect x="11" y="28" width="32" height="46" rx="4" fill="none" stroke="#E7F1FF" stroke-width="2" opacity=".7"/>
+      <g fill="#fff" opacity=".6"><circle cx="20" cy="60" r="1.3"/><circle cx="26" cy="50" r="1"/><circle cx="33" cy="64" r="1.4"/><circle cx="36" cy="46" r="1"/><circle cx="22" cy="44" r=".9"/></g>
+      <rect x="15" y="34" width="3.6" height="34" rx="1.8" fill="#fff" opacity=".35"/>
+      <g fill="#FFFDF6"><circle cx="14" cy="28" r="6"/><circle cx="22" cy="24.5" r="7"/><circle cx="31" cy="25" r="6.6"/><circle cx="39.5" cy="28" r="5.8"/><rect x="11" y="27" width="32" height="6" rx="2"/></g>
+      <path d="M38 32v5a1.8 1.8 0 0 0 3.6 0v-5z" fill="#FFFDF6"/>
+      <!-- 소주병 -->
+      <rect x="51.5" y="10" width="7" height="4.5" rx="1" fill="#2E7D46"/>
+      <path d="M52 14.5h6v10c0 3 6 5 6 10V71a3 3 0 0 1-3 3H49a3 3 0 0 1-3-3V34.5c0-5 6-7 6-10z" fill="#3DAA5E" opacity=".95"/>
+      <rect x="46" y="44" width="18" height="15" fill="#F4FBF5"/>
+      <rect x="46" y="44" width="18" height="3" fill="#2F55A4"/>
+      <rect x="49" y="50.5" width="12" height="1.6" rx=".8" fill="#9AA6B8"/><rect x="50.5" y="54" width="9" height="1.4" rx=".7" fill="#C2CAD6"/>
+      <rect x="48.4" y="27" width="2.4" height="15" rx="1.2" fill="#fff" opacity=".45"/>
+      <rect x="48.4" y="61" width="2.4" height="9" rx="1.2" fill="#fff" opacity=".45"/>
+      <!-- 소주잔 -->
+      <path d="M67 58h14l-1.6 16h-10.8z" fill="#EAF4FF" opacity=".35" stroke="#EAF4FF" stroke-width="1.1"/>
+      <path d="M67.8 64.5h12.4l-.85 9.5h-10.7z" fill="#DFF3E4" opacity=".75"/>
+      <!-- 치킨 안주 -->
+      <ellipse cx="102" cy="73.5" rx="17.5" ry="4.6" fill="#FFFDF6"/>
+      <ellipse cx="102" cy="72.8" rx="13.5" ry="3" fill="#EDE4D3"/>
+      <g transform="rotate(-28 100 62)">
+        <rect x="104" y="59.5" width="11" height="3.6" rx="1.8" fill="#FFF3DD"/>
+        <circle cx="115.5" cy="59.8" r="2.4" fill="#FFF3DD"/><circle cx="115.5" cy="63" r="2.4" fill="#FFF3DD"/>
+        <path d="M86 61.3c0-6 5-9.5 10.5-9.5 5.2 0 9 3.6 9 7.6 0 4.6-4 7.6-9.6 7.6S86 67 86 61.3z" fill="#D9792A"/>
+        <g fill="#B5561A"><circle cx="92" cy="58" r="1.1"/><circle cx="97" cy="62.5" r="1.2"/><circle cx="101" cy="57.8" r="1"/><circle cx="91" cy="63.4" r="1"/></g>
+        <ellipse cx="93" cy="56.5" rx="3.6" ry="1.4" fill="#F2A55A" opacity=".8"/>
+      </g>
+      <g transform="rotate(14 104 66)">
+        <rect x="111" y="64.6" width="8" height="3" rx="1.5" fill="#FFF3DD"/>
+        <circle cx="119.5" cy="64.8" r="2" fill="#FFF3DD"/><circle cx="119.5" cy="67.4" r="2" fill="#FFF3DD"/>
+        <path d="M97 66.2c0-4.6 4-7.4 8.2-7.4 4 0 7 2.8 7 6 0 3.6-3.2 6-7.5 6S97 70.6 97 66.2z" fill="#E58A33"/>
+        <g fill="#B5561A"><circle cx="102" cy="64" r="1"/><circle cx="107" cy="67" r="1"/><circle cx="104" cy="68.6" r=".9"/></g>
+      </g>
+    </symbol>
+
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 0 8M10 5.5a10 10 0 0 1 0 13M14 3a14 14 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="starsA" viewBox="0 0 54 54"><g fill="#fff"><circle cx="12" cy="17" r=".45" opacity=".8"/><circle cx="41" cy="14" r=".55" opacity=".9"/><circle cx="46" cy="25" r=".35" opacity=".6"/><circle cx="8" cy="29" r=".35" opacity=".6"/><circle cx="34" cy="9" r=".35" opacity=".6"/><circle cx="19" cy="9.5" r=".3" opacity=".5"/></g><path d="M44 18.5l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#FFE7A6"/></symbol>
+    <symbol id="starsB" viewBox="0 0 44 64"><g fill="#fff"><circle cx="8" cy="9" r=".45" opacity=".8"/><circle cx="37" cy="7.5" r=".5" opacity=".9"/><circle cx="40" cy="19" r=".35" opacity=".6"/><circle cx="5" cy="21" r=".35" opacity=".6"/><circle cx="31" cy="4.5" r=".3" opacity=".5"/><circle cx="38" cy="44" r=".35" opacity=".5"/><circle cx="5" cy="46" r=".35" opacity=".5"/></g><path d="M36 13l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#FFE7A6"/></symbol>
+  </defs>
+</svg>
+
+<!-- A 원형 앞면: 밥 한끼 -->
+<div class="page pA" data-name="A 원형 앞면 · 밥 한끼">
+  <div class="bleed meal"></div>
+  <svg class="art" viewBox="0 0 122 84"><use href="#meal"/></svg>
+  <div class="meal"><div class="abs t1 bhs">오늘 밥 한끼</div>
+  <div class="abs t2">든든한 밥집을 골라 드려요</div>
+  <div class="nfcon"><span><svg viewBox="0 0 24 24" style="color:#fff"><use href="#wave"/></svg>NFC 켜고 폰에 톡!</span></div></div>
+  <div class="cut outer"></div><div class="cut hole"></div>
+</div>
+
+<!-- A 원형 뒷면: 술 한잔 -->
+<div class="page pA" data-name="A 원형 뒷면 · 술 한잔">
+  <div class="bleed drink"><svg class="stars" viewBox="0 0 54 54"><use href="#starsA"/></svg></div>
+  <svg class="art" viewBox="0 0 122 84"><use href="#drink"/></svg>
+  <div class="drink"><div class="abs t1 bhs">술 한잔</div><div class="abs t2">분위기 좋은 술집을 골라 드려요</div>
+  <div class="nfcon"><span><svg viewBox="0 0 24 24" style="color:#1E1714"><use href="#wave"/></svg>NFC 켜고 폰에 톡!</span></div></div>
+  <div class="cut outer"></div><div class="cut hole"></div>
+</div>
+
+<!-- B 카드형 앞면: 밥 한끼 -->
+<div class="page pB" data-name="B 카드형 앞면 · 밥 한끼">
+  <div class="bleed meal"></div>
+  <div class="meal"><div class="abs t0">오늘</div><div class="abs t1 bhs">밥 한끼</div></div>
+  <svg class="art" viewBox="0 0 122 84"><use href="#meal"/></svg>
+  <div class="meal"><div class="abs t2">든든한 밥집을 골라 드려요</div>
+  <div class="nfcon"><span><svg viewBox="0 0 24 24" style="color:#fff"><use href="#wave"/></svg>NFC 켜고 폰에 톡!</span></div></div>
+  <div class="cut outer"></div><div class="cut hole"></div>
+</div>
+
+<!-- B 카드형 뒷면: 술 한잔 -->
+<div class="page pB" data-name="B 카드형 뒷면 · 술 한잔">
+  <div class="bleed drink"><svg class="stars" viewBox="0 0 44 64"><use href="#starsB"/></svg></div>
+  <div class="drink"><div class="abs t0">그리고</div><div class="abs t1 bhs">술 한잔</div></div>
+  <svg class="art" viewBox="0 0 122 84"><use href="#drink"/></svg>
+  <div class="drink"><div class="abs t2">분위기 좋은 술집을 골라 드려요</div>
+  <div class="nfcon"><span><svg viewBox="0 0 24 24" style="color:#1E1714"><use href="#wave"/></svg>NFC 켜고 폰에 톡!</span></div></div>
+  <div class="cut outer"></div><div class="cut hole"></div>
+</div>
+</body>
+</html>

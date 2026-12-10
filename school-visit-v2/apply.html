@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f6f9">
+<title>학부모 방문 신청</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap { max-width: 520px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 16px 40px; }
+  .school { font-weight: 900; color: var(--brand); font-size: 15px; margin-bottom: 10px; }
+  h1 { font-size: 26px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #e8ecf2; border-radius: 14px; padding: 5px; margin: 14px 0 16px; }
+  .tabs button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 16px; padding: 11px; border-radius: 10px; color: var(--sub); cursor: pointer; }
+  .tabs button.on { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(20,30,50,.08); }
+  .f { margin-bottom: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two > div { min-width: 0; }
+  .req::after { content: " *"; color: var(--bad); }
+  .tpick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .tpick select { padding: 11px 6px; text-align: center; font-weight: 700; }
+  .tpick select.empty { color: var(--sub); font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { cursor: pointer; position: relative; }
+  .chips input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .chips span { display: inline-block; border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 9px 14px; font-size: 15px; font-weight: 500; }
+  .chips input:checked + span { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+  .chips input:focus-visible + span { box-shadow: 0 0 0 3px rgba(31,95,209,.25); }
+  .agree { display: flex; gap: 10px; align-items: flex-start; background: #f4f6f9; border-radius: 12px; padding: 12px 14px; font-size: 14px; color: var(--sub); line-height: 1.55; }
+  .agree input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--brand); }
+  .sec { font-size: 13px; font-weight: 900; color: var(--brand); letter-spacing: .02em; margin: 20px 0 10px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .done { text-align: center; padding: 18px 4px 8px; }
+  .done .ic { width: 84px; height: 84px; border-radius: 50%; background: #efe9ff; display: grid; place-items: center; margin: 0 auto 12px; font-size: 40px; }
+  .my { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-top: 12px; background: #fff; }
+  .my .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .my .top b { font-size: 18px; }
+  .st { display: inline-block; font-size: 14px; font-weight: 700; padding: 4px 11px; border-radius: 999px; }
+  .st.pending { background: #efe9ff; color: #5f3dc4; }
+  .st.approved { background: var(--ok); color: #fff; }
+  .st.rejected { background: #fde8e8; color: #b52727; }
+  .my .row { display: flex; gap: 10px; padding: 4px 0; font-size: 15px; }
+  .my .row span { color: var(--sub); width: 64px; flex: none; font-size: 14px; }
+  .my .note { font-size: 14px; border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+  .my .note.ok { background: var(--ok-bg); color: #0c6b36; }
+  .my .note.no { background: var(--bad-bg); color: #b52727; }
+  .my .note.wait { background: #f6f3ff; color: #5f3dc4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="vLoading" style="text-align:center;margin-top:40vh">
+    <div class="spinner" style="margin:0 auto;border-color:rgba(31,95,209,.2);border-top-color:var(--brand);width:30px;height:30px"></div>
+  </section>
+
+  <section id="vError" class="hidden">
+    <div class="school">학부모 방문 신청</div>
+    <h1 id="errTitle">링크를 다시 확인해 주세요</h1>
+    <p class="sub" id="errText">학교에서 보내 드린 링크로 열어 주세요.</p>
+    <button class="btn ghost" type="button" onclick="location.reload()">다시 시도</button>
+  </section>
+
+  <section id="vMain" class="hidden">
+    <div class="school" id="schoolName"></div>
+    <h1>학부모 방문 신청</h1>
+    <p class="sub" style="margin-bottom:0">신청하시면 학교에서 확인 후 <b>승인</b>해 드려요. 승인된 날, 경비실 QR을 찍고 <b>휴대폰 번호 뒷자리 4자리</b>만 넣으면 들어오실 수 있어요.</p>
+    <div class="tabs">
+      <button type="button" data-tab="new" class="on">✏️ 방문 신청</button>
+      <button type="button" data-tab="my">🔎 내 신청 확인</button>
+    </div>
+
+    <!-- 신청서 -->
+    <form class="card" id="form" autocomplete="on" spellcheck="false">
+      <div class="sec">언제 오시나요?</div>
+      <div class="f"><label class="lbl req" for="aDate">방문 날짜</label><input id="aDate" type="date" required></div>
+      <div class="f"><label class="lbl req" for="tAp">방문 시간</label>
+        <div class="tpick">
+          <select id="tAp" aria-label="오전 오후"><option value="">--</option><option value="am">오전</option><option value="pm">오후</option></select>
+          <select id="tH" aria-label="시"></select>
+          <select id="tM" aria-label="분"></select>
+        </div></div>
+
+      <div class="sec">신청하시는 분</div>
+      <div class="two f">
+        <div><label class="lbl req" for="aName">이름</label><input id="aName" autocomplete="name" maxlength="30" required placeholder="김영희"></div>
+        <div><label class="lbl" for="aRel">학생과의 관계</label>
+          <select id="aRel"><option value="">고르기</option><option>어머니</option><option>아버지</option><option>할머니</option><option>할아버지</option><option>기타 보호자</option></select><input id="aRelEtc" class="hidden" maxlength="20" placeholder="관계를 적어 주세요 (예: 이모, 삼촌)" style="margin-top:6px"></div>
+      </div>
+      <div class="f"><label class="lbl req" for="aPhone">휴대폰 번호</label>
+        <input id="aPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" required placeholder="010-0000-0000">
+        <div class="muted" style="margin-top:6px">💡 이 번호의 <b>뒷자리 4자리</b>로 경비실에서 입실·퇴실해요.</div></div>
+
+      <div class="sec">누구를 만나러 오시나요?</div>
+      <div class="f"><label class="lbl req" for="aStudent">학생 (학년·반·이름)</label><input id="aStudent" maxlength="40" required placeholder="3학년 2반 김민수"></div>
+      <div class="f"><label class="lbl" for="aTeacher">만날 분</label><input id="aTeacher" maxlength="30" placeholder="담임 선생님 / 보건 선생님 / 행정실"></div>
+
+      <div class="sec">방문 내용</div>
+      <div class="f"><label class="lbl req">방문 목적</label>
+        <div class="chips" id="aPurpose">
+          <label><input type="radio" name="pp" value="학부모 상담"><span>학부모 상담</span></label>
+          <label><input type="radio" name="pp" value="준비물 전달"><span>준비물 전달</span></label>
+          <label><input type="radio" name="pp" value="조퇴·하교 동행"><span>조퇴·하교 동행</span></label>
+          <label><input type="radio" name="pp" value="행사 참여"><span>행사 참여</span></label>
+          <label><input type="radio" name="pp" value="서류 제출"><span>서류 제출</span></label>
+          <label><input type="radio" name="pp" value="기타"><span>기타</span></label>
+        </div></div>
+      <div class="f"><label class="lbl" for="aDetail">자세한 내용</label><textarea id="aDetail" maxlength="300" rows="3" placeholder="예: 진로 상담 / 체육복 전달 / 병원 진료로 11시 조퇴"></textarea></div>
+      <div class="two f">
+        <div><label class="lbl" for="aCar">차량 번호 (차로 오시면)</label><input id="aCar" maxlength="20" placeholder="12가3456"></div>
+        <div><label class="lbl" for="aComp">함께 오는 분</label>
+          <select id="aComp"><option value="0">없음 (혼자)</option><option value="1">1명</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명 이상</option></select></div>
+      </div>
+
+      <label class="agree"><input type="checkbox" id="aAgree" required>
+        <span>방문 확인을 위해 이름·휴대폰 번호·방문 내용을 학교가 받는 것에 동의해요. (방문일로부터 30일 뒤 자동으로 지워져요)</span></label>
+      <div class="msg" id="msg"></div>
+      <button class="btn block" id="go" type="submit" style="font-size:18px;padding:16px;margin-top:8px">방문 신청하기</button>
+    </form>
+
+    <!-- 신청 완료 -->
+    <div class="card hidden" id="done">
+      <div class="done">
+        <div class="ic">📨</div>
+        <h1 style="font-size:24px;margin-bottom:6px">신청이 접수됐어요</h1>
+        <p class="sub" id="doneText"></p>
+        <p class="sub" style="margin-top:0">학교에서 확인 후 <b>승인</b>해 드려요.<br>승인 여부는 <b>🔎 내 신청 확인</b>에서 볼 수 있어요.</p>
+        <button class="btn block" type="button" id="toMy" style="margin-top:8px">🔎 내 신청 확인하기</button>
+        <button class="btn ghost block" type="button" id="another" style="margin-top:8px">다른 방문 신청하기</button>
+      </div>
+    </div>
+
+    <!-- 내 신청 확인 -->
+    <div class="hidden" id="myBox">
+      <form class="card" id="myForm">
+        <label class="lbl" for="myPhone">신청한 휴대폰 번호</label>
+        <div style="display:flex;gap:8px">
+          <input id="myPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" required placeholder="010-0000-0000">
+          <button class="btn" type="submit" id="myGo" style="flex:none">확인</button>
+        </div>
+        <div class="msg" id="myMsg"></div>
+      </form>
+      <div id="myList"></div>
+    </div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const { api, $, esc, errText, dateKo, seoulToday, prettyPhone, phoneOk, phoneInput, store } = SV;
+  const KEY = new URLSearchParams(location.search).get('k') || '';
+  const show = (id) => ['vLoading', 'vError', 'vMain'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
+  function fail(t, x) { $('errTitle').textContent = t; $('errText').textContent = x; show('vError'); }
+
+  /* 시간 고르기 */
+  const tAp = $('tAp'), tH = $('tH'), tM = $('tM');
+  const HOURS = { am: [9, 10, 11, 12], pm: [13, 14, 15, 16, 17] };
+  const hLabel = (h) => (h > 12 ? h - 12 : h) + '시';
+  function hOpts() {
+    const list = tAp.value ? HOURS[tAp.value] : HOURS.am.concat(HOURS.pm), cur = tH.value;
+    tH.innerHTML = '<option value="">--시</option>' + list.map((h) => { const v = String(h).padStart(2, '0'); return `<option value="${v}">${hLabel(h)}</option>`; }).join('');
+    if ([...tH.options].some((o) => o.value === cur)) tH.value = cur;
+  }
+  hOpts();
+  tM.innerHTML = '<option value="">--분</option>' + Array.from({ length: 12 }, (_, i) => { const m = String(i * 5).padStart(2, '0'); return `<option value="${m}">${m}분</option>`; }).join('');
+  function timeVal(e) {
+    if (e && e.target === tAp) hOpts();
+    if (tH.value && (!tAp.value || (e && e.target === tH))) { tAp.value = +tH.value <= 12 ? 'am' : 'pm'; hOpts(); }
+    if (tH.value && !tM.value) tM.value = '00';
+    [tAp, tH, tM].forEach((x) => x.classList.toggle('empty', !x.value));
+    return tH.value ? tH.value + ':' + (tM.value || '00') : '';
+  }
+  [tAp, tH, tM].forEach((x) => x.addEventListener('change', timeVal)); timeVal();
+
+
+  // 관계: '기타 보호자'를 고르면 직접 적는 칸
+  function relInit(sel, etc) {
+    const sync = () => { const on = sel.value === '기타 보호자'; etc.classList.toggle('hidden', !on); if (on && !etc.value) etc.focus(); };
+    sel.addEventListener('change', sync);
+    return {
+      get: () => sel.value === '기타 보호자' ? (etc.value.trim() || '기타 보호자') : sel.value,
+      set: (v) => { const known = [...sel.options].some((o) => o.value === v && v !== '기타 보호자');
+        sel.value = !v ? '' : known ? v : '기타 보호자'; etc.value = (!v || known || v === '기타 보호자') ? '' : v;
+        etc.classList.toggle('hidden', sel.value !== '기타 보호자'); }
+    };
+  }
+  const REL = relInit($('aRel'), $('aRelEtc'));
+  phoneInput($('aPhone')); phoneInput($('myPhone'));
+
+  /* 탭 */
+  function tab(t) {
+    document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    $('form').classList.toggle('hidden', t !== 'new');
+    $('done').classList.add('hidden');
+    $('myBox').classList.toggle('hidden', t !== 'my');
+    if (t === 'my' && phoneOk($('myPhone').value)) myLoad();
+  }
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
+
+  /* 신청 */
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('msg'); msg.className = 'msg';
+    const pp = document.querySelector('input[name=pp]:checked');
+    const t = timeVal();
+    if (!t) { msg.textContent = '방문 시간을 골라 주세요.'; tH.focus(); return; }
+    if (!phoneOk($('aPhone').value)) { msg.textContent = '휴대폰 번호를 다시 확인해 주세요.'; $('aPhone').focus(); return; }
+    if (!pp) { msg.textContent = '방문 목적을 하나 골라 주세요.'; return; }
+    if (pp.value === '기타' && !$('aDetail').value.trim()) { msg.textContent = '기타를 고르셨으면 자세한 내용을 적어 주세요.'; $('aDetail').focus(); return; }
+    $('go').disabled = true; $('go').innerHTML = '<span class="spinner"></span> 보내는 중…';
+    const r = await api('sv2_apply', {
+      p_key: KEY, p_date: $('aDate').value, p_time: t, p_name: $('aName').value, p_phone: $('aPhone').value,
+      p_relation: REL.get(), p_student: $('aStudent').value, p_teacher: $('aTeacher').value,
+      p_purpose: pp.value, p_detail: $('aDetail').value, p_car: $('aCar').value, p_companions: +$('aComp').value
+    });
+    $('go').disabled = false; $('go').textContent = '방문 신청하기';
+    if (!r.ok) { msg.textContent = errText(r); return; }
+    store.set('sv2_phone', SV.digits($('aPhone').value));
+    $('myPhone').value = $('aPhone').value;
+    $('doneText').innerHTML = `<b>${esc(dateKo($('aDate').value))} ${esc(t)}</b> 방문`;
+    $('form').classList.add('hidden'); $('done').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  $('toMy').addEventListener('click', () => tab('my'));
+  $('another').addEventListener('click', () => {
+    ['aDate', 'aDetail', 'aCar'].forEach((id) => { $(id).value = ''; });
+    $('aDate').value = seoulToday(1); $('aComp').value = '0';
+    document.querySelectorAll('input[name=pp]').forEach((x) => { x.checked = false; });
+    tAp.value = tH.value = tM.value = ''; hOpts(); timeVal(); $('msg').textContent = '';
+    tab('new');
+  });
+
+  /* 내 신청 확인 */
+  const ST = { pending: '승인 대기', approved: '✓ 승인', rejected: '반려' };
+  async function myLoad() {
+    const m = $('myMsg'); m.className = 'msg'; m.textContent = '';
+    if (!phoneOk($('myPhone').value)) { m.textContent = '휴대폰 번호를 다시 확인해 주세요.'; return; }
+    $('myGo').disabled = true;
+    const r = await api('sv2_my', { p_key: KEY, p_phone: $('myPhone').value });
+    $('myGo').disabled = false;
+    if (!r.ok) { m.textContent = errText(r); return; }
+    store.set('sv2_phone', SV.digits($('myPhone').value));
+    $('myList').innerHTML = !r.list.length ? '<div class="card" style="margin-top:12px;color:var(--sub)">오늘 이후로 신청한 방문이 없어요.</div>' : r.list.map((v) => `
+      <div class="my">
+        <div class="top"><b>${esc(dateKo(v.date))}${v.time ? ' ' + esc(v.time) : ''}</b>
+          ${v.date === r.today ? '<span class="muted">· 오늘</span>' : ''}<span style="flex:1"></span>
+          <span class="st ${esc(v.status)}">${ST[v.status] || ''}</span></div>
+        <div class="row"><span>학생</span><b>${esc(v.student || '')}</b></div>
+        ${v.teacher ? `<div class="row"><span>만날 분</span><b>${esc(v.teacher)}</b></div>` : ''}
+        <div class="row"><span>목적</span><b>${esc(v.purpose || '')}</b></div>
+        ${v.status === 'approved' ? `<div class="note ok">방문하실 때 경비실 QR을 찍고 <b>뒷자리 4자리</b>를 넣어 주세요.${v.checked_in ? `<br>입실 ${esc(v.checked_in)}${v.checked_out ? ` · 퇴실 ${esc(v.checked_out)}` : ''}` : ''}</div>`
+          : v.status === 'rejected' ? `<div class="note no">반려되었어요.${v.reason ? `<br>이유: <b>${esc(v.reason)}</b>` : ''}</div>`
+          : '<div class="note wait">학교에서 확인 중이에요. 승인되면 여기에 표시돼요.</div>'}
+        ${v.checked_in ? '' : `<button class="btn ghost small danger" type="button" data-cancel="${+v.id}" style="margin-top:10px">신청 취소</button>`}
+      </div>`).join('');
+  }
+  $('myForm').addEventListener('submit', (e) => { e.preventDefault(); myLoad(); });
+  $('myList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-cancel]'); if (!b) return;
+    if (!confirm('이 방문 신청을 취소할까요?')) return;
+    const r = await api('sv2_cancel', { p_key: KEY, p_phone: $('myPhone').value, p_id: +b.dataset.cancel });
+    if (!r.ok) { alert(errText(r)); return; }
+    myLoad();
+  });
+
+  /* 시작 */
+  (async () => {
+    if (!KEY) return fail('링크를 다시 확인해 주세요', '학교에서 보내 드린 방문 신청 링크로 열어 주세요.');
+    const r = await api('sv2_apply_info', { p_key: KEY });
+    if (!r.ok) return fail(r.error === 'BAD_KEY' ? '쓰지 않는 링크예요' : '잠시 후 다시 열어 주세요', r.error === 'BAD_KEY' ? '학교에 새 방문 신청 링크를 받아 주세요.' : errText(r));
+    document.title = r.school + ' 방문 신청';
+    $('schoolName').textContent = r.school;
+    $('aDate').min = r.today; $('aDate').max = seoulToday(60); $('aDate').value = seoulToday(1);
+    const saved = store.get('sv2_phone');
+    if (saved) { $('aPhone').value = prettyPhone(saved); $('myPhone').value = prettyPhone(saved); }
+    show('vMain');
+  })();
+})();
+</script>
+</body>
+</html>
