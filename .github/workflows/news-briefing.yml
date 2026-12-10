@@ -1,0 +1,75 @@
+# 평일 아침 7시(한국 시간)에 종합·경제·국제 헤드라인을 텔레그램으로 글 + 음성(남성)으로 보냅니다.
+# 설정 방법: news-briefing/README.md
+name: 아침 뉴스 브리핑
+
+on:
+  schedule:
+    # GitHub 예약 실행은 몇 분~수십 분 늦게 시작될 때가 있어 6시 30분에 미리 시작하고,
+    # 뉴스와 음성을 다 만든 뒤 7시 정각까지 기다렸다가 보냅니다. (UTC 일~목 21:30 = 한국 월~금 06:30)
+    - cron: "30 21 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "무엇을 할까요?"
+        type: choice
+        default: 지금 보내기
+        options:
+          - 지금 보내기
+          - 채팅 ID 찾기
+          - 시험 (보내지 않고 만들기만)
+
+permissions:
+  contents: read
+  actions: write   # 이 작업을 스스로 다시 켜기 위해 필요
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: news-briefing
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 준비
+        run: pip install -q -r requirements.txt
+
+      - name: 채팅 ID 찾기
+        if: github.event.inputs.mode == '채팅 ID 찾기'
+        run: python briefing.py --chat-id
+
+      - name: 시험 (보내지 않고 만들기만)
+        if: github.event.inputs.mode == '시험 (보내지 않고 만들기만)'
+        run: python briefing.py --dry-run
+
+      - name: 뉴스 모아서 보내기
+        if: github.event_name == 'schedule' || github.event.inputs.mode == '지금 보내기'
+        env:
+          WAIT_UNTIL: ${{ github.event_name == 'schedule' && '07:00' || '' }}
+        run: python briefing.py
+
+      - name: 만든 파일 보관 (Actions 화면에서 내려받기)
+        if: always() && github.event.inputs.mode != '채팅 ID 찾기'
+        uses: actions/upload-artifact@v4
+        with:
+          name: briefing
+          path: news-briefing/out/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # GitHub은 60일 동안 저장소 변경이 없으면 예약 작업을 끕니다. 매달 1일에 스스로 다시 켭니다.
+      - name: 이 자동 작업 계속 켜 두기 (매달 1일)
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: |
+          if [ "$(TZ=Asia/Seoul date +%d)" = "01" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/news-briefing.yml/enable" && echo "다시 켜기 완료"
+          fi

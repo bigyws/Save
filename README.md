@@ -62,3 +62,9 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 
 - 키링 주소: `https://bigyws.github.io/Save/lunch-keyring/?tag=1` (동네를 넣으려면 `&place=신림동`)
 - 카카오 JavaScript 키는 `lunch-keyring/config.js`에 들어 있습니다 (`bigyws.github.io` 전용). 카카오 개발자 콘솔에서 카카오맵 사용이 켜져 있어야 합니다.
+
+## 아침 뉴스 브리핑 (텔레그램)
+
+평일 아침 7시에 종합·경제·국제 헤드라인 15개를 텔레그램으로 보내 줍니다. 글과 함께 남성 목소리 음성(3~4분)이 와서 출근길 차 안에서 들을 수 있습니다. 서버 없이 GitHub Actions로 무료로 돌아갑니다. 자세한 내용은 `news-briefing/README.md`.
+
+- 처음 한 번: BotFather로 봇 만들기 → 저장소 Settings → Secrets에 `TELEGRAM_BOT_TOKEN` 넣기 → Actions의 **아침 뉴스 브리핑**에서 **채팅 ID 찾기** 실행 → `TELEGRAM_CHAT_ID` 넣기 → **지금 보내기**로 시험
