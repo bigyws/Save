@@ -31,7 +31,8 @@ MAX_AGE_HOURS = 20            # 이보다 오래된 기사는 빼기
 # 분야마다 앞의 주소부터 쓰고, 기사가 모자라면 다음 주소로 채웁니다.
 SECTIONS = [
     ("종합", [
-        "https://news.sbs.co.kr/news/headlineRssFeed.do?plink=RSSREADER",
+        # 구글 뉴스 한국 '주요 뉴스': 여러 언론사 기사 중 중요한 순서, 같은 사건은 하나로 묶임
+        "https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko",
         "https://www.yna.co.kr/rss/news.xml",
     ]),
     ("경제", [
@@ -46,7 +47,8 @@ SECTIONS = [
 
 # 브리핑에 어울리지 않는 기사 (사진, 인사, 부고, 게시판 등)
 SKIP_WORDS = ["[포토]", "[사진]", "[인사]", "[부고]", "[게시판]", "[화촉]", "[모멘트]",
-              "[그래픽]", "[영상]", "[날씨]", "[오늘의 운세]", "[표]", "[전국 주요"]
+              "[그래픽]", "[영상]", "[날씨]", "[오늘의 운세]", "[표]", "[전국 주요",
+              "헤드라인", "[일지]", "주요 일정", "이시각", "이 시각", "[모음]", "[주요뉴스]"]
 
 ORDINALS = ["첫 번째", "두 번째", "세 번째", "네 번째", "다섯 번째",
             "여섯 번째", "일곱 번째", "여덟 번째", "아홉 번째", "열 번째"]
@@ -57,7 +59,7 @@ HANJA = {"美": "미국 ", "中": "중국 ", "日": "일본 ", "北": "북한 ",
          "英": "영국 ", "獨": "독일 ", "佛": "프랑스 ", "露": "러시아 ", "印": "인도 ", "伊": "이탈리아 ",
          "與": "여당 ", "野": "야당 ", "檢": "검찰 ", "警": "경찰 ", "軍": "군 ", "靑": "청와대 ",
          "前": "전 ", "現": "현 ", "新": "신 ", "故": "고 ", "對": "대 ", "株": "주식 ", "反": "반 ",
-         "親": "친 ", "非": "비 ", "女": "여성 ", "男": "남성 ", "高": "고 ", "低": "저 ", "總": "총 "}
+         "親": "친 ", "非": "비 ", "女": "여성 ", "男": "남성 ", "高": "고 ", "低": "저 ", "總": "총 ", "戰": "전쟁 "}
 
 
 # ---------------------------------------------------------------- 뉴스 모으기
@@ -120,8 +122,14 @@ def parse_feed(data):
                     when = None
             if when and when.tzinfo is None:
                 when = when.replace(tzinfo=KST)
+        source = ""
+        m = re.match(r"^(.*\S)\s+-\s+([^-]{1,25})$", title)
+        if m and "news.google." in link:
+            title, source = m.group(1), m.group(2).strip()
+        if "news.google." in link:
+            desc = ""  # 구글 뉴스 설명은 제목 반복이라 쓰지 않음
         if title:
-            items.append({"title": title, "link": link, "desc": desc, "when": when})
+            items.append({"title": title, "link": link, "desc": desc, "when": when, "source": source})
     return items
 
 
@@ -137,13 +145,15 @@ def short_summary(desc, title):
     s = re.sub(r"^\s*\[[^\]]*\]\s*", "", s)
     s = re.sub(r"^[가-힣]{2,4}\s*(기자|특파원)\s*=?\s*", "", s)
     if not s or norm_title(s)[:15] == norm_title(title)[:15]:
-        return ""
-    m = re.search(r"^(.{20,140}?(다|요|음|함)\.)(\s|$)", s)
+        return "", False
+    m = re.search(r"^(.{20,140}?(다|요|음|함)\.)", s)
     if m:
-        s = m.group(1)
-    elif len(s) > 110:
-        s = s[:110].rsplit(" ", 1)[0] + "…"
-    return s
+        return m.group(1), True
+    if len(s) > 110:
+        s = s[:110].rsplit(" ", 1)[0]
+    if not s.endswith((".", "…", "다", "요")):
+        s += "…"
+    return s, False
 
 
 def collect(now):
@@ -168,10 +178,10 @@ def collect(now):
                 if it["when"] and now - it["when"] > timedelta(hours=MAX_AGE_HOURS):
                     continue
                 key = norm_title(it["title"])
-                if not key or key in seen:
+                if len(re.findall(r"[가-힣]", it["title"])) < 6 or key in seen:
                     continue
                 seen.add(key)
-                it["summary"] = short_summary(it["desc"], it["title"])
+                it["summary"], it["whole"] = short_summary(it["desc"], it["title"])
                 picked.append(it)
         result.append((name, picked))
     return result
@@ -192,6 +202,8 @@ def build_message(sections, now):
         for i, it in enumerate(items, 1):
             title = html.escape(it["title"])
             line = f'{i}. <a href="{html.escape(it["link"], quote=True)}">{title}</a>' if it["link"] else f"{i}. {title}"
+            if it["source"]:
+                line += f" <i>({html.escape(it['source'])})</i>"
             if it["summary"]:
                 line += f"\n   <i>{html.escape(it['summary'])}</i>"
             parts.append(line)
@@ -202,6 +214,7 @@ def build_message(sections, now):
 def speakable(s):
     s = re.sub(r"^\s*(\[[^\]]*\]\s*)+", "", s)        # 앞머리 [속보] [종합] 등
     s = re.sub(r"\[[^\]]*\]", " ", s)
+    s = re.sub(r"\([^)]*\)", "", s)                  # (현지시간), (영어) 등
     s = s.replace("…", ", ").replace("...", ", ").replace("·", ", ")
     s = re.sub(r"[‘’“”\"'「」『』<>《》〈〉]", "", s)
     s = s.replace("→", ", ").replace("↑", " 상승").replace("↓", " 하락").replace("↔", " 대 ")
@@ -224,7 +237,7 @@ def build_script(sections, now):
         first = False
         for i, it in enumerate(items):
             text = f"{ORDINALS[i]}. {speakable(it['title'])}."
-            if it["summary"]:
+            if it["summary"] and it["whole"]:
                 text += f" {speakable(it['summary'])}"
             lines.append(text)
     lines.append("오늘 아침 뉴스 브리핑이었습니다. 안전 운전하시고, 좋은 하루 보내세요.")
