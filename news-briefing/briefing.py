@@ -298,6 +298,15 @@ def split_message(text, limit=4000):
     return chunks
 
 
+def latest_chat_id(token):
+    res = tg(token, "getUpdates")
+    for u in reversed(res.get("result", []) if res.get("ok") else []):
+        chat = (u.get("message") or {}).get("chat")
+        if chat:
+            return str(chat["id"])
+    return ""
+
+
 def show_chat_ids(token):
     res = tg(token, "getUpdates")
     if not res.get("ok"):
@@ -340,6 +349,12 @@ def main():
             sys.exit("TELEGRAM_BOT_TOKEN 비밀값이 없어요.")
         show_chat_ids(token)
         return
+
+    if not dry and token and not chat_id:
+        chat_id = latest_chat_id(token)
+        if chat_id:
+            print(f"TELEGRAM_CHAT_ID 비밀값이 없어 봇에게 최근 말을 건 채팅({chat_id})으로 보냅니다.")
+            print(f"매일 받으려면 이 숫자 {chat_id} 를 TELEGRAM_CHAT_ID 비밀값으로 넣어 주세요.")
 
     if not dry and not (token and chat_id):
         sys.exit("TELEGRAM_BOT_TOKEN 과 TELEGRAM_CHAT_ID 비밀값을 먼저 넣어 주세요. (news-briefing/README.md 참고)")
