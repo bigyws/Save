@@ -65,7 +65,7 @@
   }
 
   /* 아래 버튼: 몇 초 뒤 자동으로 숨김 (켜진 픽셀 줄이기) */
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  #bar { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
     background: #000; border-top: 1px solid #222; }
   #bar.hide { display: none; }
   button, select, input { font: inherit; }
@@ -75,11 +75,11 @@
     background: #111; border: 1px solid #333; color: #ddd; font-size: 16px; text-align: center; display: none; z-index: 20; }
 
   /* 설정 */
-  #sheet { position: fixed; inset: 0; background: #000; color: #ccc; overflow-y: auto; display: none; z-index: 10;
+  .sheet { position: fixed; inset: 0; background: #000; color: #ccc; overflow-y: auto; display: none; z-index: 10;
     padding: calc(14px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
-  #sheet.open { display: block; }
-  #sheet h2 { font-size: 20px; margin: 4px 0 14px; color: #eee; display: flex; justify-content: space-between; align-items: center; }
-  #sheet h3 { font-size: 15px; color: #888; margin: 22px 0 8px; font-weight: 500; }
+  .sheet.open { display: block; }
+  .sheet h2 { font-size: 20px; margin: 4px 0 14px; color: #eee; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h3 { font-size: 15px; color: #888; margin: 22px 0 8px; font-weight: 500; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #151515; }
   .row label { flex: 1; }
   select, input[type=number] { background: #0b0b0b; color: #ddd; border: 1px solid #333; border-radius: 8px; padding: 9px; max-width: 58%; }
@@ -95,9 +95,57 @@
   .x { background: none; border: 1px solid #333; color: #999; border-radius: 8px; padding: 6px 10px; }
   .help { color: #777; font-size: 14px; line-height: 1.6; }
   .help b { color: #aaa; font-weight: 500; }
+
+  /* ───── 페이지 넘기기 (옆으로 밀기) ───── */
+  #pages { display: flex; width: 100vw; height: 100dvh; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: none; }
+  #pages::-webkit-scrollbar { display: none; }
+  #pages > * { flex: 0 0 100vw; width: 100vw; scroll-snap-align: start; scroll-snap-stop: always; }
+  #dots { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 9px; z-index: 4; pointer-events: none; }
+  #dots i { width: 7px; height: 7px; border-radius: 50%; background: #2a2a2a; }
+  #dots i.on { background: var(--dim); }
+
+  /* ───── 2쪽: 위 음악, 아래 벨 ───── */
+  #page2 { display: flex; flex-direction: column; height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #page2 .half { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; padding: 0 4vw; }
+  #music { border-bottom: 1px solid #1c1c1c; }
+  #song { max-width: 90vw; text-align: center; color: var(--fg); font-size: min(4.8vw, 2.8vh);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mrow { display: flex; align-items: center; justify-content: center; gap: 5vw; width: 100%; }
+  .mbtn { width: min(19vw, 9.5vh); height: min(19vw, 9.5vh); border-radius: 50%; border: 1.5px solid #333; background: #000;
+    color: var(--fg); display: flex; align-items: center; justify-content: center; padding: 0; flex: none; }
+  .mbtn.big { width: min(25vw, 12.5vh); height: min(25vw, 12.5vh); border-color: var(--dim); }
+  .mbtn svg, #bellBtn svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mbtn:active, #bellBtn:active { background: #111; }
+  #vol { flex: 1; max-width: 46vw; height: 6px; border-radius: 3px; background: #1c1c1c; overflow: hidden; }
+  #volFill { height: 100%; background: var(--dim); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .chips button { padding: 8px 12px; border-radius: 18px; border: 1px solid #2c2c2c; background: #000; color: #808080; font-size: min(3.9vw, 2.3vh); }
+  .chips button.on { border-color: var(--fg); color: var(--fg); }
+  #bellBtn { width: min(42vw, 21vh); height: min(42vw, 21vh); border-radius: 50%; border: 2px solid var(--dim); background: #000;
+    color: var(--fg); display: flex; align-items: center; justify-content: center; padding: 0; }
+  #bellBtn svg { width: 56%; height: 56%; transform-origin: 50% 12%; }
+  #bellBtn.ring { border-color: var(--fg); }
+  #bellBtn.ring svg { animation: swing .16s ease-in-out infinite alternate; }
+  @keyframes swing { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
+  #bellHint { color: var(--dim); font-size: min(3.4vw, 2vh); text-align: center; }
+  .p2top { display: flex; justify-content: space-between; width: 100%; padding: 6px 14px 0; font-size: 15px; color: var(--dim); }
+  @media (orientation: landscape) {
+    #page2 { flex-direction: row; flex-wrap: wrap; }
+    .p2top { flex: 0 0 100%; }
+    #page2 .half { height: calc(100% - 30px); }
+    #music { border-bottom: 0; border-right: 1px solid #1c1c1c; }
+    .mbtn { width: min(9vw, 15vh); height: min(9vw, 15vh); }
+    .mbtn.big { width: min(12vw, 20vh); height: min(12vw, 20vh); }
+    #bellBtn { width: min(20vw, 38vh); height: min(20vw, 38vh); }
+    #vol { max-width: 22vw; }
+  }
 </style>
 </head>
 <body data-theme="gray" data-layout="full" data-weight="normal">
+<div id="pages">
 <div id="dash">
   <div class="top">
     <span id="clock">--:--</span>
@@ -119,6 +167,37 @@
   <div id="minline" class="num"></div>
 </div>
 
+<!-- 2쪽: 위 음악, 아래 벨 -->
+<section id="page2">
+  <div class="p2top"><span id="p2clock">--:--</span><span id="p2spd" class="num">0.0 km/h</span></div>
+  <div class="half" id="music">
+    <div id="song">♪ 음악을 골라 주세요</div>
+    <div class="mrow">
+      <button class="mbtn" id="mStop" aria-label="정지"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg></button>
+      <button class="mbtn big" id="mPlay" aria-label="재생/일시정지"><span id="mPlayIc"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span></button>
+      <button class="mbtn" id="mNext" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M5.5 6v12l8.5-6z"/><path d="M17.5 6v12"/></svg></button>
+    </div>
+    <div class="mrow">
+      <button class="mbtn" id="mVolDn" aria-label="볼륨 내리기"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 12h5"/></svg></button>
+      <div id="vol"><div id="volFill"></div></div>
+      <button class="mbtn" id="mVolUp" aria-label="볼륨 올리기"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 12h5M18 9.5v5"/></svg></button>
+    </div>
+    <div class="chips">
+      <button id="mPick">음악 고르기</button>
+      <button id="mBt">블루투스</button>
+    </div>
+    <input type="file" id="mFiles" accept="audio/*" multiple hidden>
+  </div>
+  <div class="half" id="bell">
+    <button id="bellBtn" aria-label="벨 울리기"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg></button>
+    <div class="chips" id="bellTypes"></div>
+    <div class="chips" id="bellDurs"></div>
+    <div id="bellHint">폰 스피커로 울려요 · 폰 미디어 볼륨을 크게 해 주세요</div>
+  </div>
+</section>
+</div>
+<div id="dots"><i class="on"></i><i></i></div>
+
 <div id="bar">
   <button class="btn main" id="btnConnect">센서 연결</button>
   <button class="btn" id="btnSettings">설정</button>
@@ -126,7 +205,24 @@
 </div>
 <div id="toast"></div>
 
-<div id="sheet">
+<div id="btSheet" class="sheet">
+  <h2>블루투스 <button class="x" id="btClose">닫기</button></h2>
+  <h3>이어폰 · 스피커 (음악)</h3>
+  <div class="help">
+    · 웹페이지는 이어폰이나 스피커를 <b>직접 연결할 수 없어요.</b> 폰에서 한 번 연결해 주세요.<br>
+    · 화면 위에서 아래로 내려 <b>빠른 설정의 블루투스 아이콘을 길게 누르고</b> 기기를 고르면 됩니다.<br>
+    · 연결되면 음악이 그 기기로 나와요.<br>
+    · <b>벨은 블루투스가 필요 없어요.</b> 폰 스피커로 울려요. 단, 블루투스 이어폰이 연결돼 있으면 폰이 모든 소리를 이어폰으로 보내서 벨도 이어폰으로 나가요.<br>
+    · 이어폰 버튼(재생·일시정지·다음 곡)으로도 이 페이지의 음악을 조작할 수 있어요.
+  </div>
+  <div class="row"><button class="btn" id="btOpen">폰 블루투스 설정 열기</button></div>
+  <h3>자전거 센서 (속도·케이던스·파워·심박)</h3>
+  <div class="help" id="btSensors"></div>
+  <div class="row"><button class="btn main" id="btSensor">센서 연결</button></div>
+</div>
+
+
+<div id="sheet" class="sheet">
   <h2>설정 <button class="x" id="btnClose">닫기</button></h2>
 
   <h3>센서</h3>
@@ -193,7 +289,7 @@
 /* ───────── 설정 저장 ───────── */
 const LS = 'bikeSpeedo.v1';
 const S = Object.assign({
-  wheel: 2105, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', devices: []
+  wheel: 2105, bell: 'ring', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', devices: []
 }, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
 
@@ -391,6 +487,8 @@ function tick() {
 
   const d = new Date();
   put('clock', `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`);
+  put('p2clock', prev.clock);
+  put('p2spd', kmh.toFixed(1) + ' km/h');
   const conn = devices.filter((x) => x.state === 'ok').length;
   put('state', demoTimer ? '데모' : devices.length ? `센서 ${conn}/${devices.length}` : '센서 없음');
 
@@ -621,6 +719,160 @@ function startDemo() {
 }
 $('btnDemo').onclick = () => { startDemo(); $('sheet').classList.remove('open'); };
 if (new URLSearchParams(location.search).has('demo')) startDemo();
+
+
+/* ───────── 페이지 넘기기 ───────── */
+let page = 0;
+$('pages').addEventListener('scroll', () => {
+  const p = Math.round($('pages').scrollLeft / innerWidth);
+  if (p === page) return;
+  page = p;
+  document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i === p));
+  if (p !== 0) $('bar').classList.add('hide');
+}, { passive: true });
+
+/* ───────── 음악 (이 페이지에서 고른 음악 파일을 재생) ───────── */
+const audio = new Audio();
+let tracks = [], ti = 0, ducked = false;
+const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>';
+function applyVol() {
+  audio.volume = Math.max(0, Math.min(1, S.vol * (ducked ? 0.25 : 1)));
+  $('volFill').style.width = Math.round(S.vol * 100) + '%';
+}
+function songName(f) { return f.name.replace(/\.[^.]+$/, ''); }
+function loadTrack(i) {
+  if (!tracks.length) return;
+  ti = (i + tracks.length) % tracks.length;
+  if (audio.src) URL.revokeObjectURL(audio.src);
+  audio.src = URL.createObjectURL(tracks[ti]);
+  $('song').textContent = `♪ ${songName(tracks[ti])}  (${ti + 1}/${tracks.length})`;
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: songName(tracks[ti]), artist: '자전거속도계' });
+}
+function mPlay() { if (!tracks.length) { $('mFiles').click(); return; } audio.play().catch(() => {}); }
+function mPause() { audio.pause(); }
+function mStop() { audio.pause(); audio.currentTime = 0; }
+function mNext() { if (!tracks.length) return; loadTrack(ti + 1); mPlay(); }
+function mPrev() { if (!tracks.length) return; if (audio.currentTime > 3) audio.currentTime = 0; else { loadTrack(ti - 1); } mPlay(); }
+function playIcon() { $('mPlayIc').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; }
+audio.addEventListener('play', playIcon); audio.addEventListener('pause', playIcon);
+audio.addEventListener('ended', () => { if (ti < tracks.length - 1) mNext(); else { loadTrack(0); playIcon(); } });
+$('mPlay').onclick = () => (audio.paused ? mPlay() : mPause());
+$('mStop').onclick = mStop;
+$('mNext').onclick = mNext;
+$('mVolUp').onclick = () => { S.vol = Math.min(1, Math.round((S.vol + 0.1) * 10) / 10); save(); applyVol(); };
+$('mVolDn').onclick = () => { S.vol = Math.max(0, Math.round((S.vol - 0.1) * 10) / 10); save(); applyVol(); };
+$('mPick').onclick = () => $('mFiles').click();
+$('mFiles').onchange = (e) => {
+  tracks = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  if (tracks.length) { loadTrack(0); mPlay(); }
+};
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession;
+  for (const [a, f] of [['play', mPlay], ['pause', mPause], ['stop', mStop], ['nexttrack', mNext], ['previoustrack', mPrev]]) {
+    try { ms.setActionHandler(a, f); } catch (_) {}
+  }
+}
+applyVol(); playIcon();
+
+/* ───────── 블루투스 창 ───────── */
+$('mBt').onclick = () => {
+  const n = devices.filter((d) => d.state === 'ok').length;
+  $('btSensors').textContent = devices.length ? `연결된 센서 ${n}개: ${devices.map((d) => d.name).join(', ')}` : '연결된 센서가 없어요.';
+  $('btSheet').classList.add('open');
+};
+$('btClose').onclick = () => $('btSheet').classList.remove('open');
+$('btSensor').onclick = async () => { await pickSensor(); $('mBt').onclick(); };
+$('btOpen').onclick = () => {
+  // 안드로이드 블루투스 설정을 열어 봄 (폰·크롬에 따라 막혀 있을 수 있음)
+  location.href = 'intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end';
+  setTimeout(() => { if (document.visibilityState === 'visible') toast('설정이 열리지 않으면 화면 위에서 아래로 내려 블루투스 아이콘을 길게 눌러 주세요.'); }, 1500);
+};
+
+/* ───────── 벨 (소리 파일 없이 폰에서 바로 만들어 냄) ───────── */
+let actx = null, bellNodes = [], bellOut = null, bellTimer = null;
+function ac() {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+// 종을 한 번 치는 소리: 여러 배음이 서로 다른 빠르기로 사라짐
+function strike(c, out, t, f, partials, decay, vol) {
+  for (const [ratio, amp] of partials) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = f * ratio;
+    const d = decay / (1 + (ratio - 1) * 0.35);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol * amp, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.05);
+    bellNodes.push(o);
+  }
+}
+function tone(c, out, t, f, len, type, vol, lp) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.setValueAtTime(vol, t + len - 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  let node = o;
+  if (lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); node = fl; }
+  node.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02);
+  bellNodes.push(o);
+}
+const BELLS = [
+  { id: 'ring', name: '따르릉', len: 1.0, play: (c, o, t) => {
+      for (let i = 0; i < 10; i++) strike(c, o, t + i * 0.06, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.35, 0.3); } },
+  { id: 'ding', name: '딩동', len: 1.5, play: (c, o, t) => {
+      strike(c, o, t, 1319, [[1, 1], [2, 0.3], [3, 0.1]], 1.2, 0.6);
+      strike(c, o, t + 0.5, 1047, [[1, 1], [2, 0.3], [3, 0.1]], 1.2, 0.6); } },
+  { id: 'chime', name: '맑은 종', len: 1.1, play: (c, o, t) => {
+      strike(c, o, t, 1320, [[1, 1], [2.76, 0.4], [5.4, 0.2]], 1.6, 0.55); } },
+  { id: 'horn', name: '빵빵', len: 0.9, play: (c, o, t) => {
+      for (const s of [0, 0.32]) { tone(c, o, t + s, 554, 0.22, 'sawtooth', 0.22, 3500); tone(c, o, t + s, 698, 0.22, 'sawtooth', 0.18, 3500); } } },
+  { id: 'beep', name: '삐삐', len: 0.4, play: (c, o, t) => { tone(c, o, t, 2000, 0.13, 'sine', 0.5); tone(c, o, t + 0.2, 2000, 0.13, 'sine', 0.5); } },
+];
+const DURS = ['1', '2', '3', '5'];
+function stopBell() {
+  clearTimeout(bellTimer); bellTimer = null;
+  for (const n of bellNodes) { try { n.stop(); } catch (_) {} }
+  bellNodes = [];
+  if (bellOut) { try { bellOut.disconnect(); } catch (_) {} bellOut = null; }
+  $('bellBtn').classList.remove('ring');
+  if (ducked) { ducked = false; applyVol(); }
+}
+function ringBell(seconds) {
+  if (bellTimer) { stopBell(); return; }       // 울리는 중에 누르면 멈춤
+  const c = ac(), b = BELLS.find((x) => x.id === S.bell) || BELLS[0];
+  const dur = seconds || +S.bellDur;
+  // 앞사람에게 잘 들리도록 최대한 크게: 크게 키운 뒤 압축해서 찢어지지 않게
+  bellOut = c.createGain(); bellOut.gain.value = 2.5;
+  const comp = c.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.knee.value = 4; comp.ratio.value = 20; comp.attack.value = 0.001; comp.release.value = 0.12;
+  const post = c.createGain(); post.gain.value = 1.6;
+  bellOut.connect(comp).connect(post).connect(c.destination);
+  const t0 = c.currentTime + 0.02;
+  for (let t = 0; t < dur - 0.05; t += b.len) b.play(c, bellOut, t0 + t);
+  if (!audio.paused) { ducked = true; applyVol(); }  // 벨이 울리는 동안 음악 작게
+  $('bellBtn').classList.add('ring');
+  bellTimer = setTimeout(stopBell, (Math.ceil(dur / b.len) * b.len + 0.4) * 1000);
+}
+$('bellBtn').onclick = () => ringBell();
+function renderBellChips() {
+  $('bellTypes').innerHTML = BELLS.map((b) => `<button data-v="${b.id}" class="${b.id === S.bell ? 'on' : ''}">${b.name}</button>`).join('');
+  $('bellDurs').innerHTML = DURS.map((d) => `<button data-v="${d}" class="${d === S.bellDur ? 'on' : ''}">${d}초</button>`).join('');
+}
+$('bellTypes').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.bell = b.dataset.v; save(); renderBellChips();
+  stopBell(); ringBell((BELLS.find((x) => x.id === S.bell) || BELLS[0]).len);  // 고르면 한 번 들려줌
+};
+$('bellDurs').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.bellDur = b.dataset.v; save(); renderBellChips();
+};
+renderBellChips();
 
 /* ───────── 오프라인에서도 열리게 ───────── */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
