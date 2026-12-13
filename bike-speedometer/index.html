@@ -97,10 +97,10 @@
   .help b { color: #aaa; font-weight: 500; }
 
   /* ───── 페이지 넘기기 (옆으로 밀기) ───── */
-  #pages { display: flex; width: 100vw; height: 100dvh; overflow-x: auto; overflow-y: hidden;
-    scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: none; }
-  #pages::-webkit-scrollbar { display: none; }
-  #pages > * { flex: 0 0 100vw; width: 100vw; scroll-snap-align: start; scroll-snap-stop: always; }
+  /* 두 쪽이 돌아가며 넘어감: 1쪽 → 2쪽 → 1쪽 … (어느 방향으로 밀어도) */
+  #pages { position: relative; width: 100vw; height: 100dvh; overflow: hidden; touch-action: pan-y; }
+  #pages > * { position: absolute; top: 0; left: 0; width: 100vw; height: 100dvh; will-change: transform; }
+  #pages > .slide { transition: transform .28s cubic-bezier(.2,.7,.3,1); }
   #dots { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     display: flex; gap: 9px; z-index: 4; pointer-events: none; }
   #dots i { width: 7px; height: 7px; border-radius: 50%; background: #2a2a2a; }
@@ -745,13 +745,76 @@ if (new URLSearchParams(location.search).has('demo')) startDemo();
 
 /* ───────── 페이지 넘기기 ───────── */
 let page = 0;
-$('pages').addEventListener('scroll', () => {
-  const p = Math.round($('pages').scrollLeft / innerWidth);
-  if (p === page) return;
+const pageEls = [$('dash'), $('page2')];
+function placePages(dx = 0, dir = 0) {
+  const w = innerWidth, cur = pageEls[page], other = pageEls[1 - page];
+  cur.style.transform = `translateX(${dx}px)`;
+  other.style.transform = `translateX(${dir ? dx + dir * w : 2 * w}px)`;   // 옆쪽 대기 or 화면 밖
+}
+function setPage(p) {
   page = p;
   document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i === p));
   if (p !== 0) $('bar').classList.add('hide');
-}, { passive: true });
+}
+/* dir: -1 = 왼쪽으로 밀기(다음), +1 = 오른쪽으로 밀기(이전). 두 쪽뿐이라 어느 쪽이든 다른 쪽이 나옴 */
+function turnPage(dir) {
+  const w = innerWidth, cur = pageEls[page], other = pageEls[1 - page];
+  other.classList.remove('slide');
+  other.style.transform = `translateX(${-dir * w}px)`;        // 들어올 쪽에 먼저 세워 두기
+  other.offsetWidth;                                         // 위치 확정 후 움직이기
+  cur.classList.add('slide'); other.classList.add('slide');
+  cur.style.transform = `translateX(${dir * w}px)`;
+  other.style.transform = 'translateX(0)';
+  setPage(1 - page);
+}
+placePages();
+addEventListener('resize', () => placePages());
+{
+  let sx = 0, sy = 0, st = 0, dx = 0, id = null, drag = false, moved = false;
+  const box = $('pages');
+  box.addEventListener('pointerdown', e => {
+    if (id !== null || e.button > 0) return;
+    id = e.pointerId; sx = e.clientX; sy = e.clientY; st = performance.now(); dx = 0; drag = false; moved = false;
+  });
+  box.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - sx, my = e.clientY - sy;
+    if (!drag) {
+      if (Math.abs(mx) < 12 || Math.abs(mx) < Math.abs(my)) return;
+      drag = moved = true;
+      try { box.setPointerCapture(id); } catch (_) {}
+      pageEls.forEach(el => el.classList.remove('slide'));
+    }
+    dx = mx;
+    placePages(dx, dx < 0 ? 1 : -1);
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (!drag) return;
+    drag = false;
+    const w = innerWidth, fast = Math.abs(dx) / (performance.now() - st) > 0.4;
+    if (Math.abs(dx) > w * 0.22 || (fast && Math.abs(dx) > 30)) {
+      const dir = dx < 0 ? -1 : 1, cur = pageEls[page], other = pageEls[1 - page];
+      cur.classList.add('slide'); other.classList.add('slide');
+      cur.style.transform = `translateX(${dir * w}px)`;
+      other.style.transform = 'translateX(0)';
+      setPage(1 - page);
+    } else {
+      pageEls.forEach(el => el.classList.add('slide'));
+      placePages(0, dx < 0 ? 1 : -1);
+    }
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  // 밀다가 손을 뗀 곳의 버튼이 눌리지 않게
+  box.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  addEventListener('keydown', e => {
+    if (document.querySelector('.sheet.open')) return;
+    if (e.key === 'ArrowRight') turnPage(-1);
+    if (e.key === 'ArrowLeft') turnPage(1);
+  });
+}
 
 /* ───────── 음악: 고른 곡(10곡까지)을 폰 안(IndexedDB)에 저장해 두고 재생 ───────── */
 const MAX_SONGS = 10;
@@ -1020,7 +1083,7 @@ if (APP) $('bellHint').textContent = '블루투스 이어폰이 연결돼 있어
 window.__back = () => {
   const open = document.querySelector('.sheet.open');
   if (open) { open.classList.remove('open'); return true; }
-  if (page !== 0) { $('pages').scrollTo({ left: 0, behavior: 'smooth' }); return true; }
+  if (page !== 0) { turnPage(1); return true; }
   return false;
 };
 
