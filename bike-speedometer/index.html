@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<title>자전거 속도계</title>
+<title>자전거속도계</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -352,7 +352,7 @@ function tick() {
 
   const ws = best(wheelSrcs, now);
   const kmh = ws ? ws.current(now) * S.wheel / 1e6 * 3600 : 0;
-  if (kmh > 0.5 && sec > 0 && sec < 5) R.movingSec += sec;
+
   if (kmh > R.maxKmh && kmh < 120) R.maxKmh = kmh;
 
   const v = kmh.toFixed(1).split('.');
@@ -370,6 +370,10 @@ function tick() {
   } else if (pwrSeen) watts = 0;
   if (!devices.some((d) => d.kinds.has('power'))) watts = null;
   put('pwr', watts === null ? '--' : String(watts)); cls('t-pwr', watts === null);
+
+  // 주행 시간: 바퀴 센서가 있으면 속도로, 없으면 페달을 돌리거나 파워가 있을 때
+  const moving = ws ? kmh > 0.5 : ((rpm || 0) > 0 || (watts || 0) > 0);
+  if (moving && sec > 0 && sec < 5) R.movingSec += sec;
 
   const hr = hrVal !== null && now - hrSeen < 10000 ? hrVal : null;
   put('hr', hr === null ? '--' : String(hr)); cls('t-hr', hr === null);
@@ -440,7 +444,7 @@ async function connectDev(d) {
     } catch (_) {}
     if (!d.kinds.size) throw new Error('지원하는 측정값이 없어요');
     d.state = 'ok'; d.retry = 0;
-    remember(d);
+    remember(d); updateConnectBtn();
   } catch (e) {
     d.state = 'off';
     if (!d.device.gatt.connected) scheduleRetry(d);
@@ -462,13 +466,16 @@ function remember(d) {
   if (!S.devices.some((x) => x.id === d.device.id)) { S.devices.push({ id: d.device.id, name: d.name }); save(); }
 }
 
-async function pickSensor() {
+async function pickSensor(names) {
   if (!navigator.bluetooth) {
     toast('이 브라우저는 블루투스 연결을 지원하지 않아요. 안드로이드 크롬에서 열어 주세요.');
     return;
   }
   try {
-    const device = await navigator.bluetooth.requestDevice({
+    const device = await navigator.bluetooth.requestDevice(names && names.length ? {
+      filters: names.map((name) => ({ name })),            // 지난번 센서만 목록에 보이게
+      optionalServices: [SVC.csc, SVC.power, SVC.hr, SVC.batt],
+    } : {
       filters: [{ services: [SVC.csc] }, { services: [SVC.power] }, { services: [SVC.hr] }],
       optionalServices: [SVC.batt],
     });
@@ -478,17 +485,46 @@ async function pickSensor() {
   } catch (e) {
     if (e.name !== 'NotFoundError') toast('연결하지 못했어요: ' + e.message);
   }
+  updateConnectBtn();
 }
-$('btnConnect').onclick = pickSensor;
-$('btnConnect2').onclick = pickSensor;
+/* 다시 열었을 때 아직 안 붙은 지난번 센서 */
+function missingSaved() {
+  return S.devices.filter((s) => !devices.some((d) => d.device.id === s.id && d.state === 'ok'));
+}
+function updateConnectBtn() {
+  const miss = missingSaved();
+  const b = $('btnConnect');
+  if (miss.length && S.devices.length) {
+    b.textContent = `지난 센서 다시 연결 (${miss.length})`;
+    b.onclick = () => pickSensor(miss.map((m) => m.name));
+  } else {
+    b.textContent = '센서 연결';
+    b.onclick = () => pickSensor();
+  }
+}
+$('btnConnect2').onclick = () => pickSensor();
 
-/* 지난번에 쓴 센서는 자동으로 다시 연결 (크롬이 허용하는 경우) */
+/* 지난번에 쓴 센서는 자동으로 다시 연결 (크롬이 허용하는 경우: getDevices) */
 async function autoReconnect() {
-  if (!navigator.bluetooth || !navigator.bluetooth.getDevices || !S.devices.length) return;
-  try {
-    const list = await navigator.bluetooth.getDevices();
-    for (const dev of list) if (S.devices.some((x) => x.id === dev.id)) connectDev(makeDev(dev));
-  } catch (_) {}
+  updateConnectBtn();
+  if (!S.devices.length) return;
+  if (navigator.bluetooth && navigator.bluetooth.getDevices) {
+    try {
+      const list = await navigator.bluetooth.getDevices();
+      for (const dev of list) {
+        if (!S.devices.some((x) => x.id === dev.id)) continue;
+        const d = makeDev(dev);
+        // 센서가 신호를 보내면 바로 연결 (센서가 잠들어 있다가 깨어날 때)
+        if (dev.watchAdvertisements) {
+          dev.addEventListener('advertisementreceived', () => { if (!dev.gatt.connected && d.state !== 'try') connectDev(d); });
+          dev.watchAdvertisements().catch(() => {});
+        }
+        connectDev(d);
+      }
+    } catch (_) {}
+  }
+  // 몇 초 뒤에도 안 붙은 센서가 있으면 버튼을 크게 보여 줌 (한 번 누르면 지난 센서만 목록에 나옴)
+  setTimeout(() => { updateConnectBtn(); if (missingSaved().length) { showBar(); clearTimeout(hideTimer); } }, 4000);
 }
 
 function kindText(d) {
@@ -505,7 +541,7 @@ function renderDevs() {
       <button class="x" data-rm="${esc(d.device.id)}">빼기</button></div>`).join('')
     + saved.map((s) => `
     <div class="dev"><span class="dot"></span>
-      <div class="n">${esc(s.name)}<small>지난번 센서 · <b>센서 추가</b>로 다시 골라 주세요</small></div>
+      <div class="n">${esc(s.name)}<small>지난번 센서 · 아래 화면의 <b>지난 센서 다시 연결</b>을 눌러 주세요</small></div>
       <button class="x" data-rm="${esc(s.id)}">빼기</button></div>`).join('');
 }
 $('devList').onclick = (e) => {
@@ -518,7 +554,7 @@ $('devList').onclick = (e) => {
     for (const s of [d.wheel, d.pWheel]) wheelSrcs.splice(wheelSrcs.indexOf(s), 1);
     for (const s of [d.crank, d.pCrank]) crankSrcs.splice(crankSrcs.indexOf(s), 1);
   }
-  S.devices = S.devices.filter((x) => x.id !== id); save(); renderDevs();
+  S.devices = S.devices.filter((x) => x.id !== id); save(); renderDevs(); updateConnectBtn();
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
