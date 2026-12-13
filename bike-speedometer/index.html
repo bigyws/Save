@@ -42,7 +42,7 @@
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .u { font-size: min(4.8vw, 2.9vh); margin-top: .6vh; color: var(--dim); font-weight: 400; }
   /* 숫자는 위아래로 늘림 (가로 폭은 그대로) */
-  .tile .n { display: inline-block; flex: none; font-size: min(25vw, 13vh); transform: scaleY(1.5); }
+  .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); }
   .off .v, .off .v .u { color: #3a3a3a; }
 
   /* 초절전 화면: 속도와 한 줄만 */
@@ -58,7 +58,7 @@
     .speed { flex: 1.1; display: flex; flex-direction: column; justify-content: center; padding: 0; }
     #spd { font-size: min(26vw, 58vh); }
     .grid { flex: 1; height: calc(100% - 30px); }
-    .tile .n { font-size: min(12vw, 20vh); }
+    .tile .n { font-size: min(10vw, 17vh); }
     .ic { width: min(4vw, 7vh); height: min(4vw, 7vh); }
     .u { font-size: min(2.3vw, 4vh); }
     #minline { width: 100%; }
@@ -333,8 +333,9 @@ function fit(n) {
   n.style.fontSize = '';
   const v = n.parentElement, cs = getComputedStyle(v);
   const side = v.querySelector('.side');
-  const room = v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+  let room = v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
     - (side ? side.offsetWidth + parseFloat(cs.columnGap || 0) : 0);
+  room *= 0.9; // 칸 양옆에 조금 여유
   const w = n.offsetWidth;
   if (w > room) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * room / w) + 'px';
 }
