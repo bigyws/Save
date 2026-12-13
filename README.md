@@ -62,3 +62,11 @@ NFC 키링을 대면 직장인을 위한 명언 카드가 하루 두 장(아침 
 
 - 키링 주소: `https://bigyws.github.io/Save/lunch-keyring/?tag=1` (동네를 넣으려면 `&place=신림동`)
 - 카카오 JavaScript 키는 `lunch-keyring/config.js`에 들어 있습니다 (`bigyws.github.io` 전용). 카카오 개발자 콘솔에서 카카오맵 사용이 켜져 있어야 합니다.
+
+## 자전거 속도계
+
+블루투스 센서(속도/케이던스 센서, 파워미터, 심박계)를 연결해 검은 화면에 속도·케이던스·파워·심박·거리·주행 시간·평균 속도를 크게 보여 줍니다. GPS를 쓰지 않고 바퀴 회전수로 속도와 거리를 계산하며, 배터리를 아끼도록 순수 검정 배경, 얇은 숫자, 1초에 한 번 갱신, 초절전(속도만) 화면을 씁니다. 화면을 꺼 두었다 켜도 그 사이 거리를 이어서 더합니다.
+
+- 주소: https://bigyws.github.io/Save/bike-speedometer/ (안드로이드 크롬. 아이폰 사파리는 블루투스 연결을 지원하지 않습니다)
+- 센서 없이 미리 보기: https://bigyws.github.io/Save/bike-speedometer/?demo=1
+- 처음 한 번: 설정에서 바퀴 둘레(타이어 크기)를 고르세요.
