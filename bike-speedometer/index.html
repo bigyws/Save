@@ -119,6 +119,12 @@
   .mbtn.big { width: min(25vw, 12.5vh); height: min(25vw, 12.5vh); border-color: var(--dim); }
   .mbtn svg, #bellBtn svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .mbtn:active, #bellBtn:active { background: #111; }
+  .mrow .mbtn:not(.big) { width: min(16vw, 8.5vh); height: min(16vw, 8.5vh); }
+  .mrow:first-of-type { gap: 3.5vw; }
+  .song { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #151515; }
+  .song .t { flex: 1; color: #bbb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .song.on .t { color: #9cc0ff; }
+  .song .k { color: #666; width: 1.6em; text-align: right; }
   #vol { flex: 1; max-width: 46vw; height: 6px; border-radius: 3px; background: #1c1c1c; overflow: hidden; }
   #volFill { height: 100%; background: var(--dim); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -130,6 +136,7 @@
   #bellBtn.ring { border-color: var(--fg); }
   #bellBtn.ring svg { animation: swing .16s ease-in-out infinite alternate; }
   @keyframes swing { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
+  #bell { padding-bottom: 26px; }
   #bellHint { color: var(--dim); font-size: min(3.4vw, 2vh); text-align: center; }
   .p2top { display: flex; justify-content: space-between; width: 100%; padding: 6px 14px 0; font-size: 15px; color: var(--dim); }
   @media (orientation: landscape) {
@@ -137,7 +144,7 @@
     .p2top { flex: 0 0 100%; }
     #page2 .half { height: calc(100% - 30px); }
     #music { border-bottom: 0; border-right: 1px solid #1c1c1c; }
-    .mbtn { width: min(9vw, 15vh); height: min(9vw, 15vh); }
+    .mbtn, .mrow .mbtn:not(.big) { width: min(8vw, 14vh); height: min(8vw, 14vh); }
     .mbtn.big { width: min(12vw, 20vh); height: min(12vw, 20vh); }
     #bellBtn { width: min(20vw, 38vh); height: min(20vw, 38vh); }
     #vol { max-width: 22vw; }
@@ -174,6 +181,7 @@
     <div id="song">♪ 음악을 골라 주세요</div>
     <div class="mrow">
       <button class="mbtn" id="mStop" aria-label="정지"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg></button>
+      <button class="mbtn" id="mPrev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M18.5 6v12L10 12z"/><path d="M6.5 6v12"/></svg></button>
       <button class="mbtn big" id="mPlay" aria-label="재생/일시정지"><span id="mPlayIc"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span></button>
       <button class="mbtn" id="mNext" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M5.5 6v12l8.5-6z"/><path d="M17.5 6v12"/></svg></button>
     </div>
@@ -183,7 +191,7 @@
       <button class="mbtn" id="mVolUp" aria-label="볼륨 올리기"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 12h5M18 9.5v5"/></svg></button>
     </div>
     <div class="chips">
-      <button id="mPick">음악 고르기</button>
+      <button id="mList">곡 목록 (0/10)</button>
       <button id="mBt">블루투스</button>
     </div>
     <input type="file" id="mFiles" accept="audio/*" multiple hidden>
@@ -204,6 +212,13 @@
   <button class="btn" id="btnReset">새 주행</button>
 </div>
 <div id="toast"></div>
+
+<div id="listSheet" class="sheet">
+  <h2>곡 목록 <button class="x" id="listClose">닫기</button></h2>
+  <div class="help">10곡까지 이 폰에 저장돼요. 다시 열어도 그대로 있어요. 곡을 누르면 그 곡부터 재생해요.</div>
+  <div id="songList"></div>
+  <div class="row"><button class="btn main" id="mAdd">곡 추가</button></div>
+</div>
 
 <div id="btSheet" class="sheet">
   <h2>블루투스 <button class="x" id="btClose">닫기</button></h2>
@@ -731,41 +746,117 @@ $('pages').addEventListener('scroll', () => {
   if (p !== 0) $('bar').classList.add('hide');
 }, { passive: true });
 
-/* ───────── 음악 (이 페이지에서 고른 음악 파일을 재생) ───────── */
+/* ───────── 음악: 고른 곡(10곡까지)을 폰 안(IndexedDB)에 저장해 두고 재생 ───────── */
+const MAX_SONGS = 10;
 const audio = new Audio();
-let tracks = [], ti = 0, ducked = false;
+let tracks = [], ti = 0, ducked = false, curUrl = null;
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>';
+
+// 저장소
+function db() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('bikeSpeedoMusic', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id', autoIncrement: true });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function dbDo(mode, fn) {
+  const d = await db();
+  return new Promise((ok, no) => {
+    const tx = d.transaction('songs', mode), st = tx.objectStore('songs');
+    const req = fn(st);
+    tx.oncomplete = () => ok(req && req.result); tx.onerror = () => no(tx.error);
+  });
+}
+const dbAll = () => dbDo('readonly', (st) => st.getAll());
+const dbAdd = (rec) => dbDo('readwrite', (st) => st.add(rec));
+const dbDel = (id) => dbDo('readwrite', (st) => st.delete(id));
+
 function applyVol() {
   audio.volume = Math.max(0, Math.min(1, S.vol * (ducked ? 0.25 : 1)));
   $('volFill').style.width = Math.round(S.vol * 100) + '%';
 }
-function songName(f) { return f.name.replace(/\.[^.]+$/, ''); }
-function loadTrack(i) {
-  if (!tracks.length) return;
-  ti = (i + tracks.length) % tracks.length;
-  if (audio.src) URL.revokeObjectURL(audio.src);
-  audio.src = URL.createObjectURL(tracks[ti]);
-  $('song').textContent = `♪ ${songName(tracks[ti])}  (${ti + 1}/${tracks.length})`;
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: songName(tracks[ti]), artist: '자전거속도계' });
+function showSong() {
+  $('mList').textContent = `곡 목록 (${tracks.length}/${MAX_SONGS})`;
+  $('song').textContent = tracks.length ? `♪ ${tracks[ti].name}  (${ti + 1}/${tracks.length})` : '♪ 곡 목록에서 음악을 추가해 주세요';
 }
-function mPlay() { if (!tracks.length) { $('mFiles').click(); return; } audio.play().catch(() => {}); }
+function loadTrack(i) {
+  if (!tracks.length) { audio.removeAttribute('src'); showSong(); return; }
+  ti = (i + tracks.length) % tracks.length;
+  if (curUrl) URL.revokeObjectURL(curUrl);
+  curUrl = URL.createObjectURL(tracks[ti].blob);
+  audio.src = curUrl;
+  S.lastSong = tracks[ti].id; save();
+  showSong(); renderSongs();
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: tracks[ti].name, artist: '자전거속도계' });
+}
+function mPlay() { if (!tracks.length) { openList(); return; } audio.play().catch(() => {}); }
 function mPause() { audio.pause(); }
-function mStop() { audio.pause(); audio.currentTime = 0; }
+function mStop() { audio.pause(); if (audio.src) audio.currentTime = 0; }
 function mNext() { if (!tracks.length) return; loadTrack(ti + 1); mPlay(); }
-function mPrev() { if (!tracks.length) return; if (audio.currentTime > 3) audio.currentTime = 0; else { loadTrack(ti - 1); } mPlay(); }
+function mPrev() {
+  if (!tracks.length) return;
+  if (audio.currentTime > 3) { audio.currentTime = 0; mPlay(); return; }  // 곡 중간이면 처음으로, 처음이면 이전 곡
+  loadTrack(ti - 1); mPlay();
+}
 function playIcon() { $('mPlayIc').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; }
 audio.addEventListener('play', playIcon); audio.addEventListener('pause', playIcon);
-audio.addEventListener('ended', () => { if (ti < tracks.length - 1) mNext(); else { loadTrack(0); playIcon(); } });
+audio.addEventListener('ended', mNext);   // 끝나면 다음 곡, 마지막 곡 다음은 첫 곡
 $('mPlay').onclick = () => (audio.paused ? mPlay() : mPause());
 $('mStop').onclick = mStop;
 $('mNext').onclick = mNext;
+$('mPrev').onclick = mPrev;
 $('mVolUp').onclick = () => { S.vol = Math.min(1, Math.round((S.vol + 0.1) * 10) / 10); save(); applyVol(); };
 $('mVolDn').onclick = () => { S.vol = Math.max(0, Math.round((S.vol - 0.1) * 10) / 10); save(); applyVol(); };
-$('mPick').onclick = () => $('mFiles').click();
-$('mFiles').onchange = (e) => {
-  tracks = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-  if (tracks.length) { loadTrack(0); mPlay(); }
+
+// 곡 목록 창
+function renderSongs() {
+  $('songList').innerHTML = tracks.length ? tracks.map((t, i) => `
+    <div class="song ${i === ti ? 'on' : ''}" data-i="${i}"><span class="k">${i + 1}</span><span class="t">${esc(t.name)}</span>
+      <button class="x" data-del="${t.id}">빼기</button></div>`).join('')
+    : '<div class="help">아직 저장한 곡이 없어요.</div>';
+  const left = MAX_SONGS - tracks.length;
+  $('mAdd').textContent = left > 0 ? `곡 추가 (${left}곡 더 가능)` : '10곡이 다 찼어요';
+  $('mAdd').disabled = left <= 0;
+}
+function openList() { renderSongs(); $('listSheet').classList.add('open'); }
+$('mList').onclick = openList;
+$('listClose').onclick = () => $('listSheet').classList.remove('open');
+$('mAdd').onclick = () => $('mFiles').click();
+$('songList').onclick = async (e) => {
+  const del = e.target.dataset && e.target.dataset.del;
+  if (del) {
+    const id = +del, wasCur = tracks[ti] && tracks[ti].id === id, playing = !audio.paused;
+    await dbDel(id);
+    const i = tracks.findIndex((t) => t.id === id);
+    tracks.splice(i, 1);
+    if (wasCur) { mStop(); loadTrack(Math.min(i, tracks.length - 1)); if (playing && tracks.length) mPlay(); }
+    else { if (i < ti) ti--; showSong(); renderSongs(); }
+    return;
+  }
+  const row = e.target.closest('.song'); if (!row) return;
+  loadTrack(+row.dataset.i); mPlay();
+};
+$('mFiles').onchange = async (e) => {
+  const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  e.target.value = '';
+  const left = MAX_SONGS - tracks.length;
+  if (!files.length) return;
+  if (left <= 0) { toast('10곡이 다 찼어요. 목록에서 빼고 추가해 주세요.'); return; }
+  const add = files.slice(0, left);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  const first = tracks.length;
+  try {
+    for (const f of add) {
+      const rec = { name: f.name.replace(/\.[^.]+$/, ''), blob: f };
+      rec.id = await dbAdd(rec);
+      tracks.push(rec);
+    }
+  } catch (err) { toast('저장하지 못했어요 (폰 저장 공간을 확인해 주세요)'); }
+  if (files.length > add.length) toast(`10곡까지만 저장돼요. ${add.length}곡만 추가했어요.`);
+  else toast(`${add.length}곡을 저장했어요.`);
+  if (audio.paused && tracks.length > first) { loadTrack(first); mPlay(); } else { showSong(); renderSongs(); }
 };
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
@@ -773,6 +864,12 @@ if ('mediaSession' in navigator) {
     try { ms.setActionHandler(a, f); } catch (_) {}
   }
 }
+// 열 때 저장된 곡 불러오기 (자동 재생은 안 함)
+dbAll().then((list) => {
+  tracks = (list || []).sort((a, b) => a.id - b.id).map((r) => ({ id: r.id, name: r.name, blob: r.blob }));
+  const i = tracks.findIndex((t) => t.id === S.lastSong);
+  if (tracks.length) loadTrack(i >= 0 ? i : 0); else showSong();
+}).catch(() => showSong());
 applyVol(); playIcon();
 
 /* ───────── 블루투스 창 ───────── */
