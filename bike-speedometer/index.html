@@ -130,6 +130,7 @@
   #bellBtn.ring { border-color: var(--fg); }
   #bellBtn.ring svg { animation: swing .16s ease-in-out infinite alternate; }
   @keyframes swing { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
+  #bellHint { color: var(--dim); font-size: min(3.4vw, 2vh); text-align: center; }
   .p2top { display: flex; justify-content: space-between; width: 100%; padding: 6px 14px 0; font-size: 15px; color: var(--dim); }
   @media (orientation: landscape) {
     #page2 { flex-direction: row; flex-wrap: wrap; }
@@ -191,6 +192,7 @@
     <button id="bellBtn" aria-label="벨 울리기"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg></button>
     <div class="chips" id="bellTypes"></div>
     <div class="chips" id="bellDurs"></div>
+    <div id="bellHint">폰 스피커로 울려요 · 폰 미디어 볼륨을 크게 해 주세요</div>
   </div>
 </section>
 </div>
@@ -205,11 +207,12 @@
 
 <div id="btSheet" class="sheet">
   <h2>블루투스 <button class="x" id="btClose">닫기</button></h2>
-  <h3>이어폰 · 스피커 (음악과 벨소리)</h3>
+  <h3>이어폰 · 스피커 (음악)</h3>
   <div class="help">
     · 웹페이지는 이어폰이나 스피커를 <b>직접 연결할 수 없어요.</b> 폰에서 한 번 연결해 주세요.<br>
     · 화면 위에서 아래로 내려 <b>빠른 설정의 블루투스 아이콘을 길게 누르고</b> 기기를 고르면 됩니다.<br>
-    · 연결되면 음악과 벨소리가 자동으로 그 기기로 나와요.<br>
+    · 연결되면 음악이 그 기기로 나와요.<br>
+    · <b>벨은 블루투스가 필요 없어요.</b> 폰 스피커로 울려요. 단, 블루투스 이어폰이 연결돼 있으면 폰이 모든 소리를 이어폰으로 보내서 벨도 이어폰으로 나가요.<br>
     · 이어폰 버튼(재생·일시정지·다음 곡)으로도 이 페이지의 음악을 조작할 수 있어요.
   </div>
   <div class="row"><button class="btn" id="btOpen">폰 블루투스 설정 열기</button></div>
@@ -822,12 +825,12 @@ const BELLS = [
   { id: 'ring', name: '따르릉', len: 1.0, play: (c, o, t) => {
       for (let i = 0; i < 10; i++) strike(c, o, t + i * 0.06, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.35, 0.3); } },
   { id: 'ding', name: '딩동', len: 1.5, play: (c, o, t) => {
-      strike(c, o, t, 659, [[1, 1], [2, 0.3], [3, 0.1]], 1.2, 0.6);
-      strike(c, o, t + 0.5, 523, [[1, 1], [2, 0.3], [3, 0.1]], 1.2, 0.6); } },
+      strike(c, o, t, 1319, [[1, 1], [2, 0.3], [3, 0.1]], 1.2, 0.6);
+      strike(c, o, t + 0.5, 1047, [[1, 1], [2, 0.3], [3, 0.1]], 1.2, 0.6); } },
   { id: 'chime', name: '맑은 종', len: 1.1, play: (c, o, t) => {
       strike(c, o, t, 1320, [[1, 1], [2.76, 0.4], [5.4, 0.2]], 1.6, 0.55); } },
   { id: 'horn', name: '빵빵', len: 0.9, play: (c, o, t) => {
-      for (const s of [0, 0.32]) { tone(c, o, t + s, 415, 0.22, 'sawtooth', 0.22, 1800); tone(c, o, t + s, 523, 0.22, 'sawtooth', 0.18, 1800); } } },
+      for (const s of [0, 0.32]) { tone(c, o, t + s, 554, 0.22, 'sawtooth', 0.22, 3500); tone(c, o, t + s, 698, 0.22, 'sawtooth', 0.18, 3500); } } },
   { id: 'beep', name: '삐삐', len: 0.4, play: (c, o, t) => { tone(c, o, t, 2000, 0.13, 'sine', 0.5); tone(c, o, t + 0.2, 2000, 0.13, 'sine', 0.5); } },
 ];
 const DURS = ['1', '2', '3', '5'];
@@ -843,9 +846,12 @@ function ringBell(seconds) {
   if (bellTimer) { stopBell(); return; }       // 울리는 중에 누르면 멈춤
   const c = ac(), b = BELLS.find((x) => x.id === S.bell) || BELLS[0];
   const dur = seconds || +S.bellDur;
-  bellOut = c.createGain(); bellOut.gain.value = 0.9;
+  // 앞사람에게 잘 들리도록 최대한 크게: 크게 키운 뒤 압축해서 찢어지지 않게
+  bellOut = c.createGain(); bellOut.gain.value = 2.5;
   const comp = c.createDynamicsCompressor();
-  bellOut.connect(comp).connect(c.destination);
+  comp.threshold.value = -18; comp.knee.value = 4; comp.ratio.value = 20; comp.attack.value = 0.001; comp.release.value = 0.12;
+  const post = c.createGain(); post.gain.value = 1.6;
+  bellOut.connect(comp).connect(post).connect(c.destination);
   const t0 = c.currentTime + 0.02;
   for (let t = 0; t < dur - 0.05; t += b.len) b.play(c, bellOut, t0 + t);
   if (!audio.paused) { ducked = true; applyVol(); }  // 벨이 울리는 동안 음악 작게
