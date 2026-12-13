@@ -35,11 +35,14 @@
   .tile { display: flex; flex-direction: column; justify-content: center; align-items: center; border-top: 1px solid var(--line); min-height: 0; min-width: 0; overflow: hidden; }
   .tile:nth-child(odd) { border-right: 1px solid var(--line); }
   /* 그림 + 숫자 + 단위 한 줄 */
-  .tile .v { display: flex; align-items: baseline; justify-content: center; font-size: min(13vw, 8vh); line-height: 1; white-space: nowrap; }
+  .tile .v { display: flex; align-items: baseline; justify-content: center; font-size: min(19vw, 12vh); line-height: 1; white-space: nowrap; }
   .ic { width: .72em; height: .72em; margin-right: .12em; align-self: center; fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .u { font-size: .5em; margin-left: .12em; color: var(--dim); font-weight: 400; }
-  .tile .l { font-size: min(4.6vw, 2.7vh); color: var(--dim); margin-top: .8vh; }
+  /* 숫자를 위아래로 늘림 (가로 폭은 그대로) */
+  .tile .v { padding-top: .45em; }
+  .tile .v .n { display: inline-block; transform: scaleY(1.6); transform-origin: 50% 100%; }
+  .tile .v .ic { transform: translateY(-.28em); }
   .off .v, .off .v .u { color: #3a3a3a; }
 
   /* 초절전 화면: 속도와 한 줄만 */
@@ -55,7 +58,7 @@
     .speed { flex: 1.1; display: flex; flex-direction: column; justify-content: center; padding: 0; }
     #spd { font-size: min(26vw, 58vh); }
     .grid { flex: 1; height: calc(100% - 30px); }
-    .tile .v { font-size: min(6.5vw, 12vh); }
+    .tile .v { font-size: min(9vw, 17vh); }
     #minline { width: 100%; }
   }
 
@@ -104,12 +107,12 @@
     <span class="unit">km/h</span>
   </div>
   <div class="grid">
-    <div class="tile off" id="t-cad"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="n num" id="cad">--</span><span class="u">rpm</span></div><div class="l">케이던스</div></div>
-    <div class="tile off" id="t-pwr"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="n num" id="pwr">--</span><span class="u">W</span></div><div class="l" id="pwrLabel">파워</div></div>
-    <div class="tile off" id="t-hr"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="n num" id="hr">--</span><span class="u">bpm</span></div><div class="l">심박</div></div>
-    <div class="tile" id="t-dist"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><path d="M8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/><path d="M17 2.5v5"/><path d="M17 2.5h4l-1.2 1.3L21 5h-4"/></svg><span class="n num" id="dist">0.00</span><span class="u">km</span></div><div class="l">거리</div></div>
-    <div class="tile" id="t-time"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M10 2.5h4"/><path d="M12 2.5V6"/></svg><span class="n num" id="time">0:00</span><span class="u"></span></div><div class="l">주행 시간</div></div>
-    <div class="tile" id="t-avg"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg><span class="n num" id="avg">0.0</span><span class="u">km/h</span></div><div class="l">평균 속도</div></div>
+    <div class="tile off" id="t-cad"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="n num" id="cad">--</span><span class="u">rpm</span></div></div>
+    <div class="tile off" id="t-pwr"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="n num" id="pwr">--</span><span class="u">W</span></div></div>
+    <div class="tile off" id="t-hr"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="n num" id="hr">--</span><span class="u">bpm</span></div></div>
+    <div class="tile" id="t-dist"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><path d="M8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/><path d="M17 2.5v5"/><path d="M17 2.5h4l-1.2 1.3L21 5h-4"/></svg><span class="n num" id="dist">0.00</span><span class="u">km</span></div></div>
+    <div class="tile" id="t-time"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M10 2.5h4"/><path d="M12 2.5V6"/></svg><span class="n num" id="time">0:00</span><span class="u"></span></div></div>
+    <div class="tile" id="t-avg"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg><span class="n num" id="avg">0.0</span><span class="u">km/h</span></div></div>
   </div>
   <div id="minline" class="num"></div>
 </div>
@@ -228,8 +231,7 @@ function applyLook() {
   document.body.dataset.theme = S.theme;
   document.body.dataset.weight = S.weight;
   document.body.dataset.layout = S.layout;
-  $('pwrLabel').textContent = S.powerAvg === '3' ? '파워 (3초 평균)' : '파워';
-}
+  }
 bindSeg('segTheme', 'theme', applyLook);
 bindSeg('segWeight', 'weight', applyLook);
 bindSeg('segLayout', 'layout', applyLook);
