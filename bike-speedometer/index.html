@@ -34,15 +34,15 @@
   .grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
   .tile { display: flex; flex-direction: column; justify-content: center; align-items: center; border-top: 1px solid var(--line); min-height: 0; min-width: 0; overflow: hidden; }
   .tile:nth-child(odd) { border-right: 1px solid var(--line); }
-  /* 그림 + 숫자 + 단위 한 줄 */
-  .tile .v { display: flex; align-items: baseline; justify-content: center; font-size: min(19vw, 12vh); line-height: 1; white-space: nowrap; }
-  .ic { width: .72em; height: .72em; margin-right: .12em; align-self: center; fill: none; stroke: currentColor;
-    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .u { font-size: .5em; margin-left: .12em; color: var(--dim); font-weight: 400; }
-  /* 숫자를 위아래로 늘림 (가로 폭은 그대로) */
-  .tile .v { padding-top: .45em; }
-  .tile .v .n { display: inline-block; transform: scaleY(1.6); transform-origin: 50% 100%; }
-  .tile .v .ic { transform: translateY(-.28em); }
+  /* 왼쪽: 그림과 그 아래 단위 / 오른쪽: 큰 숫자 */
+  .tile .v { display: flex; align-items: center; justify-content: center; gap: 2.5vw; width: 100%; padding: 0 2vw;
+    line-height: 1; white-space: nowrap; }
+  .side { display: flex; flex-direction: column; align-items: center; flex: none; }
+  .ic { width: min(9vw, 5.5vh); height: min(9vw, 5.5vh); fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .u { font-size: min(4.8vw, 2.9vh); margin-top: .6vh; color: var(--dim); font-weight: 400; }
+  /* 숫자는 위아래로 늘림 (가로 폭은 그대로) */
+  .tile .n { display: inline-block; flex: none; font-size: min(25vw, 13vh); transform: scaleY(1.5); }
   .off .v, .off .v .u { color: #3a3a3a; }
 
   /* 초절전 화면: 속도와 한 줄만 */
@@ -58,7 +58,9 @@
     .speed { flex: 1.1; display: flex; flex-direction: column; justify-content: center; padding: 0; }
     #spd { font-size: min(26vw, 58vh); }
     .grid { flex: 1; height: calc(100% - 30px); }
-    .tile .v { font-size: min(9vw, 17vh); }
+    .tile .n { font-size: min(12vw, 20vh); }
+    .ic { width: min(4vw, 7vh); height: min(4vw, 7vh); }
+    .u { font-size: min(2.3vw, 4vh); }
     #minline { width: 100%; }
   }
 
@@ -107,12 +109,12 @@
     <span class="unit">km/h</span>
   </div>
   <div class="grid">
-    <div class="tile off" id="t-cad"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="n num" id="cad">--</span><span class="u">rpm</span></div></div>
-    <div class="tile off" id="t-pwr"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="n num" id="pwr">--</span><span class="u">W</span></div></div>
-    <div class="tile off" id="t-hr"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="n num" id="hr">--</span><span class="u">bpm</span></div></div>
-    <div class="tile" id="t-dist"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><path d="M8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/><path d="M17 2.5v5"/><path d="M17 2.5h4l-1.2 1.3L21 5h-4"/></svg><span class="n num" id="dist">0.00</span><span class="u">km</span></div></div>
-    <div class="tile" id="t-time"><div class="v"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M10 2.5h4"/><path d="M12 2.5V6"/></svg><span class="n num" id="time">0:00</span><span class="u"></span></div></div>
-    <div class="tile" id="t-avg"><div class="v"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg><span class="n num" id="avg">0.0</span><span class="u">km/h</span></div></div>
+    <div class="tile off" id="t-cad"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="u">rpm</span></span><span class="n num" id="cad">--</span></div></div>
+    <div class="tile off" id="t-pwr"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="u">W</span></span><span class="n num" id="pwr">--</span></div></div>
+    <div class="tile off" id="t-hr"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="u">bpm</span></span><span class="n num" id="hr">--</span></div></div>
+    <div class="tile" id="t-dist"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><path d="M8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/><path d="M17 2.5v5"/><path d="M17 2.5h4l-1.2 1.3L21 5h-4"/></svg><span class="u">km</span></span><span class="n num" id="dist">0.00</span></div></div>
+    <div class="tile" id="t-time"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M10 2.5h4"/><path d="M12 2.5V6"/></svg></span><span class="n num" id="time">0:00</span></div></div>
+    <div class="tile" id="t-avg"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg><span class="u">km/h</span></span><span class="n num" id="avg">0.0</span></div></div>
   </div>
   <div id="minline" class="num"></div>
 </div>
@@ -323,16 +325,20 @@ const prev = {};
 function put(id, text) {
   if (prev[id] === text) return;
   prev[id] = text; const el = $(id); el.textContent = text;
-  if (el.classList.contains('n')) fit(el.parentElement);
+  if (el.classList.contains('n')) fit(el);
 }
 function cls(id, off) { const k = id + ':off'; if (prev[k] !== off) { prev[k] = off; $(id).classList.toggle('off', off); } }
-// 숫자가 칸보다 넓으면 그 칸만 글자를 줄임 (숫자가 바뀔 때만 계산)
-function fit(v) {
-  v.style.fontSize = '';
-  const room = v.parentElement.clientWidth * 0.94;
-  if (v.scrollWidth > room) v.style.fontSize = (parseFloat(getComputedStyle(v).fontSize) * room / v.scrollWidth) + 'px';
+// 숫자가 칸보다 넓으면 그 숫자만 줄임 (숫자가 바뀔 때만 계산)
+function fit(n) {
+  n.style.fontSize = '';
+  const v = n.parentElement, cs = getComputedStyle(v);
+  const side = v.querySelector('.side');
+  const room = v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    - (side ? side.offsetWidth + parseFloat(cs.columnGap || 0) : 0);
+  const w = n.offsetWidth;
+  if (w > room) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * room / w) + 'px';
 }
-addEventListener('resize', () => document.querySelectorAll('.tile .v').forEach(fit));
+addEventListener('resize', () => document.querySelectorAll('.tile .n').forEach(fit));
 function fmtTime(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
