@@ -57,6 +57,7 @@
       },
     };
     const server = {
+      async getPrimaryServices() { return services.map((u) => ({ uuid: u })); },
       async getPrimaryService(s) {
         const su = uuid(s);
         if (!services.includes(su)) { const e = new Error('없는 기능'); e.name = 'NotFoundError'; throw e; }

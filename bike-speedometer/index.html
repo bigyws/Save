@@ -45,6 +45,25 @@
   .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); }
   .off .v, .off .v .u { color: #3a3a3a; }
 
+  /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
+  #radar { display: none; position: absolute; z-index: 2; left: env(safe-area-inset-left); top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
+    width: var(--rw); flex-direction: column; align-items: center; }
+  body.radar-on #radar { display: flex; }
+  body.radar-on #dash { padding-left: calc(var(--rw) + env(safe-area-inset-left)); }
+  :root { --rw: max(30px, 9vw); }
+  #rBike { width: 70%; flex: none; margin-top: 4px; fill: none; stroke: var(--dim); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #rNear { flex: none; font-size: max(12px, 3.6vw); color: var(--dim); height: 1.4em; line-height: 1.4em; }
+  #rTrack { position: relative; flex: 1; width: 100%; margin: 2px 0 6px; }
+  #rTrack::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #1f5a2d; }
+  #radar.cars #rTrack::before { background: #c07a10; }
+  #radar.danger #rTrack::before { background: #d0281e; }
+  #radar.lost #rTrack::before { background: repeating-linear-gradient(#444 0 8px, transparent 8px 16px); }
+  #radar.lost #rNear { color: #888; }
+  .car { position: absolute; left: 12%; width: 76%; height: max(14px, 4.5vw); margin-top: calc(max(14px, 4.5vw) / -2); border-radius: 5px;
+    background: #e08a10; transition: top .25s linear; }
+  .car.near { background: #ff3b2e; }
+  @media (orientation: landscape) { :root { --rw: max(30px, 5vw); } #rNear { font-size: max(12px, 2vw); } .car { height: max(12px, 2.4vw); margin-top: calc(max(12px, 2.4vw) / -2); } }
+
   /* 초절전 화면: 속도와 한 줄만 */
   body[data-layout="min"] .grid { display: none; }
   body[data-layout="min"] .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -154,6 +173,11 @@
 <body data-theme="gray" data-layout="full" data-weight="normal">
 <div id="pages">
 <div id="dash">
+  <div id="radar">
+    <svg id="rBike" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-7h6l3 7M9.5 9l3 7h-7M15 6.5h2.5"/></svg>
+    <div id="rNear" class="num"></div>
+    <div id="rTrack"></div>
+  </div>
   <div class="top">
     <span id="clock">--:--</span>
     <span id="state"></span>
@@ -243,6 +267,21 @@
   <h3>센서</h3>
   <div id="devList"></div>
   <div class="row"><button class="btn main" id="btnConnect2">센서 추가</button></div>
+  <div class="row"><button class="btn" id="btnRadar">레이더 연결 (후미등 레이더)</button></div>
+
+  <h3>레이더</h3>
+  <div class="row"><label>레이더 소리</label>
+    <div class="seg" id="segRadarSnd">
+      <button data-v="near">가까워질 때마다</button><button data-v="new">처음 나타날 때만</button><button data-v="off">끄기</button>
+    </div></div>
+  <div class="row"><label>소리 시험</label><button class="x" id="btnRadarTest">들어 보기</button></div>
+  <div class="help">
+    · 홈 화면 왼쪽 세로 막대에 뒤에서 오는 차가 보여요. <b>맨 위가 내 자전거</b>, 아래쪽일수록 먼 차예요 (약 140 m까지).<br>
+    · 막대 색: <b style="color:#2fd05a">초록</b> 차 없음 · <b style="color:#e08a10">주황</b> 차 있음 · <b style="color:#ff3b2e">빨강</b> 가까이 왔거나 빠르게 다가옴. 점선은 레이더 연결이 끊긴 상태예요.<br>
+    · 소리는 음악처럼 나와서, 이어폰을 끼고 있으면 이어폰으로 들려요. 차가 가까워질수록 더 높고 빠르게 울리고, 다 지나가면 낮은 소리가 한 번 나요.<br>
+    · 레이더를 켜고 <b>레이더 연결</b>을 누른 뒤 목록에서 레이더 이름(예: CYCPLUS L7)을 고르세요. 레이더가 다른 기기(가민 등)에 연결돼 있으면 목록에 안 나올 수 있어요.<br>
+    · 지원: 가민 바리아와 같은 방식의 블루투스 레이더. 다른 방식이면 연결 후 센서 목록에 그 기기의 기능 목록이 나와요. 그 화면을 알려 주시면 맞춰 드릴게요.
+  </div>
 
   <h3>바퀴 둘레 (속도·거리 계산)</h3>
   <div class="row">
@@ -305,7 +344,7 @@
 /* ───────── 설정 저장 ───────── */
 const LS = 'bikeSpeedo.v1';
 const S = Object.assign({
-  wheel: 2105, bell: 'ring', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', devices: []
+  wheel: 2105, bell: 'ring', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', devices: []
 }, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
 
@@ -351,6 +390,7 @@ bindSeg('segTheme', 'theme', applyLook);
 bindSeg('segWeight', 'weight', applyLook);
 bindSeg('segLayout', 'layout', applyLook);
 bindSeg('segPower', 'powerAvg', applyLook);
+bindSeg('segRadarSnd', 'radarSnd', () => {});
 bindSeg('segWake', 'wake', () => { S.wake === 'on' ? wakeOn() : wakeOff(); });
 applyLook(); fillWheels();
 
@@ -525,8 +565,9 @@ else if (APP) {   // 앱 안에서는 앱이 알려 줌
 }
 
 /* ───────── 블루투스 ───────── */
-const SVC = { csc: 0x1816, power: 0x1818, hr: 0x180d, batt: 0x180f };
-const CHR = { csc: 0x2a5b, power: 0x2a63, hr: 0x2a37, batt: 0x2a19 };
+const SVC = { csc: 0x1816, power: 0x1818, hr: 0x180d, batt: 0x180f, radar: '6a4e3200-667b-11e3-949a-0800200c9a66' };
+const CHR = { csc: 0x2a5b, power: 0x2a63, hr: 0x2a37, batt: 0x2a19, radar: '6a4e3203-667b-11e3-949a-0800200c9a66' };
+const ALL_SVC = [SVC.csc, SVC.power, SVC.hr, SVC.batt, SVC.radar];
 const devices = [];
 
 function makeDev(device) {
@@ -548,7 +589,7 @@ async function connectDev(d) {
   d.state = 'try'; renderDevs();
   try {
     const server = await d.device.gatt.connect();
-    for (const [kind, parse] of [['csc', parseCSC], ['power', parseCPM], ['hr', parseHR]]) {
+    for (const [kind, parse] of [['csc', parseCSC], ['power', parseCPM], ['hr', parseHR], ['radar', parseRadar]]) {
       try {
         const svc = await server.getPrimaryService(SVC[kind]);
         const ch = await svc.getCharacteristic(CHR[kind]);
@@ -561,9 +602,17 @@ async function connectDev(d) {
       const b = await (await server.getPrimaryService(SVC.batt)).getCharacteristic(CHR.batt);
       d.batt = (await b.readValue()).getUint8(0);
     } catch (_) {}
-    if (!d.kinds.size) throw new Error('지원하는 측정값이 없어요');
+    if (!d.kinds.size) {
+      // 모르는 방식의 기기: 어떤 기능이 있는지 보여 줌 (알려 주시면 맞출 수 있게)
+      try {
+        const list = await server.getPrimaryServices();
+        d.note = '기능 목록: ' + list.map((x) => shortUuid(x.uuid)).join(', ');
+      } catch (_) {}
+      throw new Error('지원하는 측정값이 없어요');
+    }
+    d.note = '';
     d.state = 'ok'; d.retry = 0;
-    remember(d); updateConnectBtn();
+    remember(d); updateConnectBtn(); radarDraw();
   } catch (e) {
     d.state = 'off';
     if (!d.device.gatt.connected) scheduleRetry(d);
@@ -571,8 +620,9 @@ async function connectDev(d) {
   }
   renderDevs();
 }
+const shortUuid = (u) => /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.test(u) ? '0x' + u.slice(4, 8) : u.slice(0, 8);
 function onDisconnect(d) {
-  d.state = 'off'; renderDevs();
+  d.state = 'off'; renderDevs(); radarDraw();
   scheduleRetry(d);
 }
 function scheduleRetry(d) {
@@ -591,16 +641,20 @@ async function pickSensor(names) {
     return;
   }
   try {
-    const device = await navigator.bluetooth.requestDevice(names && names.length ? {
+    const device = await navigator.bluetooth.requestDevice(names === 'all' ? {
+      acceptAllDevices: true,                               // 레이더: 이름으로 고름
+      optionalServices: ALL_SVC,
+    } : names && names.length ? {
       filters: names.map((name) => ({ name })),            // 지난번 센서만 목록에 보이게
-      optionalServices: [SVC.csc, SVC.power, SVC.hr, SVC.batt],
+      optionalServices: ALL_SVC,
     } : {
-      filters: [{ services: [SVC.csc] }, { services: [SVC.power] }, { services: [SVC.hr] }],
-      optionalServices: [SVC.batt],
+      filters: [{ services: [SVC.csc] }, { services: [SVC.power] }, { services: [SVC.hr] }, { services: [SVC.radar] }],
+      optionalServices: [SVC.batt, SVC.radar],
     });
     await connectDev(makeDev(device));
     const d = devices.find((x) => x.device.id === device.id);
     if (d && d.state === 'ok') toast(`${d.name} 연결됨 · ${kindText(d)}`);
+    else if (d && d.note) toast(`${d.name}: 이 기기 방식은 아직 몰라요. 설정의 센서 목록에 기능 목록이 나와요.`);
   } catch (e) {
     if (e.name !== 'NotFoundError') toast('연결하지 못했어요: ' + e.message);
   }
@@ -622,6 +676,7 @@ function updateConnectBtn() {
   }
 }
 $('btnConnect2').onclick = () => pickSensor();
+$('btnRadar').onclick = () => pickSensor('all');
 
 /* 지난번에 쓴 센서는 자동으로 다시 연결 (크롬이 허용하는 경우: getDevices) */
 async function autoReconnect() {
@@ -647,7 +702,7 @@ async function autoReconnect() {
 }
 
 function kindText(d) {
-  const m = { csc: '속도·케이던스', power: '파워', hr: '심박' };
+  const m = { csc: '속도·케이던스', power: '파워', hr: '심박', radar: '레이더' };
   return [...d.kinds].map((k) => m[k]).join(', ') || '확인 중';
 }
 function renderDevs() {
@@ -656,7 +711,7 @@ function renderDevs() {
   if (!devices.length && !saved.length) { box.innerHTML = '<div class="help">아직 연결한 센서가 없어요.</div>'; return; }
   box.innerHTML = devices.filter((d) => !d.removed).map((d, i) => `
     <div class="dev"><span class="dot ${d.state === 'ok' ? 'ok' : d.state === 'try' ? 'try' : ''}"></span>
-      <div class="n">${esc(d.name)}<small>${d.state === 'ok' ? '연결됨' : d.state === 'try' ? '연결 중…' : '끊김 · 다시 연결 시도 중'} · ${kindText(d)}${d.batt !== null ? ` · 센서 배터리 ${d.batt}%` : ''}</small></div>
+      <div class="n">${esc(d.name)}<small>${d.state === 'ok' ? '연결됨' : d.state === 'try' ? '연결 중…' : '끊김 · 다시 연결 시도 중'} · ${kindText(d)}${d.batt !== null ? ` · 센서 배터리 ${d.batt}%` : ''}${d.note ? `<br>${esc(d.note)}` : ''}</small></div>
       <button class="x" data-rm="${esc(d.device.id)}">빼기</button></div>`).join('')
     + saved.map((s) => `
     <div class="dev"><span class="dot"></span>
@@ -667,7 +722,7 @@ $('devList').onclick = (e) => {
   const id = e.target.dataset && e.target.dataset.rm; if (!id) return;
   const d = devices.find((x) => x.device.id === id);
   if (d) {
-    d.removed = true; clearTimeout(d.timer);
+    d.removed = true; clearTimeout(d.timer); setTimeout(radarDraw);
     try { d.device.gatt.disconnect(); } catch (_) {}
     devices.splice(devices.indexOf(d), 1);
     for (const s of [d.wheel, d.pWheel]) wheelSrcs.splice(wheelSrcs.indexOf(s), 1);
@@ -742,6 +797,114 @@ function startDemo() {
 $('btnDemo').onclick = () => { startDemo(); $('sheet').classList.remove('open'); };
 if (new URLSearchParams(location.search).has('demo')) startDemo();
 
+
+/* ───────── 레이더 (가민 바리아와 같은 블루투스 방식) ─────────
+ * 알림 한 번 = [순번 1바이트] + 차 한 대마다 [번호, 거리(m), 표시] 3바이트.
+ * 1바이트만 오면 "차 없음" 신호. 다가오는 속도는 거리 변화로 직접 계산. */
+const RADAR_MAX = 140;
+const radar = { cars: new Map(), last: 0, beeped: new Map(), drawAt: 0, timer: null };
+function parseRadar(d, v) {
+  const now = Date.now(), len = v.byteLength;
+  if (len === 1) { if (now - radar.last > 700) radarSet([], now); return; }
+  if (len < 4 || (len - 1) % 3) return;               // 다른 진단 신호는 무시
+  const list = [];
+  for (let i = 1; i + 2 < len; i += 3) {
+    const id = v.getUint8(i), dist = v.getUint8(i + 1);
+    if (!id || id === 0xfd || dist === 0xff) continue;
+    list.push({ id: id & 0x7f, dist });
+  }
+  radar.last = now;
+  radarSet(list, now);
+}
+function radarSet(list, now) {
+  const next = new Map();
+  for (const t of list) {
+    const old = radar.cars.get(t.id);
+    let closing = old ? old.closing : 0;              // m/s, +면 다가옴
+    if (old && now > old.t) {
+      const inst = (old.dist - t.dist) / ((now - old.t) / 1000);
+      if (Math.abs(inst) < 40) closing = closing * 0.7 + inst * 0.3;
+    }
+    next.set(t.id, { dist: t.dist, t: now, closing, first: old ? old.first : now });
+  }
+  const had = radar.cars.size;
+  radar.cars = next;
+  radarSound(had);
+  if (now - radar.drawAt > 180) radarDraw(); else if (!radar.timer) radar.timer = setTimeout(() => { radar.timer = null; radarDraw(); }, 200);
+}
+// 레이더 신호가 끊기면 차 표시를 지움
+setInterval(() => { if (radar.cars.size && Date.now() - radar.last > 2500) radarSet([], Date.now()); }, 1000);
+
+const RLEVELS = [100, 60, 30, 15];                  // 이 거리 안으로 들어올 때마다 알림이 한 단계씩 올라감
+const rLevel = (c) => RLEVELS.filter((m) => c.dist <= m).length + (c.closing * 3.6 > 30 && c.dist < 50 ? 1 : 0);
+function radarSound(had) {
+  if (S.radarSnd === 'off') { radar.beeped = new Map(); return; }
+  let top = 0, isNew = false;
+  const nb = new Map();
+  for (const [id, c] of radar.cars) {
+    const before = radar.beeped.get(id);
+    const lv = Math.min(4, rLevel(c));
+    if (before === undefined) { isNew = true; nb.set(id, lv); if (S.radarSnd === 'near') top = Math.max(top, lv); continue; }
+    nb.set(id, Math.max(before, lv));
+    if (S.radarSnd === 'near' && lv > before) top = Math.max(top, lv);
+  }
+  radar.beeped = nb;
+  if (top > 0) radarBeep(top);
+  else if (isNew) radarBeep(0);
+  else if (had && !radar.cars.size) radarBeep(-1);   // 다 지나감
+}
+// 소리: 음악처럼 나옴 (이어폰이 있으면 이어폰으로). 가까울수록 높고 빠르고 여러 번.
+let rBeepAt = 0;
+function radarBeep(level) {
+  const now = Date.now();
+  if (now - rBeepAt < 350) return;
+  rBeepAt = now;
+  const c = ac(), t0 = c.currentTime + 0.03;
+  const out = c.createGain(); out.gain.value = 0.9; out.connect(c.destination);
+  const tone = (t, f, d, vol = 0.5) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.setValueAtTime(vol, t + d - 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02);
+  };
+  if (level < 0) { tone(t0, 660, 0.16, 0.3); tone(t0 + 0.18, 440, 0.26, 0.3); }
+  else {
+    const n = [2, 2, 2, 3, 5][level], f = [880, 988, 1175, 1397, 1760][level], gap = [0.2, 0.18, 0.15, 0.12, 0.09][level];
+    for (let i = 0; i < n; i++) tone(t0 + i * gap, f, gap * 0.65);
+  }
+  if (!audio.paused && !bellTimer) { ducked = true; applyVol(); setTimeout(() => { if (!bellTimer) { ducked = false; applyVol(); } }, 900); }
+}
+$('btnRadarTest').onclick = () => {
+  [0, 1, 2, 3, 4, -1].forEach((lv, i) => setTimeout(() => { rBeepAt = 0; radarBeep(lv); }, i * 1100));
+};
+
+function radarDraw() {
+  radar.drawAt = Date.now();
+  const rd = devices.filter((d) => d.kinds.has('radar') && !d.removed);
+  document.body.classList.toggle('radar-on', rd.length > 0);
+  if (!rd.length) return;
+  const ok = rd.some((d) => d.state === 'ok');
+  const box = $('radar'), track = $('rTrack');
+  const cars = [...radar.cars.entries()].sort((a, b) => a[1].dist - b[1].dist);
+  const danger = cars.some(([, c]) => c.dist <= 30 || (c.closing * 3.6 > 30 && c.dist < 60));
+  box.classList.toggle('lost', !ok);
+  box.classList.toggle('cars', ok && cars.length > 0);
+  box.classList.toggle('danger', ok && danger);
+  $('rNear').textContent = !ok ? '끊김' : cars.length ? cars[0][1].dist + 'm' : '';
+  // 차 표시 (번호가 같으면 같은 칸을 움직임)
+  const keep = new Set();
+  for (const [id, c] of ok ? cars : []) {
+    let el = track.querySelector(`[data-id="${id}"]`);
+    if (!el) { el = document.createElement('div'); el.className = 'car'; el.dataset.id = id; track.appendChild(el); }
+    el.style.top = Math.min(100, c.dist / RADAR_MAX * 100) + '%';
+    el.classList.toggle('near', c.dist <= 30 || c.closing * 3.6 > 30);
+    keep.add(String(id));
+  }
+  for (const el of [...track.children]) if (!keep.has(el.dataset.id)) el.remove();
+}
 
 /* ───────── 페이지 넘기기 ───────── */
 let page = 0;
