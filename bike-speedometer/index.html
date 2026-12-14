@@ -1264,6 +1264,24 @@ function shimmer(c, out, t, f, decay, vol) {
   strike(c, out, t, f, [[1, 1], [2, 0.25], [4.01, 0.08]], decay, vol);
   strike(c, out, t, f * 1.004, [[1, 0.6]], decay * 1.2, vol * 0.5);
 }
+// 새 울음 한 마디: 짧은 휘파람 소리의 높이를 빠르게 꺾어서 (curve: 시작~끝 높이 배열, Hz)
+function chirp(c, out, t, curve, len, vol = 0.45, trill = 0) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine';
+  o.frequency.setValueCurveAtTime(new Float32Array(curve), t, len);
+  if (trill) {                                     // 떨림 (꾀꼬리처럼 굴리는 소리)
+    const l = c.createOscillator(), lg = c.createGain();
+    l.frequency.value = trill; lg.gain.value = curve[0] * 0.08;
+    l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + len + 0.01);
+    bellNodes.push(l);
+  }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.012, len / 4));
+  g.gain.setValueAtTime(vol, t + len * 0.6);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.01);
+  bellNodes.push(o);
+}
 const BELLS = [
   { id: 'ring', name: '따르릉', len: 1.0, play: (c, o, t) => {
       for (let i = 0; i < 10; i++) strike(c, o, t + i * 0.06, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.35, 0.3); } },
@@ -1313,6 +1331,18 @@ const BELLS = [
       const ec = echo(c, o, 0.19, 0.45, 0.5);
       ['C5', 'G5', 'D6', 'E6', 'G6', 'B6', 'D7', 'E7'].forEach((n, i) => shimmer(c, ec, t + i * 0.075, NOTE(n), 1.3, 0.38));
       [['B6', 0.85], ['G6', 1.05], ['D7', 1.25], ['E7', 1.5]].forEach(([n, at]) => shimmer(c, ec, t + at, NOTE(n), 0.9, 0.22)); } },
+  // 새소리: 참새처럼 "짹짹 짹짹짹"
+  { id: 'sparrow', name: '참새', len: 1.6, play: (c, o, t) => {
+      const jjak = (at, hi) => chirp(c, o, t + at, [hi * 0.75, hi, hi * 0.92, hi * 0.6], 0.075, 0.5);
+      [[0, 4300], [0.13, 4600], [0.45, 4200], [0.57, 4500], [0.69, 4700]].forEach(([at, hi]) => jjak(at, hi));
+      chirp(c, o, t + 0.95, [3200, 5200, 3600], 0.12, 0.35); } },
+  // 새소리: 꾀꼬리처럼 맑게 휘파람 불다가 또르르 굴림
+  { id: 'warbler', name: '꾀꼬리', len: 2.4, play: (c, o, t) => {
+      chirp(c, o, t, [1800, 2400, 2300], 0.28, 0.45);
+      chirp(c, o, t + 0.34, [2900, 2600], 0.16, 0.42);
+      chirp(c, o, t + 0.55, [2200, 3300, 3100], 0.3, 0.45);
+      chirp(c, o, t + 0.95, [3400, 3500, 3300, 3400], 0.55, 0.38, 28);
+      for (let i = 0; i < 4; i++) chirp(c, o, t + 1.6 + i * 0.07, [4200 - i * 250, 3300 - i * 250], 0.05, 0.3); } },
 ];
 const DURS = ['1', '2', '3', '5'];
 function stopBell() {
