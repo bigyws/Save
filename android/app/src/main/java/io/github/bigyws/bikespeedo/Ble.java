@@ -56,6 +56,7 @@ class Ble {
 
     private static class Op {
         final int id; final String type; final String svc, chr; Runnable timeout;
+        byte[] data; boolean noResp;
         Op(int id, String type, String svc, String chr) { this.id = id; this.type = type; this.svc = svc; this.chr = chr; }
     }
 
@@ -228,6 +229,17 @@ class Ble {
         a.runOnUiThread(() -> enqueue(addr, new Op(id, "read", svc, chr)));
     }
 
+    /** 센서에 값 쓰기 (레이더 같은 기기에 명령을 보낼 때). noResp: 응답 없이 쓰기 */
+    @JavascriptInterface
+    public void write(int id, String addr, String svc, String chr, String b64, boolean noResp) {
+        a.runOnUiThread(() -> {
+            Op op = new Op(id, "write", svc, chr);
+            try { op.data = Base64.decode(b64, Base64.DEFAULT); } catch (Exception e) { op.data = new byte[0]; }
+            op.noResp = noResp;
+            enqueue(addr, op);
+        });
+    }
+
     private void enqueue(String addr, Op op) {
         Conn c = conns.get(addr);
         if (c == null || !c.ready) { err(op.id, "연결이 끊겼어요", "NetworkError"); return; }
@@ -255,6 +267,9 @@ class Ble {
                     ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                     : BluetoothGattDescriptor.ENABLE_INDICATION_VALUE;
             started = writeDesc(c.g, d, val);
+        } else if (op.type.equals("write")) {
+            started = writeChr(c.g, ch, op.data, op.noResp);
+            // 응답 없이 쓰기도 안드로이드가 쓰기 완료를 알려 주므로 그때 다음 일로 넘어감
         } else {
             started = c.g.readCharacteristic(ch);
         }
@@ -264,15 +279,24 @@ class Ble {
     }
 
     @SuppressWarnings("deprecation")
+    private static boolean writeChr(BluetoothGatt g, BluetoothGattCharacteristic ch, byte[] val, boolean noResp) {
+        int type = noResp ? BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE : BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;
+        if (Build.VERSION.SDK_INT >= 33) return g.writeCharacteristic(ch, val, type) == BluetoothStatusCodes.SUCCESS;
+        ch.setWriteType(type);
+        ch.setValue(val);
+        return g.writeCharacteristic(ch);
+    }
+
+    @SuppressWarnings("deprecation")
     private static boolean writeDesc(BluetoothGatt g, BluetoothGattDescriptor d, byte[] val) {
         if (Build.VERSION.SDK_INT >= 33) return g.writeDescriptor(d, val) == BluetoothStatusCodes.SUCCESS;
         d.setValue(val);
         return g.writeDescriptor(d);
     }
 
-    private void done(Conn c, int status, byte[] value) {
+    private void done(Conn c, String type, int status, byte[] value) {
         Op op = c.cur;
-        if (op == null) return;
+        if (op == null || !op.type.equals(type)) return;   // 다른 일에 대한 늦은 응답은 무시
         c.cur = null;
         h.removeCallbacks(op.timeout);
         if (status == BluetoothGatt.GATT_SUCCESS) {
@@ -293,7 +317,9 @@ class Ble {
             h.post(() -> {
                 if (conns.get(c.addr) != c) { try { g.close(); } catch (Exception ignored) { } return; }
                 if (state == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                    if (!g.discoverServices()) { conns.remove(c.addr); closeConn(c, "연결하지 못했어요"); }
+                    // 한 번에 받는 양을 늘림 (레이더처럼 긴 값을 보내는 기기). 안 되면 바로 기능 찾기
+                    if (!g.requestMtu(247)) discover(g);
+                    else h.postDelayed(() -> { if (conns.get(c.addr) == c) discover(g); }, 2000);   // 답이 없을 때 대비
                 } else if (state == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
                     boolean was = c.ready;
                     c.ready = false;
@@ -304,6 +330,18 @@ class Ble {
             });
         }
 
+        private boolean discovering;
+        private void discover(BluetoothGatt g) {
+            if (discovering) return;
+            discovering = true;
+            if (!g.discoverServices()) { conns.remove(c.addr); closeConn(c, "연결하지 못했어요"); }
+        }
+
+        @Override
+        public void onMtuChanged(BluetoothGatt g, int mtu, int status) {
+            h.post(() -> { if (conns.get(c.addr) == c) discover(g); });
+        }
+
         @Override
         public void onServicesDiscovered(BluetoothGatt g, int status) {
             h.post(() -> {
@@ -312,15 +350,35 @@ class Ble {
                 h.removeCallbacks(c.timeout);
                 c.ready = true;
                 JSONArray arr = new JSONArray();
-                for (BluetoothGattService s : g.getServices()) arr.put(s.getUuid().toString());
+                // 기능(서비스)마다 그 안의 값 칸(특성)과 쓸 수 있는 방식(읽기·쓰기·알림)을 함께 알려 줌
+                for (BluetoothGattService s : g.getServices()) {
+                    try {
+                        JSONObject so = new JSONObject();
+                        so.put("uuid", s.getUuid().toString());
+                        JSONArray cs = new JSONArray();
+                        for (BluetoothGattCharacteristic ch : s.getCharacteristics()) {
+                            JSONObject co = new JSONObject();
+                            co.put("uuid", ch.getUuid().toString());
+                            co.put("props", ch.getProperties());
+                            cs.put(co);
+                        }
+                        so.put("chars", cs);
+                        arr.put(so);
+                    } catch (Exception ignored) { }
+                }
                 ok(c.connectId, q(arr.toString()));
                 c.connectId = 0;
             });
         }
 
         @Override
+        public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic ch, int status) {
+            h.post(() -> done(c, "write", status, null));
+        }
+
+        @Override
         public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
-            h.post(() -> done(c, status, null));
+            h.post(() -> done(c, "notify", status, null));
         }
 
         // 안드로이드 13 이상의 새 방식도 기본으로 이 예전 방식을 불러 주므로, 이것 하나만 받습니다 (두 번 받지 않도록)
@@ -328,7 +386,7 @@ class Ble {
         @SuppressWarnings("deprecation")
         public void onCharacteristicRead(BluetoothGatt g, BluetoothGattCharacteristic ch, int status) {
             byte[] v = ch.getValue() == null ? null : ch.getValue().clone();
-            h.post(() -> done(c, status, v));
+            h.post(() -> done(c, "read", status, v));
         }
 
         @Override
