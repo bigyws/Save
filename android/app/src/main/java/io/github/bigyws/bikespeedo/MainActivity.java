@@ -11,6 +11,9 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -40,7 +43,7 @@ import java.util.List;
 public class MainActivity extends Activity {
     static final String HOST = "bigyws.github.io";
     static final String URL = "https://" + HOST + "/Save/bike-speedometer/?app=1";
-    static final int REQ_FILE = 1, REQ_PERM = 2;
+    static final int REQ_FILE = 1, REQ_PERM = 2, REQ_LOC = 3;
 
     WebView web;
     Ble ble;
@@ -54,6 +57,34 @@ public class MainActivity extends Activity {
     final SensorEventListener baro = new SensorEventListener() {
         @Override public void onSensorChanged(SensorEvent e) { pressure = e.values[0]; }
         @Override public void onAccuracyChanged(Sensor s, int a) { }
+    };
+
+    // 나침반: 자전거가 가는 방향 (폰이 핸들에 세워져 있을 때). 바람이 앞에서 오는지 뒤에서 오는지 보여 주려고
+    volatile float headX = Float.NaN, headY = Float.NaN;
+    boolean compassOn;
+    final float[] rot = new float[9];
+    final SensorEventListener compass = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            SensorManager.getRotationMatrixFromVector(rot, e.values);
+            // 폰 위쪽(Y)과 폰 뒷면(-Z)을 수평으로 눕힌 방향을 더함: 폰을 세우든 눕히든 앞쪽을 가리킴
+            float x = rot[1] - rot[2], y = rot[4] - rot[5];
+            float n = (float) Math.hypot(x, y);
+            if (n < 1e-3) return;
+            x /= n; y /= n;
+            if (Float.isNaN(headX)) { headX = x; headY = y; }
+            else { headX += 0.15f * (x - headX); headY += 0.15f * (y - headY); }
+        }
+        @Override public void onAccuracyChanged(Sensor s, int a) { }
+    };
+
+    // 위치: 와이파이·기지국으로 대략 (바람 정보를 받을 동네만 알면 됨)
+    boolean locAsked;
+    long locReqAt;
+    final LocationListener locL = new LocationListener() {
+        @Override public void onLocationChanged(Location l) { }
+        @Override public void onStatusChanged(String p, int s, Bundle b) { }
+        @Override public void onProviderEnabled(String p) { }
+        @Override public void onProviderDisabled(String p) { }
     };
 
     @Override
@@ -188,7 +219,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (sm != null) sm.unregisterListener(baro);
+        if (sm != null) { sm.unregisterListener(baro); sm.unregisterListener(compass); }
         ble.closeAll();
         bell.stop();
         web.destroy();
@@ -223,6 +254,59 @@ public class MainActivity extends Activity {
         /** 기압(hPa). 기압 센서가 없으면 빈 문자열 */
         @JavascriptInterface
         public String pressure() { return Float.isNaN(pressure) ? "" : String.valueOf(pressure); }
+
+        /** 나침반 켜기/끄기 (바람 표시를 쓸 때만 켬) */
+        @JavascriptInterface
+        public void compass(boolean on) {
+            runOnUiThread(() -> {
+                if (sm == null || on == compassOn) return;
+                compassOn = on;
+                if (!on) { sm.unregisterListener(compass); headX = Float.NaN; return; }
+                // 자이로를 쓰지 않는 쪽(전기를 덜 씀)을 먼저, 없으면 일반
+                Sensor s = sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
+                if (s == null) s = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+                if (s != null) sm.registerListener(compass, s, 200_000);
+            });
+        }
+
+        /** 가는 방향 (0=북, 90=동). 모르면 빈 문자열 */
+        @JavascriptInterface
+        public String heading() {
+            if (Float.isNaN(headX)) return "";
+            double d = Math.toDegrees(Math.atan2(headX, headY));
+            return String.valueOf((d + 360) % 360);
+        }
+
+        /** 대략적인 위치 "위도,경도". 권한이 없으면 한 번 물어보고 빈 문자열 */
+        @JavascriptInterface
+        @SuppressWarnings({"MissingPermission", "deprecation"})
+        public String location() {
+            if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                if (!locAsked) { locAsked = true; runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC)); }
+                return "";
+            }
+            LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (lm == null) return "";
+            Location best = null;
+            for (String p : new String[]{LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER}) {
+                try {
+                    Location l = lm.getLastKnownLocation(p);
+                    if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                } catch (Exception ignored) { }
+            }
+            long now = System.currentTimeMillis();
+            // 30분보다 오래됐으면 새로 한 번 (와이파이·기지국으로, 10분에 한 번까지만)
+            if ((best == null || now - best.getTime() > 30 * 60_000L) && now - locReqAt > 10 * 60_000L) {
+                locReqAt = now;
+                runOnUiThread(() -> {
+                    try {
+                        if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
+                            lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, locL, getMainLooper());
+                    } catch (Exception ignored) { }
+                });
+            }
+            return best == null ? "" : best.getLatitude() + "," + best.getLongitude();
+        }
 
         /** 이 앱 화면만의 밝기. 0~1, 음수면 폰 설정대로 */
         @JavascriptInterface
