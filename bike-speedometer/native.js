@@ -21,6 +21,11 @@
     for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
     return new DataView(u.buffer);
   };
+  const fromBuf = (buf) => {
+    const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf.buffer || buf, buf.byteOffset || 0, buf.byteLength);
+    let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+    return btoa(s);
+  };
   const devs = {};
 
   window.__ble = {
@@ -30,14 +35,14 @@
       delete pending[id];
       const e = new Error(msg); e.name = name || 'Error'; p.no(e);
     },
-    value(addr, chr, b64) { const d = devs[addr]; if (d) d._value(chr.toLowerCase(), toView(b64)); },
+    value(addr, chr, b64) { const d = devs[addr]; if (d) { const v = toView(b64); if (d._raw) d._raw(chr.toLowerCase(), v); d._value(chr.toLowerCase(), v); } },
     disconnected(addr) { const d = devs[addr]; if (d) { d.gatt.connected = false; d._fire('gattserverdisconnected'); } },
   };
 
   function device(addr, name) {
     if (devs[addr]) return devs[addr];
     const listeners = {};
-    let services = [], chars = {};
+    let services = [], chars = {}, info = [];
     const d = {
       id: addr,
       name,
@@ -48,7 +53,12 @@
         connected: false,
         async connect() {
           const list = await call('connect', addr);
-          services = JSON.parse(list).map((s) => s.toLowerCase());
+          // 예전 앱은 기능 이름만, 새 앱은 기능마다 값 칸 목록까지 보냄
+          info = JSON.parse(list).map((s) => typeof s === 'string'
+            ? { uuid: s.toLowerCase(), chars: null }
+            : { uuid: s.uuid.toLowerCase(), chars: (s.chars || []).map((c) => ({ uuid: c.uuid.toLowerCase(), props: c.props })) });
+          services = info.map((s) => s.uuid);
+          d._info = info;
           chars = {};                      // 다시 연결하면 새로 (예전 것에 두 번 붙지 않게)
           d.gatt.connected = true;
           return server;
@@ -57,7 +67,7 @@
       },
     };
     const server = {
-      async getPrimaryServices() { return services.map((u) => ({ uuid: u })); },
+      async getPrimaryServices() { return info.map((s) => ({ uuid: s.uuid, chars: s.chars })); },
       async getPrimaryService(s) {
         const su = uuid(s);
         if (!services.includes(su)) { const e = new Error('없는 기능'); e.name = 'NotFoundError'; throw e; }
@@ -72,6 +82,9 @@
               _fire() { ls.forEach((f) => { try { f({ target: ch }); } catch (_) {} }); },
               async startNotifications() { await call('notify', addr, su, cu); return ch; },
               async readValue() { ch.value = toView(await call('read', addr, su, cu)); return ch.value; },
+              writeValue(buf) { return call('write', addr, su, cu, fromBuf(buf), false); },
+              writeValueWithResponse(buf) { return call('write', addr, su, cu, fromBuf(buf), false); },
+              writeValueWithoutResponse(buf) { return call('write', addr, su, cu, fromBuf(buf), true); },
             };
             chars[cu] = ch;
             return ch;
