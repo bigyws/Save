@@ -1282,6 +1282,34 @@ function chirp(c, out, t, curve, len, vol = 0.45, trill = 0) {
   o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.01);
   bellNodes.push(o);
 }
+// 동물 목소리: 성대처럼 거친 소리(톱니파)를 입 모양처럼 몇 개의 울림(포먼트)으로 거름
+// pitch: 높이 변화(Hz 배열), forms: [[울림 높이 변화 배열, 크기], ...]
+function voice(c, out, t, len, pitch, forms, vol = 0.6, noise = 0) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueCurveAtTime(new Float32Array(pitch), t, len);
+  const sum = c.createGain();
+  for (const [fc, amp] of forms) {
+    const bp = c.createBiquadFilter(), a = c.createGain();
+    bp.type = 'bandpass'; bp.Q.value = 6; bp.frequency.setValueCurveAtTime(new Float32Array(fc), t, len);
+    a.gain.value = amp * 4;
+    o.connect(bp).connect(a).connect(sum);
+  }
+  if (noise) {                                     // 쉰 목소리 (짖는 소리)
+    const nb = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), ng = c.createGain();
+    src.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 1; ng.gain.value = noise;
+    src.connect(bp).connect(ng).connect(sum); src.start(t); src.stop(t + len);
+    bellNodes.push(src);
+  }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, len / 5));
+  g.gain.setValueAtTime(vol, t + len * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  sum.connect(g).connect(out); o.start(t); o.stop(t + len + 0.01);
+  bellNodes.push(o);
+}
 const BELLS = [
   { id: 'ring', name: '따르릉', len: 1.0, play: (c, o, t) => {
       for (let i = 0; i < 10; i++) strike(c, o, t + i * 0.06, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.35, 0.3); } },
@@ -1343,6 +1371,17 @@ const BELLS = [
       chirp(c, o, t + 0.55, [2200, 3300, 3100], 0.3, 0.45);
       chirp(c, o, t + 0.95, [3400, 3500, 3300, 3400], 0.55, 0.38, 28);
       for (let i = 0; i < 4; i++) chirp(c, o, t + 1.6 + i * 0.07, [4200 - i * 250, 3300 - i * 250], 0.05, 0.3); } },
+  // 동물: 강아지 "멍멍!"
+  { id: 'dog', name: '강아지', len: 1.3, play: (c, o, t) => {
+      for (const at of [0, 0.33]) voice(c, o, t + at, 0.2, [520, 620, 430, 300], [[[700, 900, 650], 1], [[1300, 1500, 1100], 0.6], [[2600, 2800], 0.25]], 0.8, 0.35); } },
+  // 동물: 고양이 "야~옹"
+  { id: 'cat', name: '고양이', len: 1.6, play: (c, o, t) => {
+      voice(c, o, t, 0.95, [520, 720, 820, 760, 600, 470],
+        [[[2300, 1600, 900, 800, 700, 650], 1], [[3200, 2500, 1300, 1150, 1050, 1000], 0.6], [[4200, 3600, 3000, 2900], 0.25]], 0.7); } },
+  // 동물: 오리 "꽥꽥 꽥"
+  { id: 'duck', name: '오리', len: 1.3, play: (c, o, t) => {
+      for (const [at, l] of [[0, 0.16], [0.24, 0.16], [0.6, 0.24]])
+        voice(c, o, t + at, l, [330, 300, 260], [[[1200, 1300, 1000], 1], [[2400, 2600, 2100], 0.7], [[3700, 3600], 0.3]], 0.75, 0.12); } },
 ];
 const DURS = ['1', '2', '3', '5'];
 function stopBell() {
