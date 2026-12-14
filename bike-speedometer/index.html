@@ -508,6 +508,14 @@ function put(id, text) {
   if (prev[id] === text) return;
   prev[id] = text; const el = $(id); el.textContent = text;
   if (el.classList.contains('n')) fit(el);
+  if (id === 'clock' || id === 'kcal') pairFit();
+}
+// 아래쪽 시계와 칼로리 숫자는 늘 같은 크기로 (둘 다 칸에 들어가는 크기 중 작은 쪽)
+function pairFit() {
+  const a = $('clock'), b = $('kcal');
+  fit(a); fit(b);
+  const fs = Math.min(parseFloat(getComputedStyle(a).fontSize), parseFloat(getComputedStyle(b).fontSize)) + 'px';
+  a.style.fontSize = fs; b.style.fontSize = fs;
 }
 function cls(id, off) { const k = id + ':off'; if (prev[k] !== off) { prev[k] = off; $(id).classList.toggle('off', off); } }
 // 숫자가 칸보다 넓으면 그 숫자만 줄임 (숫자가 바뀔 때만 계산)
@@ -521,7 +529,7 @@ function fit(n) {
   const w = n.offsetWidth;
   if (w > room) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * room / w) + 'px';
 }
-addEventListener('resize', () => document.querySelectorAll('.tile .n').forEach(fit));
+addEventListener('resize', () => { document.querySelectorAll('.tile .n').forEach(fit); pairFit(); });
 function fmtTime(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
