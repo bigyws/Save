@@ -311,6 +311,19 @@
     <div class="seg" id="segPower">
       <button data-v="3">3초 평균</button><button data-v="0">순간</button>
     </div></div>
+  <div class="row"><label>화면 밝기 (이 앱만)</label>
+    <div class="seg" id="segBright">
+      <button data-v="sys">폰 설정대로</button><button data-v="100">밝게</button><button data-v="60">보통</button><button data-v="35">어둡게</button><button data-v="15">아주 어둡게</button>
+    </div></div>
+  <div class="row"><label>멈추면 어둡게</label>
+    <div class="seg" id="segAutoDim">
+      <button data-v="on">켜기</button><button data-v="off">끄기</button>
+    </div></div>
+  <div class="row" id="rowHz"><label>화면 60Hz로</label>
+    <div class="seg" id="segHz">
+      <button data-v="60">켜기 (절약)</button><button data-v="0">폰 설정대로</button>
+    </div></div>
+  <div class="help" id="dimHelp">· <b>멈추면 어둡게</b>: 30초 넘게 멈춰 있으면 화면을 아주 어둡게 해요. 다시 달리거나 화면을 누르면 원래대로 돌아와요. 레이더가 뒤에 오는 차를 잡으면 잠깐 밝아져요. (바퀴·케이던스·파워 센서가 있을 때만)</div>
   <div class="row"><label>화면 켜 두기</label>
     <div class="seg" id="segWake">
       <button data-v="on">켜 둠</button><button data-v="off">폰 설정대로</button>
@@ -345,7 +358,7 @@
 /* ───────── 설정 저장 ───────── */
 const LS = 'bikeSpeedo.v1';
 const S = Object.assign({
-  wheel: 2105, bell: 'charge', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', devices: []
+  wheel: 2105, bell: 'charge', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', bright: 'sys', autoDim: 'on', hz: '60', devices: []
 }, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
 // CYCPLUS L7 레이더는 폰으로 차 정보를 보내지 않아서 저장 목록에서 지움 (다시 연결 시도하지 않게)
@@ -394,6 +407,9 @@ bindSeg('segWeight', 'weight', applyLook);
 bindSeg('segLayout', 'layout', applyLook);
 bindSeg('segPower', 'powerAvg', applyLook);
 bindSeg('segRadarSnd', 'radarSnd', () => {});
+bindSeg('segBright', 'bright', () => applyBright());
+bindSeg('segAutoDim', 'autoDim', () => { stillSince = Date.now(); applyBright(); });
+bindSeg('segHz', 'hz', () => applyHz());
 bindSeg('segWake', 'wake', () => { S.wake === 'on' ? wakeOn() : wakeOff(); });
 applyLook(); fillWheels();
 
@@ -501,6 +517,24 @@ function fmtTime(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
 }
 
+/* ───────── 화면 밝기 (배터리 절약) ─────────
+ * 앱: 이 화면만의 밝기를 앱이 바꿈 (폰 밝기 설정은 그대로). 크롬: 화면 내용을 어둡게 (OLED에서 절약). */
+const NATIVE_BR = APP && typeof AndroidApp.setBrightness === 'function';
+let dimmed = false, stillSince = Date.now(), wakeUntil = 0, curBr = null;
+function applyBright() {
+  let v = S.bright === 'sys' ? -1 : +S.bright / 100;
+  if (dimmed && Date.now() > wakeUntil) v = 0.02;
+  if (v === curBr) return;
+  curBr = v;
+  if (NATIVE_BR) AndroidApp.setBrightness(v);
+  else document.documentElement.style.filter = v < 0 || v >= 1 ? '' : `brightness(${Math.max(0.12, v)})`;
+}
+// 화면을 누르면 15초 동안은 어둡게 하지 않음
+addEventListener('pointerdown', () => { wakeUntil = Date.now() + 15000; applyBright(); }, true);
+function applyHz() { if (APP && typeof AndroidApp.setRefreshRate === 'function') AndroidApp.setRefreshRate(S.hz === '60' ? 60 : 0); }
+if (!(APP && typeof AndroidApp.setRefreshRate === 'function')) $('rowHz').style.display = 'none';
+applyHz();
+
 function tick() {
   const now = Date.now();
   const sec = Math.round((now - lastTick) / 1000);
@@ -529,6 +563,11 @@ function tick() {
 
   // 주행 시간: 바퀴 센서가 있으면 속도로, 없으면 페달을 돌리거나 파워가 있을 때
   const moving = ws ? kmh > 0.5 : ((rpm || 0) > 0 || (watts || 0) > 0);
+  // 멈추면 어둡게: 움직임을 알려 주는 센서가 있을 때만 (센서가 없으면 멈췄는지 모름)
+  if (moving) stillSince = now;
+  const canTell = !!ws || !!cs || devices.some((x) => x.kinds.has('power') && x.state === 'ok');
+  dimmed = S.autoDim === 'on' && canTell && now - stillSince > 30000 && !document.querySelector('.sheet.open');
+  applyBright();
   if (moving && sec > 0 && sec < 5) R.movingSec += sec;
 
   const hr = hrVal !== null && now - hrSeen < 10000 ? hrVal : null;
@@ -831,6 +870,7 @@ function radarSet(list, now) {
   }
   const had = radar.cars.size;
   radar.cars = next;
+  if (next.size) { wakeUntil = now + 6000; applyBright(); }   // 차가 오면 어두운 화면을 잠깐 밝게
   radarSound(had);
   if (now - radar.drawAt > 180) radarDraw(); else if (!radar.timer) radar.timer = setTimeout(() => { radar.timer = null; radarDraw(); }, 200);
 }
