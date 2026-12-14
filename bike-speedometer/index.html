@@ -112,9 +112,6 @@
   .dot.ok { background: #2fd05a; }
   .dot.try { background: #d0a12f; }
   .x { background: none; border: 1px solid #333; color: #999; border-radius: 8px; padding: 6px 10px; }
-  .dev .x + .x { margin-left: 6px; }
-  #logSheet { z-index: 11; }
-  .logpre { white-space: pre-wrap; word-break: break-all; font: 12px/1.45 ui-monospace, monospace; color: #9c9; background: #050505; border: 1px solid #1a1a1a; border-radius: 8px; padding: 8px; margin: 0; user-select: text; -webkit-user-select: text; }
   .help { color: #777; font-size: 14px; line-height: 1.6; }
   .help b { color: #aaa; font-weight: 500; }
 
@@ -264,27 +261,13 @@
 </div>
 
 
-<div id="logSheet" class="sheet">
-  <h2><span id="logTitle">기록</span> <button class="x" id="logClose">닫기</button></h2>
-  <div class="help">
-    이 기기가 보내는 값을 그대로 보여 줘요. 레이더 방식을 알아내는 데 써요.<br>
-    1. <b>지우기</b>를 누르고 · 2. 레이더 뒤 1~5 m에서 <b>손이나 몸을 천천히 가까이 왔다 멀어지게</b> 몇 번 움직이거나, 길가에서 차가 지나가게 한 뒤 ·
-    3. <b>복사</b>를 눌러 대화창에 붙여 넣거나 이 화면을 캡처해 주세요.
-  </div>
-  <div class="row"><button class="btn" id="logClear">지우기</button><button class="btn main" id="logCopy">복사</button></div>
-  <h3>값 칸 목록</h3>
-  <pre id="logMap" class="logpre"></pre>
-  <h3>들어온 값 <small id="logCount"></small></h3>
-  <pre id="logText" class="logpre"></pre>
-</div>
-
 <div id="sheet" class="sheet">
   <h2>설정 <button class="x" id="btnClose">닫기</button></h2>
 
   <h3>센서</h3>
   <div id="devList"></div>
   <div class="row"><button class="btn main" id="btnConnect2">센서 추가</button></div>
-  <div class="row"><button class="btn" id="btnRadar">레이더 연결 (후미등 레이더)</button></div>
+  <div class="row"><button class="btn" id="btnRadar">레이더 연결 (가민 바리아 RTL515 · RTL516)</button></div>
 
   <h3>레이더</h3>
   <div class="row"><label>레이더 소리</label>
@@ -296,8 +279,9 @@
     · 홈 화면 왼쪽 세로 막대에 뒤에서 오는 차가 보여요. <b>맨 위가 내 자전거</b>, 아래쪽일수록 먼 차예요 (약 140 m까지).<br>
     · 막대 색: <b style="color:#2fd05a">초록</b> 차 없음 · <b style="color:#e08a10">주황</b> 차 있음 · <b style="color:#ff3b2e">빨강</b> 가까이 왔거나 빠르게 다가옴. 점선은 레이더 연결이 끊긴 상태예요.<br>
     · 소리는 음악처럼 나와서, 이어폰을 끼고 있으면 이어폰으로 들려요. 차가 가까워질수록 더 높고 빠르게 울리고, 다 지나가면 낮은 소리가 한 번 나요.<br>
-    · 레이더를 켜고 <b>레이더 연결</b>을 누른 뒤 목록에서 레이더 이름(예: CYCPLUS L7)을 고르세요. 레이더가 다른 기기(가민 등)에 연결돼 있으면 목록에 안 나올 수 있어요.<br>
-    · 지원: 가민 바리아와 같은 방식의 블루투스 레이더. 다른 방식이면 연결 후 센서 목록에 그 기기의 기능 목록이 나와요. 그 화면을 알려 주시면 맞춰 드릴게요.
+    · 지원: <b>가민 바리아 레이더</b> (RTL515, RTL516, RVR315, RCT715 등). CYCPLUS L7은 폰으로 차 정보를 보내지 않아서 안 돼요.<br>
+    · 처음 한 번: 레이더를 켜고 <b>레이더 연결</b>을 누른 뒤 목록에서 레이더 이름(예: RTL…, Varia…)을 고르세요. 다음부터는 앱을 열면 자동으로 다시 연결해요.<br>
+    · 목록에 안 나오면: 가민 Varia 앱이나 가민 속도계가 레이더에 블루투스로 붙어 있지 않은지 확인하세요. 그래도 안 나오면 가민 설명서의 "휴대폰과 페어링" 방법대로 레이더를 연결 대기 상태로 만든 뒤 다시 눌러 주세요.
   </div>
 
   <h3>바퀴 둘레 (속도·거리 계산)</h3>
@@ -364,6 +348,8 @@ const S = Object.assign({
   wheel: 2105, bell: 'charge', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', devices: []
 }, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
+// CYCPLUS L7 레이더는 폰으로 차 정보를 보내지 않아서 저장 목록에서 지움 (다시 연결 시도하지 않게)
+if (S.devices.some((x) => /^L7\b|cycplus/i.test(x.name || ''))) { S.devices = S.devices.filter((x) => !/^L7\b|cycplus/i.test(x.name || '')); save(); }
 
 /* 주행 기록 (새로고침해도 이어짐) */
 const RL = 'bikeSpeedo.ride';
@@ -621,13 +607,11 @@ async function connectDev(d) {
     } catch (_) {}
     if (!d.kinds.size) {
       // 모르는 방식의 기기: 어떤 기능이 있는지 보여 줌 (알려 주시면 맞출 수 있게)
-      let list = [];
       try {
-        list = await server.getPrimaryServices();
+        const list = await server.getPrimaryServices();
         d.note = '기능 목록: ' + list.map((x) => shortUuid(x.uuid)).join(', ');
       } catch (_) {}
-      // 앱에서는 그 기기가 보내는 값을 그대로 기록 (레이더 방식을 알아내기 위해)
-      if (!(await startProbe(d, server, list))) throw new Error('지원하는 측정값이 없어요');
+      throw new Error('지원하는 측정값이 없어요');
     } else d.note = '';
     d.state = 'ok'; d.retry = 0;
     remember(d); updateConnectBtn(); radarDraw();
@@ -638,53 +622,6 @@ async function connectDev(d) {
   }
   renderDevs();
 }
-/* ───────── 모르는 기기 기록 (레이더 방식 알아내기) ─────────
- * 표준 기능(0x1800 이름, 0x1801, 0x180a 제조 정보, 0x180f 배터리, 0xfe59 펌웨어 업데이트)은 건드리지 않고,
- * 나머지 기능에서 알림을 보내는 값 칸을 모두 켜서 들어오는 바이트를 기록합니다. 기기에 아무것도 쓰지 않습니다. */
-const SKIP_SVC = ['1800', '1801', '180a', '180f', 'fe59'];
-const PROPS = [[0x02, '읽기'], [0x04, '쓰기(응답없이)'], [0x08, '쓰기'], [0x10, '알림'], [0x20, '확인알림']];
-async function startProbe(d, server, list) {
-  const svcs = list.filter((x) => x.chars && !SKIP_SVC.includes(shortUuid(x.uuid).replace('0x', '')));
-  if (!svcs.length) return false;
-  d.log = d.log || [];
-  d.logStart = d.logStart || Date.now();
-  d.map = svcs.map((x) => `${shortUuid(x.uuid)}: ` + x.chars.map((c) => `${shortUuid(c.uuid)}[${PROPS.filter(([b]) => c.props & b).map(([, n]) => n).join('·')}]`).join(' ')).join('\n');
-  d.device._raw = (chr, v) => {
-    const u = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
-    const hex = [...u].map((x) => x.toString(16).padStart(2, '0')).join(' ');
-    d.log.push(`${((Date.now() - d.logStart) / 1000).toFixed(1)}s ${shortUuid(chr)} (${u.length}) ${hex}`);
-    if (d.log.length > 400) d.log.splice(0, d.log.length - 400);
-    if (logDev === d) logDraw();
-  };
-  let n = 0;
-  for (const x of svcs) for (const c of x.chars) {
-    if (!(c.props & 0x30)) continue;
-    try { await (await (await server.getPrimaryService(x.uuid)).getCharacteristic(c.uuid)).startNotifications(); n++; } catch (_) {}
-  }
-  d.kinds.add('probe');
-  d.note = (d.note ? d.note + ' · ' : '') + `값 기록 중 (알림 ${n}개)`;
-  return true;
-}
-let logDev = null, logTimer = null;
-function logDraw() {
-  if (logTimer) return;
-  logTimer = setTimeout(() => {
-    logTimer = null;
-    if (!logDev) return;
-    $('logMap').textContent = logDev.map || '';
-    $('logText').textContent = logDev.log.slice(-120).join('\n') || '아직 들어온 값이 없어요';
-    $('logCount').textContent = `${logDev.log.length}줄`;
-  }, 300);
-}
-function openLog(d) { logDev = d; $('logTitle').textContent = d.name; $('logSheet').classList.add('open'); logDraw(); }
-$('logClose').onclick = () => { $('logSheet').classList.remove('open'); logDev = null; };
-$('logClear').onclick = () => { if (logDev) { logDev.log = []; logDev.logStart = Date.now(); logDraw(); } };
-$('logCopy').onclick = async () => {
-  if (!logDev) return;
-  const text = `${logDev.name}\n${logDev.map}\n\n${logDev.log.join('\n')}`;
-  try { await navigator.clipboard.writeText(text); toast('복사했어요. 대화창에 붙여 넣어 주세요.'); }
-  catch (_) { toast('복사가 안 돼요. 화면을 캡처해 주세요.'); }
-};
 const shortUuid = (u) => /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.test(u) ? '0x' + u.slice(4, 8) : u.slice(0, 8);
 function onDisconnect(d) {
   d.state = 'off'; renderDevs(); radarDraw();
@@ -719,7 +656,7 @@ async function pickSensor(names) {
     await connectDev(makeDev(device));
     const d = devices.find((x) => x.device.id === device.id);
     if (d && d.state === 'ok') toast(`${d.name} 연결됨 · ${kindText(d)}`);
-    else if (d && d.note) toast(`${d.name}: 이 기기 방식은 아직 몰라요. 설정의 센서 목록에 기능 목록이 나와요.`);
+    else if (d && d.note) toast(`${d.name}: 이 기기는 지원하지 않는 방식이에요.`);
   } catch (e) {
     if (e.name !== 'NotFoundError') toast('연결하지 못했어요: ' + e.message);
   }
@@ -767,7 +704,7 @@ async function autoReconnect() {
 }
 
 function kindText(d) {
-  const m = { csc: '속도·케이던스', power: '파워', hr: '심박', radar: '레이더', probe: '방식 알아보는 중' };
+  const m = { csc: '속도·케이던스', power: '파워', hr: '심박', radar: '레이더' };
   return [...d.kinds].map((k) => m[k]).join(', ') || '확인 중';
 }
 function renderDevs() {
@@ -777,15 +714,13 @@ function renderDevs() {
   box.innerHTML = devices.filter((d) => !d.removed).map((d, i) => `
     <div class="dev"><span class="dot ${d.state === 'ok' ? 'ok' : d.state === 'try' ? 'try' : ''}"></span>
       <div class="n">${esc(d.name)}<small>${d.state === 'ok' ? '연결됨' : d.state === 'try' ? '연결 중…' : '끊김 · 다시 연결 시도 중'} · ${kindText(d)}${d.batt !== null ? ` · 센서 배터리 ${d.batt}%` : ''}${d.note ? `<br>${esc(d.note)}` : ''}</small></div>
-      ${d.kinds.has('probe') ? `<button class="x" data-log="${esc(d.device.id)}">기록</button>` : ''}<button class="x" data-rm="${esc(d.device.id)}">빼기</button></div>`).join('')
+      <button class="x" data-rm="${esc(d.device.id)}">빼기</button></div>`).join('')
     + saved.map((s) => `
     <div class="dev"><span class="dot"></span>
       <div class="n">${esc(s.name)}<small>지난번 센서 · 아래 화면의 <b>지난 센서 다시 연결</b>을 눌러 주세요</small></div>
       <button class="x" data-rm="${esc(s.id)}">빼기</button></div>`).join('');
 }
 $('devList').onclick = (e) => {
-  const lg = e.target.dataset && e.target.dataset.log;
-  if (lg) { const d = devices.find((x) => x.device.id === lg); if (d) openLog(d); return; }
   const id = e.target.dataset && e.target.dataset.rm; if (!id) return;
   const d = devices.find((x) => x.device.id === id);
   if (d) {
