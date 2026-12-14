@@ -44,6 +44,9 @@
   /* 숫자는 위아래로 늘림 (가로 폭은 그대로) */
   .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); }
   .off .v, .off .v .u { color: #3a3a3a; }
+  /* 칼로리 숫자는 다른 칸보다 조금 작게 */
+  .tile .n#kcal { font-size: min(17vw, 9vh); }
+  @media (orientation: landscape) { .tile .n#kcal { font-size: min(8vw, 14vh); } }
   .ic .fill { fill: currentColor; stroke: none; }
 
   /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
