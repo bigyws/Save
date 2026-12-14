@@ -1240,6 +1240,18 @@ function brass(c, out, t, n, len, vol = 0.32) {
   tone(c, out, t, NOTE(n), len, 'sawtooth', vol, 3200);
   tone(c, out, t, NOTE(n) * 2, len, 'square', vol * 0.25, 4000);
 }
+// 8비트 게임기 같은 소리: 네모 파형, 음 높이를 휙 올리거나 내림
+function chip(c, out, t, f1, f2, len, vol = 0.22) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'square';
+  o.frequency.setValueAtTime(f1, t);
+  if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + len);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.setValueAtTime(vol, t + len - 0.015);
+  g.gain.linearRampToValueAtTime(0, t + len);
+  o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.01);
+  bellNodes.push(o);
+}
 const BELLS = [
   { id: 'ring', name: '따르릉', len: 1.0, play: (c, o, t) => {
       for (let i = 0; i < 10; i++) strike(c, o, t + i * 0.06, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.35, 0.3); } },
@@ -1266,6 +1278,18 @@ const BELLS = [
       [['G5', 0, 1], ['E5', 1, 1], ['E5', 2, 2], ['G5', 4, 1], ['E5', 5, 1], ['E5', 6, 2],
        ['G5', 8, 1], ['G5', 9, 1], ['A5', 10, 1], ['A5', 11, 1], ['G5', 12, 2]].forEach(([n, at, l]) => bell(at, n, l));
       for (let i = 0; i < 6; i++) strike(c, o, t + 14.6 * e + i * 0.05, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.3, 0.3); } },
+  // 8비트 게임 느낌 (새로 만든 소리): 뿅뿅 세 번 + 올라가는 마무리
+  { id: 'pyong', name: '뿅뿅', len: 1.2, play: (c, o, t) => {
+      for (let i = 0; i < 3; i++) chip(c, o, t + i * 0.16, 500 + i * 120, 1800 + i * 300, 0.12);
+      chip(c, o, t + 0.52, 700, 2600, 0.35); } },
+  // 8비트 게임 느낌 (새로 만든 소리): 판 깼을 때 같은 짧은 축하 팡파르
+  { id: 'clear', name: '스테이지 클리어', len: 2.1, play: (c, o, t) => {
+      const e = 0.1;
+      [['C5', 0, 1], ['G4', 1, 1], ['C5', 2, 1], ['E5', 3, 1], ['G5', 4, 2], ['E5', 6, 1], ['G5', 7, 1],
+       ['A5', 9, 1], ['F5', 10, 1], ['A5', 11, 1], ['C6', 12, 5]].forEach(([n, at, l]) => {
+        chip(c, o, t + at * e, NOTE(n), NOTE(n), l * e - 0.01);
+        chip(c, o, t + at * e, NOTE(n) / 2, NOTE(n) / 2, l * e - 0.01, 0.1);
+      }); } },
 ];
 const DURS = ['1', '2', '3', '5'];
 function stopBell() {
