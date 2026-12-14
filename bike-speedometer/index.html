@@ -1219,6 +1219,27 @@ function tone(c, out, t, f, len, type, vol, lp) {
   node.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02);
   bellNodes.push(o);
 }
+// 음 높이: 'G4' 같은 이름 → 진동수
+const NOTE = (n) => 440 * 2 ** (({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]] + (n[1] === '#' ? 1 : 0) + (+n.slice(-1) - 4) * 12) / 12);
+// 박수 소리: 짧은 잡음을 몇 번 겹쳐서 손뼉처럼
+function clap(c, out, t, vol = 0.9) {
+  const len = 0.12, buf = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (const off of [0, 0.011, 0.022]) {
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.8;
+    g.gain.setValueAtTime(0.0001, t + off);
+    g.gain.exponentialRampToValueAtTime(vol, t + off + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + off + (off ? 0.025 : 0.1));
+    src.connect(bp).connect(g).connect(out); src.start(t + off); src.stop(t + off + len);
+    bellNodes.push(src);
+  }
+}
+// 나팔 같은 소리 (멀리까지 들리게 배음이 많은 소리)
+function brass(c, out, t, n, len, vol = 0.32) {
+  tone(c, out, t, NOTE(n), len, 'sawtooth', vol, 3200);
+  tone(c, out, t, NOTE(n) * 2, len, 'square', vol * 0.25, 4000);
+}
 const BELLS = [
   { id: 'ring', name: '따르릉', len: 1.0, play: (c, o, t) => {
       for (let i = 0; i < 10; i++) strike(c, o, t + i * 0.06, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.35, 0.3); } },
@@ -1230,6 +1251,21 @@ const BELLS = [
   { id: 'horn', name: '빵빵', len: 0.9, play: (c, o, t) => {
       for (const s of [0, 0.32]) { tone(c, o, t + s, 554, 0.22, 'sawtooth', 0.22, 3500); tone(c, o, t + s, 698, 0.22, 'sawtooth', 0.18, 3500); } } },
   { id: 'beep', name: '삐삐', len: 0.4, play: (c, o, t) => { tone(c, o, t, 2000, 0.13, 'sine', 0.5); tone(c, o, t + 0.2, 2000, 0.13, 'sine', 0.5); } },
+  // 대~한민국 짝짝 짝짝짝 (응원 구호)
+  { id: 'korea', name: '대한민국', len: 2.7, play: (c, o, t) => {
+      const b = 0.3;
+      [['E5', 0, 1.5], ['E5', 1.5, 0.5], ['C5', 2, 1], ['E5', 3, 1]].forEach(([n, at, l]) => brass(c, o, t + at * b, n, l * b - 0.03));
+      [4.5, 5.5, 6.5, 7, 7.5].forEach((at) => clap(c, o, t + at * b)); } },
+  // 빠라빠라 빠라~ 빠~ (경기장 돌격 나팔)
+  { id: 'charge', name: '빠라빠라', len: 1.7, play: (c, o, t) => {
+      [['G4', 0, 0.13], ['C5', 0.14, 0.13], ['E5', 0.28, 0.13], ['G5', 0.42, 0.3], ['E5', 0.76, 0.13], ['G5', 0.9, 0.6]]
+        .forEach(([n, at, l]) => brass(c, o, t + at, n, l)); } },
+  // 따르릉 따르릉 비켜나세요 + 따르르릉
+  { id: 'song', name: '따르릉 노래', len: 2.6, play: (c, o, t) => {
+      const e = 0.17, bell = (at, n, l) => strike(c, o, t + at * e, NOTE(n), [[1, 1], [2, 0.35], [3, 0.15]], Math.max(0.35, l * e * 1.6), 0.5);
+      [['G5', 0, 1], ['E5', 1, 1], ['E5', 2, 2], ['G5', 4, 1], ['E5', 5, 1], ['E5', 6, 2],
+       ['G5', 8, 1], ['G5', 9, 1], ['A5', 10, 1], ['A5', 11, 1], ['G5', 12, 2]].forEach(([n, at, l]) => bell(at, n, l));
+      for (let i = 0; i < 6; i++) strike(c, o, t + 14.6 * e + i * 0.05, 2350, [[1, 1], [1.48, 0.5], [2.7, 0.3]], 0.3, 0.3); } },
 ];
 const DURS = ['1', '2', '3', '5'];
 function stopBell() {
