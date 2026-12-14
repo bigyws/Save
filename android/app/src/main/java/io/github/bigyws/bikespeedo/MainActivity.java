@@ -12,6 +12,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.Display;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -200,6 +201,37 @@ public class MainActivity extends Activity {
             int plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
             if (level < 0 || scale <= 0) return "";
             return Math.round(level * 100f / scale) + "," + (plugged != 0 ? 1 : 0);
+        }
+
+        /** 이 앱 화면만의 밝기. 0~1, 음수면 폰 설정대로 */
+        @JavascriptInterface
+        public void setBrightness(float v) {
+            runOnUiThread(() -> {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = v < 0 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.max(0.01f, Math.min(1f, v));
+                getWindow().setAttributes(lp);
+            });
+        }
+
+        /** 화면 주사율: hz > 0 이면 그 값에 가장 가까운 모드로 (예: 60), 0이면 폰 설정대로 */
+        @JavascriptInterface
+        public void setRefreshRate(float hz) {
+            runOnUiThread(() -> {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                int modeId = 0;
+                if (hz > 0) {
+                    Display d = getWindowManager().getDefaultDisplay();
+                    Display.Mode cur = d.getMode(), best = null;
+                    for (Display.Mode m : d.getSupportedModes()) {
+                        if (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                        if (best == null || Math.abs(m.getRefreshRate() - hz) < Math.abs(best.getRefreshRate() - hz)) best = m;
+                    }
+                    if (best != null) modeId = best.getModeId();
+                }
+                lp.preferredDisplayModeId = modeId;
+                lp.preferredRefreshRate = hz > 0 ? hz : 0;
+                getWindow().setAttributes(lp);
+            });
         }
 
         @JavascriptInterface
