@@ -10,8 +10,6 @@
     <!-- 안드로이드 12 이상 -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- 바람 정보: 대략적인 위치(와이파이·기지국)만. GPS는 쓰지 않음 -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 

@@ -45,9 +45,9 @@
   .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); }
   .off .v, .off .v .u { color: #3a3a3a; }
   .ic .fill { fill: currentColor; stroke: none; }
-  #windArrow { transition: transform .8s ease-out; }
-  .ic.wind { width: min(12vw, 7.5vh); height: min(12vw, 7.5vh); stroke-width: 1.8; }
-  @media (orientation: landscape) { .ic.wind { width: min(5.5vw, 9.5vh); height: min(5.5vw, 9.5vh); } }
+  #compArrow { transition: transform .8s ease-out; }
+  .ic.compass { width: min(30vw, 15vh); height: min(30vw, 15vh); stroke-width: 1.3; }
+  @media (orientation: landscape) { .ic.compass { width: min(14vw, 24vh); height: min(14vw, 24vh); } }
 
   /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
   #radar { display: none; position: absolute; z-index: 2; left: env(safe-area-inset-left); top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
@@ -197,7 +197,7 @@
     <div class="tile off" id="t-hr"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="u">bpm</span></span><span class="n num" id="hr">--</span></div></div>
     <div class="tile off" id="t-grade"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M2.5 19.5h19V7z"/><path d="M15 19.5v-3.5"/></svg><span class="u">%</span></span><span class="n num" id="grade">--</span></div></div>
     <div class="tile" id="t-clock"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="u" id="ampm">AM</span></span><span class="n num" id="clock">--:--</span></div></div>
-    <div class="tile off" id="t-wind"><div class="v"><span class="side"><svg class="ic wind" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" stroke-dasharray="52 8" transform="rotate(-62 12 12)"/><g id="windArrow" style="transform-origin:12px 12px"><path class="fill" d="M12 5.5l4 11-4-2.6-4 2.6z"/></g></svg><span class="u">m/s</span></span><span class="n num" id="wind">--</span></div></div>
+    <div class="tile" id="t-comp"><div class="v"><svg class="ic compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" stroke-dasharray="52 8" transform="rotate(-62 12 12)"/><g id="compArrow" style="transform-origin:12px 12px"><path class="fill" d="M12 5.5l4 11-4-2.6-4 2.6z"/></g></svg></div></div>
   </div>
   <div id="minline" class="num"></div>
 </div>
@@ -566,49 +566,20 @@ function gradeTick() {
   return gradeVal;
 }
 
-/* ───────── 바람 ─────────
- * 대략적인 위치(앱: 와이파이·기지국, 크롬: 위치 허용)로 Open-Meteo 무료 날씨에서 지금 바람을 15분마다 받음 (한 번에 1 KB 정도).
- * 화살표 = 바람이 불어 가는 쪽. 앱은 폰 나침반으로 가는 방향 기준 (위 = 뒤에서 미는 바람, 아래 = 맞바람),
- * 나침반이 없으면 위쪽이 북쪽. */
-const NATIVE_WIND = APP && typeof AndroidApp.location === 'function';
-let wind = null, windTimer = null, windRot = null;
-async function where() {
-  if (NATIVE_WIND) {
-    const v = AndroidApp.location();
-    return v ? v.split(',').map(Number) : null;
-  }
-  if (!navigator.geolocation) return null;
-  return new Promise((ok) => navigator.geolocation.getCurrentPosition(
-    (p) => ok([p.coords.latitude, p.coords.longitude]), () => ok(null),
-    { enableHighAccuracy: false, maximumAge: 30 * 60000, timeout: 20000 }));
+/* ───────── 나침반 그림 ─────────
+ * 앱: 폰 나침반으로 화살표가 늘 북쪽을 가리킴 (위 = 내가 가는 방향). 인터넷을 쓰지 않음.
+ * 나침반이 없으면(크롬·예전 앱) 화살표는 위를 가리킨 채로 있음. */
+const HAS_COMPASS = APP && typeof AndroidApp.heading === 'function';
+let compRot = null;
+function compassShow() {
+  const hd = HAS_COMPASS ? parseFloat(AndroidApp.heading()) : NaN;
+  if (isNaN(hd)) return;
+  let deg = (360 - hd) % 360;
+  if (compRot !== null) deg = compRot + ((((deg - compRot) % 360) + 540) % 360 - 180);   // 짧은 쪽으로 돌기
+  if (Math.abs(deg - (compRot ?? 1e9)) < 2) return;
+  compRot = deg; $('compArrow').style.transform = `rotate(${deg}deg)`;
 }
-async function windFetch() {
-  clearTimeout(windTimer);
-  let next = 60000;                                   // 실패하면 1분 뒤 다시
-  try {
-    const at = await where();
-    if (at) {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at[0].toFixed(3)}&longitude=${at[1].toFixed(3)}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`);
-      const c = (await r.json()).current;
-      if (c && c.wind_speed_10m != null) { wind = { speed: c.wind_speed_10m, from: c.wind_direction_10m, at: Date.now() }; next = 15 * 60000; }
-    }
-  } catch (_) {}
-  windTimer = setTimeout(windFetch, next);
-  windShow();
-}
-function windShow() {
-  const ok = wind && Date.now() - wind.at < 2 * 3600000;
-  put('wind', !ok ? '--' : wind.speed < 10 ? wind.speed.toFixed(1) : String(Math.round(wind.speed)));
-  cls('t-wind', !ok);
-  if (!ok) return;
-  const hd = NATIVE_WIND && typeof AndroidApp.heading === 'function' ? parseFloat(AndroidApp.heading()) : NaN;
-  let deg = (wind.from + 180 - (isNaN(hd) ? 0 : hd)) % 360;
-  if (windRot !== null) deg = windRot + ((((deg - windRot) % 360) + 540) % 360 - 180);   // 짧은 쪽으로 돌기
-  if (deg !== windRot) { windRot = deg; $('windArrow').style.transform = `rotate(${deg}deg)`; }
-}
-if (APP && typeof AndroidApp.compass === 'function') AndroidApp.compass(true);
-setTimeout(windFetch, 2500);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!wind || Date.now() - wind.at > 15 * 60000)) windFetch(); });
+if (HAS_COMPASS && typeof AndroidApp.compass === 'function') AndroidApp.compass(true);
 
 function tick() {
   const now = Date.now();
@@ -651,7 +622,7 @@ function tick() {
   put('topDist', R.distKm.toFixed(2) + ' km');
   const g = gradeTick();
   put('grade', g === null ? '--' : String(g)); cls('t-grade', g === null);
-  windShow();
+  compassShow();
 
   const parts = [];
   if (rpm !== null) parts.push(rpm + ' rpm');
