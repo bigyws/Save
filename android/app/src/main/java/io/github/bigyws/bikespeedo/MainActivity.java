@@ -7,6 +7,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -44,12 +48,42 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> fileCb;
     Runnable permOk, permFail;
 
+    // 기압 센서 (경사도 계산용: 높이 변화). 센서가 없는 폰은 NaN
+    SensorManager sm;
+    volatile float pressure = Float.NaN;
+    final SensorEventListener baro = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) { pressure = e.values[0]; }
+        @Override public void onAccuracyChanged(Sensor s, int a) { }
+    };
+
+    // 나침반: 자전거가 가는 방향 (폰이 핸들에 세워져 있을 때). 화면의 나침반 그림용
+    volatile float headX = Float.NaN, headY = Float.NaN;
+    boolean compassOn;
+    final float[] rot = new float[9];
+    final SensorEventListener compass = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            SensorManager.getRotationMatrixFromVector(rot, e.values);
+            // 폰 위쪽(Y)과 폰 뒷면(-Z)을 수평으로 눕힌 방향을 더함: 폰을 세우든 눕히든 앞쪽을 가리킴
+            float x = rot[1] - rot[2], y = rot[4] - rot[5];
+            float n = (float) Math.hypot(x, y);
+            if (n < 1e-3) return;
+            x /= n; y /= n;
+            if (Float.isNaN(headX)) { headX = x; headY = y; }
+            else { headX += 0.15f * (x - headX); headY += 0.15f * (y - headY); }
+        }
+        @Override public void onAccuracyChanged(Sensor s, int a) { }
+    };
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
+
+        sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+        Sensor ps = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_PRESSURE);
+        if (ps != null) sm.registerListener(baro, ps, 1_000_000);   // 1초에 한 번 정도 (전기를 거의 안 씀)
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
@@ -172,6 +206,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (sm != null) { sm.unregisterListener(baro); sm.unregisterListener(compass); }
         ble.closeAll();
         bell.stop();
         web.destroy();
@@ -201,6 +236,32 @@ public class MainActivity extends Activity {
             int plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
             if (level < 0 || scale <= 0) return "";
             return Math.round(level * 100f / scale) + "," + (plugged != 0 ? 1 : 0);
+        }
+
+        /** 기압(hPa). 기압 센서가 없으면 빈 문자열 */
+        @JavascriptInterface
+        public String pressure() { return Float.isNaN(pressure) ? "" : String.valueOf(pressure); }
+
+        /** 나침반 켜기/끄기 */
+        @JavascriptInterface
+        public void compass(boolean on) {
+            runOnUiThread(() -> {
+                if (sm == null || on == compassOn) return;
+                compassOn = on;
+                if (!on) { sm.unregisterListener(compass); headX = Float.NaN; return; }
+                // 자이로를 쓰지 않는 쪽(전기를 덜 씀)을 먼저, 없으면 일반
+                Sensor s = sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
+                if (s == null) s = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+                if (s != null) sm.registerListener(compass, s, 200_000);
+            });
+        }
+
+        /** 가는 방향 (0=북, 90=동). 모르면 빈 문자열 */
+        @JavascriptInterface
+        public String heading() {
+            if (Float.isNaN(headX)) return "";
+            double d = Math.toDegrees(Math.atan2(headX, headY));
+            return String.valueOf((d + 360) % 360);
         }
 
         /** 이 앱 화면만의 밝기. 0~1, 음수면 폰 설정대로 */

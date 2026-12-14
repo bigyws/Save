@@ -44,6 +44,7 @@
   /* 숫자는 위아래로 늘림 (가로 폭은 그대로) */
   .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); }
   .off .v, .off .v .u { color: #3a3a3a; }
+  .ic .fill { fill: currentColor; stroke: none; }
 
   /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
   #radar { display: none; position: absolute; z-index: 2; left: env(safe-area-inset-left); top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
@@ -179,7 +180,7 @@
     <div id="rTrack"></div>
   </div>
   <div class="top">
-    <span id="clock">--:--</span>
+    <span id="topDist" class="num">0.00 km</span>
     <span id="state"></span>
     <span id="batt"></span>
   </div>
@@ -191,9 +192,9 @@
     <div class="tile off" id="t-cad"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="u">rpm</span></span><span class="n num" id="cad">--</span></div></div>
     <div class="tile off" id="t-pwr"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="u">W</span></span><span class="n num" id="pwr">--</span></div></div>
     <div class="tile off" id="t-hr"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="u">bpm</span></span><span class="n num" id="hr">--</span></div></div>
-    <div class="tile" id="t-dist"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><path d="M8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/><path d="M17 2.5v5"/><path d="M17 2.5h4l-1.2 1.3L21 5h-4"/></svg><span class="u">km</span></span><span class="n num" id="dist">0.00</span></div></div>
-    <div class="tile" id="t-time"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M10 2.5h4"/><path d="M12 2.5V6"/></svg></span><span class="n num" id="time">0:00</span></div></div>
-    <div class="tile" id="t-avg"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg><span class="u">km/h</span></span><span class="n num" id="avg">0.0</span></div></div>
+    <div class="tile off" id="t-grade"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M2.5 19.5h19V7z"/><path d="M15 19.5v-3.5"/></svg><span class="u">%</span></span><span class="n num" id="grade">--</span></div></div>
+    <div class="tile" id="t-clock"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="u" id="ampm">AM</span></span><span class="n num" id="clock">--:--</span></div></div>
+    <div class="tile" id="t-kcal"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21.5c-4 0-6.5-2.7-6.5-6.3 0-3.8 3-5.6 3.6-9.7 2.4 1.4 3.6 3.6 3.6 5.6 1-.8 1.6-2 1.7-3.4 2.3 1.9 4.1 4.6 4.1 7.5 0 3.6-2.5 6.3-6.5 6.3z"/></svg><span class="u">kcal</span></span><span class="n num" id="kcal">0</span></div></div>
   </div>
   <div id="minline" class="num"></div>
 </div>
@@ -294,6 +295,13 @@
     <input type="number" id="wheelMm" min="800" max="3000" step="1" inputmode="numeric">
   </div>
 
+  <h3>칼로리 계산</h3>
+  <div class="row">
+    <label for="kgIn">몸무게 (kg)</label>
+    <input type="number" id="kgIn" min="25" max="200" step="1" inputmode="numeric">
+  </div>
+  <div class="help">· 파워미터가 있으면 밟은 힘으로 계산해요 (가장 정확). 없으면 속도와 몸무게로 추정해요. 멈춰 있는 동안은 더하지 않아요.</div>
+
   <h3>화면 (배터리 절약)</h3>
   <div class="row"><label>글자 색</label>
     <div class="seg" id="segTheme">
@@ -358,7 +366,7 @@
 /* ───────── 설정 저장 ───────── */
 const LS = 'bikeSpeedo.v1';
 const S = Object.assign({
-  wheel: 2105, bell: 'charge', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', bright: 'sys', autoDim: 'on', hz: '60', devices: []
+  wheel: 2105, bell: 'charge', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', kg: 70, bright: 'sys', autoDim: 'on', hz: '60', devices: []
 }, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
 // CYCPLUS L7 레이더는 폰으로 차 정보를 보내지 않아서 저장 목록에서 지움 (다시 연결 시도하지 않게)
@@ -366,7 +374,7 @@ if (S.devices.some((x) => /^L7\b|cycplus/i.test(x.name || ''))) { S.devices = S.
 
 /* 주행 기록 (새로고침해도 이어짐) */
 const RL = 'bikeSpeedo.ride';
-const R = Object.assign({ distKm: 0, movingSec: 0, maxKmh: 0 }, JSON.parse(localStorage.getItem(RL) || '{}'));
+const R = Object.assign({ distKm: 0, movingSec: 0, maxKmh: 0, kcal: 0 }, JSON.parse(localStorage.getItem(RL) || '{}'));
 const saveRide = () => localStorage.setItem(RL, JSON.stringify(R));
 
 const $ = (id) => document.getElementById(id);
@@ -384,6 +392,8 @@ function fillWheels() {
   sel.value = WHEELS.some((w) => w[1] === S.wheel) ? String(S.wheel) : 'custom';
   $('wheelMm').value = S.wheel;
 }
+$('kgIn').value = S.kg;
+$('kgIn').onchange = (e) => { const v = Math.round(+e.target.value); if (v >= 25 && v <= 200) { S.kg = v; save(); } else e.target.value = S.kg; };
 $('wheelSel').onchange = (e) => { if (e.target.value !== 'custom') { S.wheel = +e.target.value; $('wheelMm').value = S.wheel; save(); } };
 $('wheelMm').onchange = (e) => {
   const v = Math.round(+e.target.value);
@@ -535,6 +545,43 @@ function applyHz() { if (APP && typeof AndroidApp.setRefreshRate === 'function')
 if (!(APP && typeof AndroidApp.setRefreshRate === 'function')) $('rowHz').style.display = 'none';
 applyHz();
 
+/* ───────── 경사도 ─────────
+ * 앱이 알려 주는 폰 기압으로 높이를 구하고, 바퀴 센서로 잰 거리로 나눔 (최근 약 40 m 구간).
+ * 기압 센서가 없는 폰, 크롬, 바퀴 센서가 없으면 "--". */
+const HAS_BARO = APP && typeof AndroidApp.pressure === 'function';
+let altS = null, gradeVal = null, gradeAt = 0;
+const gSamples = [];
+function gradeTick() {
+  if (!HAS_BARO) return null;
+  const p = parseFloat(AndroidApp.pressure());
+  if (!(p > 300)) return null;
+  const alt = 44330 * (1 - (p / 1013.25) ** 0.1903);
+  altS = altS === null ? alt : altS + 0.25 * (alt - altS);         // 흔들림을 줄임
+  const dm = R.distKm * 1000, last = gSamples[gSamples.length - 1];
+  if (!last || dm < last.d - 1) gSamples.length = 0;              // 새 주행
+  if (!last || dm - last.d >= 2) gSamples.push({ d: dm, a: altS });
+  while (gSamples.length > 2 && dm - gSamples[1].d > 120) gSamples.shift();
+  let ref = null;
+  for (const s of gSamples) if (dm - s.d >= 40) ref = s; else break;
+  if (!ref && gSamples.length && dm - gSamples[0].d >= 25) ref = gSamples[0];
+  if (ref && dm - ref.d >= 25) {
+    gradeVal = Math.max(-30, Math.min(30, Math.round((altS - ref.a) / (dm - ref.d) * 100)));
+    if (Object.is(gradeVal, -0)) gradeVal = 0;
+    gradeAt = Date.now();
+  }
+  return gradeVal;
+}
+
+/* ───────── 칼로리 ─────────
+ * 파워미터가 있으면 밟은 일(kJ)로: 사람 몸은 먹은 에너지의 약 24%만 페달에 쓰므로 kJ ≈ kcal.
+ * 없으면 속도와 몸무게로 추정 (자전거 운동 강도표, MET). 멈춰 있는 동안은 더하지 않음. */
+function metFor(kmh) { return kmh < 16 ? 4 : kmh < 19 ? 6.8 : kmh < 22.5 ? 8 : kmh < 25.7 ? 10 : kmh < 30.6 ? 12 : 15.8; }
+function addKcal(sec, kmh, watts, moving) {
+  if (!(sec > 0 && sec < 5)) return;
+  if (watts !== null) R.kcal += watts * sec / 1000 / 4.184 / 0.24;
+  else if (moving && kmh > 0.5) R.kcal += metFor(kmh) * (+S.kg || 70) * sec / 3600;
+}
+
 function tick() {
   const now = Date.now();
   const sec = Math.round((now - lastTick) / 1000);
@@ -569,13 +616,15 @@ function tick() {
   dimmed = S.autoDim === 'on' && canTell && now - stillSince > 30000 && !document.querySelector('.sheet.open');
   applyBright();
   if (moving && sec > 0 && sec < 5) R.movingSec += sec;
+  addKcal(sec, kmh, watts, moving);
 
   const hr = hrVal !== null && now - hrSeen < 10000 ? hrVal : null;
   put('hr', hr === null ? '--' : String(hr)); cls('t-hr', hr === null);
 
-  put('dist', R.distKm.toFixed(2));
-  put('time', fmtTime(R.movingSec));
-  put('avg', R.movingSec > 0 ? (R.distKm / (R.movingSec / 3600)).toFixed(1) : '0.0');
+  put('topDist', R.distKm.toFixed(2) + ' km');
+  const g = gradeTick();
+  put('grade', g === null ? '--' : String(g)); cls('t-grade', g === null);
+  put('kcal', String(Math.round(R.kcal)));
 
   const parts = [];
   if (rpm !== null) parts.push(rpm + ' rpm');
@@ -585,7 +634,8 @@ function tick() {
   put('minline', parts.join(' · '));
 
   const d = new Date();
-  put('clock', `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`);
+  const h12 = d.getHours() % 12 || 12, mm = String(d.getMinutes()).padStart(2, '0');
+  put('clock', `${h12}:${mm}`); put('ampm', d.getHours() < 12 ? 'AM' : 'PM');   // 아래 칸의 현재 시각 (12시간)
   put('p2clock', prev.clock);
   put('p2spd', kmh.toFixed(1) + ' km/h');
   const conn = devices.filter((x) => x.state === 'ok').length;
@@ -800,8 +850,8 @@ showBar();
 $('btnSettings').onclick = () => { renderDevs(); $('sheet').classList.add('open'); };
 $('btnClose').onclick = () => { $('sheet').classList.remove('open'); showBar(); };
 $('btnReset').onclick = () => {
-  if (!confirm('주행 기록(거리·시간·평균)을 0으로 할까요?')) return;
-  R.distKm = 0; R.movingSec = 0; R.maxKmh = 0; saveRide(); tick();
+  if (!confirm('주행 기록(거리·시간·칼로리)을 0으로 할까요?')) return;
+  R.distKm = 0; R.movingSec = 0; R.maxKmh = 0; R.kcal = 0; saveRide(); tick();
 };
 
 let toastTimer;
