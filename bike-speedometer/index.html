@@ -179,7 +179,7 @@
     <div id="rTrack"></div>
   </div>
   <div class="top">
-    <span id="clock">--:--</span>
+    <span id="topDist" class="num">0.00 km</span>
     <span id="state"></span>
     <span id="batt"></span>
   </div>
@@ -191,8 +191,8 @@
     <div class="tile off" id="t-cad"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="u">rpm</span></span><span class="n num" id="cad">--</span></div></div>
     <div class="tile off" id="t-pwr"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="u">W</span></span><span class="n num" id="pwr">--</span></div></div>
     <div class="tile off" id="t-hr"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="u">bpm</span></span><span class="n num" id="hr">--</span></div></div>
-    <div class="tile" id="t-dist"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><path d="M8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/><path d="M17 2.5v5"/><path d="M17 2.5h4l-1.2 1.3L21 5h-4"/></svg><span class="u">km</span></span><span class="n num" id="dist">0.00</span></div></div>
-    <div class="tile" id="t-time"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M10 2.5h4"/><path d="M12 2.5V6"/></svg></span><span class="n num" id="time">0:00</span></div></div>
+    <div class="tile off" id="t-grade"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M2.5 19.5h19V7z"/><path d="M15 19.5v-3.5"/></svg><span class="u">%</span></span><span class="n num" id="grade">--</span></div></div>
+    <div class="tile" id="t-clock"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="n num" id="clock">--:--</span></div></div>
     <div class="tile" id="t-avg"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg><span class="u">km/h</span></span><span class="n num" id="avg">0.0</span></div></div>
   </div>
   <div id="minline" class="num"></div>
@@ -535,6 +535,33 @@ function applyHz() { if (APP && typeof AndroidApp.setRefreshRate === 'function')
 if (!(APP && typeof AndroidApp.setRefreshRate === 'function')) $('rowHz').style.display = 'none';
 applyHz();
 
+/* ───────── 경사도 ─────────
+ * 앱이 알려 주는 폰 기압으로 높이를 구하고, 바퀴 센서로 잰 거리로 나눔 (최근 약 40 m 구간).
+ * 기압 센서가 없는 폰, 크롬, 바퀴 센서가 없으면 "--". */
+const HAS_BARO = APP && typeof AndroidApp.pressure === 'function';
+let altS = null, gradeVal = null, gradeAt = 0;
+const gSamples = [];
+function gradeTick() {
+  if (!HAS_BARO) return null;
+  const p = parseFloat(AndroidApp.pressure());
+  if (!(p > 300)) return null;
+  const alt = 44330 * (1 - (p / 1013.25) ** 0.1903);
+  altS = altS === null ? alt : altS + 0.25 * (alt - altS);         // 흔들림을 줄임
+  const dm = R.distKm * 1000, last = gSamples[gSamples.length - 1];
+  if (!last || dm < last.d - 1) gSamples.length = 0;              // 새 주행
+  if (!last || dm - last.d >= 2) gSamples.push({ d: dm, a: altS });
+  while (gSamples.length > 2 && dm - gSamples[1].d > 120) gSamples.shift();
+  let ref = null;
+  for (const s of gSamples) if (dm - s.d >= 40) ref = s; else break;
+  if (!ref && gSamples.length && dm - gSamples[0].d >= 25) ref = gSamples[0];
+  if (ref && dm - ref.d >= 25) {
+    gradeVal = Math.max(-30, Math.min(30, Math.round((altS - ref.a) / (dm - ref.d) * 100)));
+    if (Object.is(gradeVal, -0)) gradeVal = 0;
+    gradeAt = Date.now();
+  }
+  return gradeVal;
+}
+
 function tick() {
   const now = Date.now();
   const sec = Math.round((now - lastTick) / 1000);
@@ -573,8 +600,9 @@ function tick() {
   const hr = hrVal !== null && now - hrSeen < 10000 ? hrVal : null;
   put('hr', hr === null ? '--' : String(hr)); cls('t-hr', hr === null);
 
-  put('dist', R.distKm.toFixed(2));
-  put('time', fmtTime(R.movingSec));
+  put('topDist', R.distKm.toFixed(2) + ' km');
+  const g = gradeTick();
+  put('grade', g === null ? '--' : String(g)); cls('t-grade', g === null);
   put('avg', R.movingSec > 0 ? (R.distKm / (R.movingSec / 3600)).toFixed(1) : '0.0');
 
   const parts = [];
@@ -585,7 +613,7 @@ function tick() {
   put('minline', parts.join(' · '));
 
   const d = new Date();
-  put('clock', `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`);
+  put('clock', `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`);   // 아래 칸의 현재 시각
   put('p2clock', prev.clock);
   put('p2spd', kmh.toFixed(1) + ' km/h');
   const conn = devices.filter((x) => x.state === 'ok').length;

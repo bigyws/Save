@@ -7,6 +7,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -44,12 +48,24 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> fileCb;
     Runnable permOk, permFail;
 
+    // 기압 센서 (경사도 계산용: 높이 변화). 센서가 없는 폰은 NaN
+    SensorManager sm;
+    volatile float pressure = Float.NaN;
+    final SensorEventListener baro = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) { pressure = e.values[0]; }
+        @Override public void onAccuracyChanged(Sensor s, int a) { }
+    };
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
+
+        sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+        Sensor ps = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_PRESSURE);
+        if (ps != null) sm.registerListener(baro, ps, 1_000_000);   // 1초에 한 번 정도 (전기를 거의 안 씀)
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
@@ -172,6 +188,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (sm != null) sm.unregisterListener(baro);
         ble.closeAll();
         bell.stop();
         web.destroy();
@@ -202,6 +219,10 @@ public class MainActivity extends Activity {
             if (level < 0 || scale <= 0) return "";
             return Math.round(level * 100f / scale) + "," + (plugged != 0 ? 1 : 0);
         }
+
+        /** 기압(hPa). 기압 센서가 없으면 빈 문자열 */
+        @JavascriptInterface
+        public String pressure() { return Float.isNaN(pressure) ? "" : String.valueOf(pressure); }
 
         /** 이 앱 화면만의 밝기. 0~1, 음수면 폰 설정대로 */
         @JavascriptInterface
