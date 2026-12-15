@@ -6,7 +6,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && /^bike-speedo-v\d+$/.test(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // 새 버전을 먼저 받고, 안 되면 저장된 것으로
 self.addEventListener('fetch', (e) => {
