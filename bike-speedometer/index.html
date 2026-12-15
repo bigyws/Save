@@ -368,7 +368,7 @@
   <div class="row"><button class="btn" id="btnRadar">레이더 연결 (가민 바리아 RTL515 · RTL516)</button></div>
 
   <h3>업힐 코스 (GPX)</h3>
-  <div class="help">자주 타는 코스의 GPX 파일(높이 포함)을 저장해 두세요. 홈 아래 "업힐 ON"이면 GPS로 그 길에 들어설 때 저절로 골라, 업힐 300 m 앞부터 아래 시간·칼로리 대신 업힐 단면을 보여 줘요. 거꾸로 달려도 알아서 방향을 바꿔요. "업힐 OFF"면 GPS를 꺼서 배터리를 아껴요 (켜 두면 1시간에 약 3~5% 더 씀).</div>
+  <div class="help">자주 타는 코스의 GPX 파일(높이 포함)을 저장해 두세요. 이름은 파일 이름 그대로 쓰고, 이름을 누르면 바꿀 수 있어요. 홈 아래 "업힐 ON"이면 GPS로 그 길에 들어설 때 저절로 골라, 업힐 300 m 앞부터 아래 시간·칼로리 대신 업힐 단면을 보여 줘요. 거꾸로 달려도 알아서 방향을 바꿔요. "업힐 OFF"면 GPS를 꺼서 배터리를 아껴요 (켜 두면 1시간에 약 3~5% 더 씀).</div>
   <div id="routeList"></div>
   <div class="row"><button class="btn main" id="routeAdd">코스 추가 (여러 개 고를 수 있음)</button></div>
   <input type="file" id="cFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*" multiple hidden>
@@ -760,8 +760,10 @@ function parseGpx(text, fname) {
   }
   if (pts.length < 2) throw new Error('코스 점이 없어요');
   if (pts.filter(p => p[2] !== null).length < pts.length * 0.8) throw new Error('이 코스에는 높이 정보가 없어요');
+  // 이름: 폰에 저장된 파일 이름 그대로 (없으면 GPX 안의 이름)
   const nameEl = doc.querySelector('trk > name, rte > name, metadata > name');
-  const name = (nameEl && nameEl.textContent.trim()) || (fname || '코스').replace(/\.gpx$/i, '');
+  const fromFile = (fname || '').replace(/\.gpx$/i, '').replace(/\s*\(\d+\)$/, '').trim();
+  const name = fromFile || (nameEl && nameEl.textContent.trim()) || '코스';
   return { name, pts };
 }
 
@@ -1042,7 +1044,11 @@ function drawProf(cv, box, a, b, o) {
     x.fillRect(X(pos) - 1, top - 8, 2, H - top - bot + 8);
   }
 }
-/* 설정의 업힐 코스 목록 */
+function sameRoute(a, b) {
+  const eq = (p, q) => Math.abs(p[0] - q[0]) < 1e-5 && Math.abs(p[1] - q[1]) < 1e-5;
+  return a.length === b.length && eq(a[0], b[0]) && eq(a[a.length - 1], b[b.length - 1]);
+}
+/* 설정의 업힐 코스 목록 (이름을 누르면 이름 바꾸기) */
 function libUI() {
   $('routeList').innerHTML = C.lib.length ? C.lib.map(r => `
     <div class="song${r.id === C.id ? ' on' : ''}" data-id="${r.id}">
@@ -1072,9 +1078,13 @@ $('cFile').onchange = async (e) => {
   for (const f of files) {
     try {
       const data = parseGpx(await f.text(), f.name);
-      const rec = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), name: data.name, pts: data.pts };
-      await routeDo('readwrite', st => st.put(rec));
+      // 이미 저장된 같은 코스(점 수·처음·끝이 같음)면 새로 늘리지 않고 이름만 바꾸고, 겹친 것은 지움
+      const same = C.lib.filter(r => sameRoute(r.data.pts, data.pts));
+      const rec = same.length ? { ...same[0].data, name: data.name } : { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), name: data.name, pts: data.pts };
+      await routeDo('readwrite', st => { same.slice(1).forEach(r => st.delete(r.id)); return st.put(rec); });
+      C.lib = C.lib.filter(r => !same.includes(r));
       C.lib.push(libEntry(rec)); lastId = rec.id; ok++;
+      if (C.id === rec.id && C.route) C.route.name = rec.name;
     } catch (err) { bad.push(`${f.name}: ${err.message || '읽지 못함'}`); }
   }
   C.lib.sort((x, y) => x.name.localeCompare(y.name));
@@ -1084,8 +1094,17 @@ $('cFile').onchange = async (e) => {
 };
 $('routeList').onclick = async (e) => {
   const btn = e.target.closest('button'), row = e.target.closest('.song');
-  if (!btn || !row) return;
+  if (!row) return;
   const r = C.lib.find(x => x.id === row.dataset.id); if (!r) return;
+  if (!btn) {                                        // 이름 바꾸기
+    const nm = (prompt('코스 이름', r.name) || '').trim();
+    if (!nm || nm === r.name) return;
+    r.name = nm; r.data = { ...r.data, name: nm };
+    await routeDo('readwrite', st => st.put(r.data));
+    if (C.id === r.id && C.route) C.route.name = nm;
+    C.lib.sort((x, y) => x.name.localeCompare(y.name)); libUI();
+    return;
+  }
   if (!confirm(`"${r.name}" 코스를 지울까요?`)) return;
   await routeDo('readwrite', st => st.delete(r.id));
   C.lib = C.lib.filter(x => x !== r);
@@ -1956,7 +1975,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v43';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v44';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
