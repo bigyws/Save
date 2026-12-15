@@ -71,9 +71,9 @@
   #mini { display: flex; flex-direction: column; height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   body.radar-on #mini { padding-left: calc(var(--rw) + env(safe-area-inset-left)); }
-  /* 큰 속도: 좌우 가운데, 위아래는 조금 위쪽(42%)에 고정 */
+  /* 큰 속도: 좌우 가운데, 위아래는 위쪽(37%)에 고정 */
   #mini { position: relative; }
-  #mini .speed { position: absolute; left: 0; right: 0; top: 42%; transform: translateY(-50%); padding: 0; pointer-events: none; }
+  #mini .speed { position: absolute; left: 0; right: 0; top: 37%; transform: translateY(-50%); padding: 0; pointer-events: none; }
   body.radar-on #mini .speed { left: var(--rw); }
   #minline { margin-top: auto; }
   /* 음악 버튼은 위쪽 빈칸의 가운데, 벨은 아래쪽 빈칸의 가운데 (자리는 layoutMini가 계산) */
