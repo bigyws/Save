@@ -73,7 +73,8 @@
   body.radar-on #mini { padding-left: calc(var(--rw) + env(safe-area-inset-left)); }
   #mini .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   #mSpd { font-size: min(38vw, 32vh); letter-spacing: -0.03em; }
-  #mSpdDec { font-size: min(12vw, 10vh); }
+  #mSpdDec, .mDecGhost { font-size: min(12vw, 10vh); }
+  .mDecGhost { visibility: hidden; }   /* 소수점 자리만큼 왼쪽도 비워서 큰 숫자를 정가운데로 */
   /* 왼쪽 쪽의 작은 음악 버튼과 벨 버튼 */
   .xrow { display: flex; justify-content: center; align-items: center; gap: 7vw; flex: none; }
   #xMusic { margin-top: 3vh; }
@@ -226,7 +227,7 @@
     <button class="mbtn" id="xNext" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M5.5 6v12l8.5-6z"/><path d="M17.5 6v12"/></svg></button>
   </div>
   <div class="speed">
-    <div><span id="mSpd" class="num">0</span><span id="mSpdDec" class="num">.0</span></div>
+    <div><span class="num mDecGhost" aria-hidden="true">.0</span><span id="mSpd" class="num">0</span><span id="mSpdDec" class="num">.0</span></div>
     <span class="unit">km/h</span>
   </div>
   <!-- 속도 아래: 벨 -->
