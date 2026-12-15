@@ -19,6 +19,7 @@ import android.provider.Settings;
 import android.view.Display;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -40,13 +41,16 @@ import java.util.List;
 public class MainActivity extends Activity {
     static final String HOST = "bigyws.github.io";
     static final String URL = "https://" + HOST + "/Save/bike-speedometer/?app=1";
-    static final int REQ_FILE = 1, REQ_PERM = 2;
+    static final int REQ_FILE = 1, REQ_PERM = 2, REQ_GEO = 3;
 
     WebView web;
     Ble ble;
     Bell bell;
     ValueCallback<Uri[]> fileCb;
     Runnable permOk, permFail;
+    // 코스(업힐 미리 보기)용 위치 권한: 웹 화면이 물어볼 때만
+    GeolocationPermissions.Callback geoCb;
+    String geoOrigin;
 
     // 기압 센서 (경사도 계산용: 높이 변화). 센서가 없는 폰은 NaN
     SensorManager sm;
@@ -91,6 +95,7 @@ public class MainActivity extends Activity {
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setGeolocationEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -127,17 +132,32 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
+                // 음악 고르기면 음악 파일만, 코스(GPX) 고르기면 아무 파일
+                boolean audio = false;
+                for (String t : p.getAcceptTypes()) if (t != null && t.startsWith("audio")) audio = true;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("audio/*");
-                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                i.setType(audio ? "audio/*" : "*/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try {
-                    startActivityForResult(Intent.createChooser(i, "음악 고르기"), REQ_FILE);
+                    startActivityForResult(Intent.createChooser(i, audio ? "음악 고르기" : "코스 파일(GPX) 고르기"), REQ_FILE);
                 } catch (ActivityNotFoundException e) {
                     fileCb = null;
                     return false;
                 }
                 return true;
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (!origin.contains(HOST)) { cb.invoke(origin, false, false); return; }
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    cb.invoke(origin, true, false);
+                    return;
+                }
+                geoCb = cb;
+                geoOrigin = origin;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_GEO);
             }
         });
 
@@ -188,6 +208,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        if (req == REQ_GEO) {
+            boolean fine = false;
+            for (int k = 0; k < perms.length; k++)
+                if (Manifest.permission.ACCESS_FINE_LOCATION.equals(perms[k]) && results[k] == PackageManager.PERMISSION_GRANTED) fine = true;
+            if (geoCb != null) geoCb.invoke(geoOrigin, fine, false);
+            geoCb = null;
+            return;
+        }
         if (req != REQ_PERM) return;
         boolean all = results.length > 0;
         for (int r : results) if (r != PackageManager.PERMISSION_GRANTED) all = false;
