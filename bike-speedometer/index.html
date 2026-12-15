@@ -71,9 +71,20 @@
   #mini { display: flex; flex-direction: column; height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   body.radar-on #mini { padding-left: calc(var(--rw) + env(safe-area-inset-left)); }
-  #mini .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 8vh; }
-  #mSpd { font-size: min(44vw, 40vh); letter-spacing: -0.03em; }
-  #mSpdDec { font-size: min(14vw, 12vh); }
+  #mini .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  #mSpd { font-size: min(38vw, 32vh); letter-spacing: -0.03em; }
+  #mSpdDec { font-size: min(12vw, 10vh); }
+  /* 왼쪽 쪽의 작은 음악 버튼과 벨 버튼 */
+  .xrow { display: flex; justify-content: center; align-items: center; gap: 7vw; flex: none; }
+  #xMusic { margin-top: 3vh; }
+  #mini .xrow .mbtn { width: min(14vw, 7vh); height: min(14vw, 7vh); }
+  #xPlay { border-color: var(--dim); }
+  #xBell { width: min(22vw, 11vh); height: min(22vw, 11vh); border-radius: 50%; border: 2px solid var(--dim); background: #000; color: var(--fg);
+    display: flex; align-items: center; justify-content: center; margin-bottom: 3vh; }
+  #xBell svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 12%; }
+  #xBell:active { background: #111; }
+  #xBell.ring { border-color: var(--fg); }
+  #xBell.ring svg { animation: swing .16s ease-in-out infinite alternate; }
   /* 아래 글씨: 처음보다 250% 크게, 두 줄로 */
   /* 그림 + 숫자 2×2, 위아래 칸 맞춤 */
   #minline { display: grid; grid-template-columns: max-content max-content; justify-content: center; column-gap: .7em; row-gap: .1em;
@@ -94,7 +105,13 @@
     .u { font-size: min(2.3vw, 4vh); }
     .side { width: min(5.5vw, 9.5vh); }
     .tile .v { padding: 0 2.5vw 0 1.5vw; }
-    #mSpd { font-size: min(30vw, 56vh); }
+    #mSpd { font-size: min(24vw, 44vh); }
+    /* 가로: 음악 버튼은 오른쪽 세로로, 벨은 왼쪽 가운데 */
+    #mini { position: relative; }
+    #xMusic { position: absolute; right: calc(3vw + env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); flex-direction: column; gap: 4vh; margin: 0; }
+    #xBellRow { position: absolute; left: calc(var(--rw) + 4vw); top: 50%; transform: translateY(-50%); }
+    #mini .xrow .mbtn { width: min(7vw, 15vh); height: min(7vw, 15vh); }
+    #xBell { width: min(11vw, 24vh); height: min(11vw, 24vh); margin: 0; }
     #minline { font-size: min(5vw, 9vh); padding-bottom: 7vh; }
   }
 
@@ -202,10 +219,18 @@
     <span id="mState"></span>
     <span id="mBatt"></span>
   </div>
+  <!-- 위: 음악 (이전 · 재생 · 다음) -->
+  <div class="xrow" id="xMusic">
+    <button class="mbtn" id="xPrev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M18.5 6v12L10 12z"/><path d="M6.5 6v12"/></svg></button>
+    <button class="mbtn" id="xPlay" aria-label="재생/일시정지"><span id="xPlayIc"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span></button>
+    <button class="mbtn" id="xNext" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M5.5 6v12l8.5-6z"/><path d="M17.5 6v12"/></svg></button>
+  </div>
   <div class="speed">
     <div><span id="mSpd" class="num">0</span><span id="mSpdDec" class="num">.0</span></div>
     <span class="unit">km/h</span>
   </div>
+  <!-- 속도 아래: 벨 -->
+  <div class="xrow" id="xBellRow"><button id="xBell" aria-label="벨 울리기"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg></button></div>
   <div id="minline">
     <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="num" id="mW">--</span></div>
     <div class="mc"><svg class="mi" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="num" id="mRpm">--</span></div>
@@ -1447,6 +1472,12 @@ async function ringBell(seconds) {
 // 앱: 고른 벨소리를 미리 만들어 두어 누르면 바로 울리게
 function prepareBell() { if (APP) renderBell(BELLS.find((x) => x.id === S.bell) || BELLS[0], +S.bellDur).catch(() => {}); }
 $('bellBtn').onclick = () => ringBell();
+/* 왼쪽 쪽의 작은 버튼: 오른쪽 쪽 버튼을 그대로 누름 */
+[['xPrev', 'mPrev'], ['xPlay', 'mPlay'], ['xNext', 'mNext'], ['xBell', 'bellBtn']].forEach(([a, b]) => {
+  $(a).onclick = (e) => { e.stopPropagation(); $(b).click(); wakeOn(); };
+});
+new MutationObserver(() => { $('xPlayIc').innerHTML = $('mPlayIc').innerHTML; }).observe($('mPlayIc'), { childList: true, subtree: true });
+new MutationObserver(() => { $('xBell').classList.toggle('ring', $('bellBtn').classList.contains('ring')); }).observe($('bellBtn'), { attributes: true, attributeFilter: ['class'] });
 function renderBellChips() {
   $('bellTypes').innerHTML = BELLS.map((b) => `<button data-v="${b.id}" class="${b.id === S.bell ? 'on' : ''}">${b.name}</button>`).join('');
   $('bellDurs').innerHTML = DURS.map((d) => `<button data-v="${d}" class="${d === S.bellDur ? 'on' : ''}">${d}초</button>`).join('');
