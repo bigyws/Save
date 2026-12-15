@@ -102,6 +102,8 @@
   .sheet h3 { font-size: 15px; color: #888; margin: 22px 0 8px; font-weight: 500; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #151515; }
   .row label { flex: 1; }
+  .row.stack { flex-wrap: wrap; }
+  .row.stack label { flex: 1 0 100%; }
   select, input[type=number] { background: #0b0b0b; color: #ddd; border: 1px solid #333; border-radius: 8px; padding: 9px; max-width: 58%; }
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   .seg button { padding: 9px 12px; border-radius: 9px; border: 1px solid #333; background: #000; color: #aaa; }
@@ -131,6 +133,7 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #page2 .half { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; padding: 0 4vw; }
   #music { border-bottom: 1px solid #1c1c1c; }
+  #song.tap { color: #9cc0ff; text-decoration: underline; }
   #song { max-width: 90vw; text-align: center; color: var(--fg); font-size: min(4.8vw, 2.8vh);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mrow { display: flex; align-items: center; justify-content: center; gap: 5vw; width: 100%; }
@@ -295,6 +298,13 @@
     <input type="number" id="wheelMm" min="800" max="3000" step="1" inputmode="numeric">
   </div>
 
+  <h3>음악</h3>
+  <div class="row" id="rowMusic" style="display:none"><label>음악 버튼</label>
+    <div class="seg" id="segMusic">
+      <button data-v="phone">폰 음악 앱 조종</button><button data-v="app">이 앱에 저장한 곡</button>
+    </div></div>
+  <div class="help">· <b>폰 음악 앱 조종</b>: 삼성 뮤직 등 폰에서 쓰던 음악 앱을 그대로 써요. 음악 페이지의 버튼이 리모컨처럼 재생·다음 곡·이전 곡·볼륨을 조종해요. 곡 제목을 보려면 한 번 "알림 접근"을 허용해 주세요 (알림 내용은 읽지 않아요).<br>· <b>이 앱에 저장한 곡</b>: 예전처럼 10곡까지 골라 이 앱 안에서 재생해요.</div>
+
   <h3>칼로리 계산</h3>
   <div class="row">
     <label for="kgIn">몸무게 (kg)</label>
@@ -319,9 +329,9 @@
     <div class="seg" id="segPower">
       <button data-v="3">3초 평균</button><button data-v="0">순간</button>
     </div></div>
-  <div class="row"><label>화면 밝기 (이 앱만)</label>
+  <div class="row stack"><label>화면 밝기 (이 앱만)</label>
     <div class="seg" id="segBright">
-      <button data-v="sys">폰 설정대로</button><button data-v="100">밝게</button><button data-v="60">보통</button><button data-v="35">어둡게</button><button data-v="15">아주 어둡게</button>
+      <button data-v="sys">폰 설정대로</button><button data-v="100">밝게</button><button data-v="60">보통</button><button data-v="35">어둡게</button><button data-v="25">더 어둡게</button><button data-v="15">아주 어둡게</button>
     </div></div>
   <div class="row"><label>멈추면 어둡게</label>
     <div class="seg" id="segAutoDim">
@@ -366,7 +376,7 @@
 /* ───────── 설정 저장 ───────── */
 const LS = 'bikeSpeedo.v1';
 const S = Object.assign({
-  wheel: 2105, bell: 'charge', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', kg: 70, bright: 'sys', autoDim: 'on', hz: '60', devices: []
+  wheel: 2105, bell: 'charge', bellDur: '2', vol: 0.7, theme: 'gray', weight: 'normal', layout: 'full', powerAvg: '3', wake: 'on', radarSnd: 'near', kg: 70, musicSrc: 'phone', bright: 'sys', autoDim: 'on', hz: '60', devices: []
 }, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
 // CYCPLUS L7 레이더는 폰으로 차 정보를 보내지 않아서 저장 목록에서 지움 (다시 연결 시도하지 않게)
@@ -379,6 +389,8 @@ const saveRide = () => localStorage.setItem(RL, JSON.stringify(R));
 
 const $ = (id) => document.getElementById(id);
 const APP = !!window.AndroidApp;   // 안드로이드 앱 안에서 열렸는지
+// 앱: 음악 버튼이 폰의 음악 앱(삼성 뮤직 등)을 조종 (설정에서 '이 앱에 저장한 곡'으로 바꿀 수 있음)
+const PHONE = !!window.AndroidMusic && S.musicSrc !== 'app';
 
 /* ───────── 바퀴 크기 ───────── */
 const WHEELS = [
@@ -420,6 +432,7 @@ bindSeg('segRadarSnd', 'radarSnd', () => {});
 bindSeg('segBright', 'bright', () => applyBright());
 bindSeg('segAutoDim', 'autoDim', () => { stillSince = Date.now(); applyBright(); });
 bindSeg('segHz', 'hz', () => applyHz());
+bindSeg('segMusic', 'musicSrc', () => { mStop(); location.reload(); });
 bindSeg('segWake', 'wake', () => { S.wake === 'on' ? wakeOn() : wakeOff(); });
 applyLook(); fillWheels();
 
@@ -1114,6 +1127,7 @@ function applyVol() {
   $('volFill').style.width = Math.round(S.vol * 100) + '%';
 }
 function showSong() {
+  if (PHONE) return;
   $('mList').textContent = `곡 목록 (${tracks.length}/${MAX_SONGS})`;
   $('song').textContent = tracks.length ? `♪ ${tracks[ti].name}  (${ti + 1}/${tracks.length})` : '♪ 곡 목록에서 음악을 추가해 주세요';
 }
@@ -1194,7 +1208,7 @@ $('mFiles').onchange = async (e) => {
   else toast(`${add.length}곡을 저장했어요.`);
   if (audio.paused && tracks.length > first) { loadTrack(first); mPlay(); } else { showSong(); renderSongs(); }
 };
-if ('mediaSession' in navigator) {
+if ('mediaSession' in navigator && !PHONE) {
   const ms = navigator.mediaSession;
   for (const [a, f] of [['play', mPlay], ['pause', mPause], ['stop', mStop], ['nexttrack', mNext], ['previoustrack', mPrev]]) {
     try { ms.setActionHandler(a, f); } catch (_) {}
@@ -1207,6 +1221,44 @@ dbAll().then((list) => {
   if (tracks.length) loadTrack(i >= 0 ? i : 0); else showSong();
 }).catch(() => showSong());
 applyVol(); playIcon();
+
+/* ───────── 폰 음악 앱 조종 (앱에서) ─────────
+ * 재생·다음·이전·정지는 이어폰 버튼과 같은 신호로, 볼륨은 폰 음악 볼륨을 직접. 곡 제목은 알림 접근을 허용했을 때만. */
+if (PHONE) {
+  const M = window.AndroidMusic;
+  let guessPlaying = false;
+  const showVol = (v) => { const [c, m] = (v || '').split(',').map(Number); if (m > 0) $('volFill').style.width = Math.round(c / m * 100) + '%'; };
+  function nowShow() {
+    let info = null;
+    try { const j = M.now(); info = j ? JSON.parse(j) : null; } catch (_) {}
+    const el = $('song');
+    if (info) {
+      const t = [info.title, info.artist].filter(Boolean).join(' - ') || '제목 없음';
+      el.textContent = '♪ ' + t; el.classList.remove('tap');
+      guessPlaying = !!info.playing;
+    } else if (!M.hasAccess()) {
+      el.textContent = '♪ 폰 음악 앱을 조종해요 · 곡 제목 보기: 여기를 눌러 허용'; el.classList.add('tap');
+    } else {
+      el.textContent = '♪ 음악 앱에서 곡을 틀어 주세요'; el.classList.remove('tap');
+    }
+    $('mPlayIc').innerHTML = guessPlaying ? ICON_PAUSE : ICON_PLAY;
+  }
+  const press = (code) => { M.key(code); if (code === 85) guessPlaying = !guessPlaying; if (code === 86) guessPlaying = false; nowShow(); setTimeout(nowShow, 600); };
+  $('mPlay').onclick = () => press(85);
+  $('mStop').onclick = () => press(86);
+  $('mNext').onclick = () => press(87);
+  $('mPrev').onclick = () => press(88);
+  $('mVolUp').onclick = () => showVol(M.volume(1));
+  $('mVolDn').onclick = () => showVol(M.volume(-1));
+  $('mList').textContent = '음악 앱 열기';
+  $('mList').onclick = () => M.openApp();
+  $('song').onclick = () => { if (!M.hasAccess()) M.openAccess(); };
+  showVol(M.volume(0));
+  nowShow();
+  setInterval(() => { nowShow(); showVol(M.volume(0)); }, 2000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nowShow(); });
+}
+if (window.AndroidMusic) $('rowMusic').style.display = '';
 
 /* ───────── 블루투스 창 ───────── */
 $('mBt').onclick = () => {
