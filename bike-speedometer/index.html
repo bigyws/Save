@@ -102,6 +102,8 @@
   .sheet h3 { font-size: 15px; color: #888; margin: 22px 0 8px; font-weight: 500; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #151515; }
   .row label { flex: 1; }
+  .row.stack { flex-wrap: wrap; }
+  .row.stack label { flex: 1 0 100%; }
   select, input[type=number] { background: #0b0b0b; color: #ddd; border: 1px solid #333; border-radius: 8px; padding: 9px; max-width: 58%; }
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   .seg button { padding: 9px 12px; border-radius: 9px; border: 1px solid #333; background: #000; color: #aaa; }
@@ -319,9 +321,9 @@
     <div class="seg" id="segPower">
       <button data-v="3">3초 평균</button><button data-v="0">순간</button>
     </div></div>
-  <div class="row"><label>화면 밝기 (이 앱만)</label>
+  <div class="row stack"><label>화면 밝기 (이 앱만)</label>
     <div class="seg" id="segBright">
-      <button data-v="sys">폰 설정대로</button><button data-v="100">밝게</button><button data-v="60">보통</button><button data-v="35">어둡게</button><button data-v="15">아주 어둡게</button>
+      <button data-v="sys">폰 설정대로</button><button data-v="100">밝게</button><button data-v="60">보통</button><button data-v="35">어둡게</button><button data-v="25">더 어둡게</button><button data-v="15">아주 어둡게</button>
     </div></div>
   <div class="row"><label>멈추면 어둡게</label>
     <div class="seg" id="segAutoDim">
