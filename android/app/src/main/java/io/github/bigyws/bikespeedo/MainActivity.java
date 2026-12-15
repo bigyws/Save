@@ -100,6 +100,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(ble, "AndroidBle");
         web.addJavascriptInterface(bell, "AndroidBell");
         web.addJavascriptInterface(new AppBridge(), "AndroidApp");
+        web.addJavascriptInterface(new Music(this), "AndroidMusic");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
