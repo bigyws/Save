@@ -70,12 +70,12 @@
   #mini { display: flex; flex-direction: column; height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   body.radar-on #mini { padding-left: calc(var(--rw) + env(safe-area-inset-left)); }
-  #mini .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  #mini .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 8vh; }
   #mSpd { font-size: min(44vw, 40vh); letter-spacing: -0.03em; }
   #mSpdDec { font-size: min(14vw, 12vh); }
-  /* 아래 글씨: 예전보다 130% 크게, 두 줄로 */
-  #minline { text-align: center; font-size: min(6.5vw, 4.7vh); line-height: 1.35; padding: 0 8px 5vh; color: var(--dim); }
-  #minline span { white-space: nowrap; }
+  /* 아래 글씨: 처음보다 250% 크게, 두 줄로 */
+  #minline { text-align: center; font-size: min(12.5vw, 9vh); line-height: 1.2; padding: 0 8px 5vh; color: var(--dim); }
+  #minline div { white-space: nowrap; width: max-content; margin: 0 auto; }
 
   @media (orientation: landscape) {
     #dash { flex-direction: row; flex-wrap: wrap; }
@@ -87,7 +87,7 @@
     .ic { width: min(4vw, 7vh); height: min(4vw, 7vh); }
     .u { font-size: min(2.3vw, 4vh); }
     #mSpd { font-size: min(30vw, 56vh); }
-    #minline { font-size: min(3.6vw, 6.5vh); padding-bottom: 3vh; }
+    #minline { font-size: min(5vw, 9vh); padding-bottom: 7vh; }
   }
 
   /* 아래 버튼: 몇 초 뒤 자동으로 숨김 (켜진 픽셀 줄이기) */
@@ -535,15 +535,25 @@ const MIRROR = { spd: 'mSpd', spdDec: 'mSpdDec', topDist: 'mDist', state: 'mStat
 function put(id, text) {
   if (prev[id] === text) return;
   prev[id] = text; const el = $(id);
-  if (id === 'minline') {   // 글씨가 커서 두 줄로 반씩 나눔 (예: 90 rpm · 224 W / 143 bpm · 1.7 km)
-    const it = text.split(' · '), h = Math.ceil(it.length / 2), j = a => a.map(t => `<span>${t}</span>`).join(' · ');
-    el.innerHTML = it.length > 2 ? j(it.slice(0, h)) + '<br>' + j(it.slice(h)) : j(it);
+  if (id === 'minline') {   // '|' 에서 두 줄로 나눔
+    el.innerHTML = text.split('|').map(l => `<div>${l}</div>`).join('');
+    fitLine();
   }
   else el.textContent = text;
   if (MIRROR[id]) $(MIRROR[id]).textContent = text;
   if (el.classList.contains('n')) fit(el);
   if (id === 'clock' || id === 'kcal') pairFit();
 }
+// 왼쪽 쪽 아래 글씨: 처음의 250% 크기. 폭이 모자라면 한 줄에 들어갈 만큼만 줄임
+function fitLine() {
+  const el = $('minline');
+  el.style.fontSize = '';
+  const max = el.clientWidth - 16;
+  let w = 0;
+  for (const d of el.children) w = Math.max(w, d.scrollWidth);
+  if (w > max && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * max / w * 0.97 + 'px';
+}
+addEventListener('resize', () => fitLine());
 // 아래쪽 시계와 칼로리 숫자는 늘 같은 크기로. 칼로리는 1~3자리여도 네 자리(1000)일 때 크기로 고정
 function pairFit() {
   const a = $('clock'), b = $('kcal'), real = b.textContent;
@@ -671,12 +681,9 @@ function tick() {
   put('grade', g === null ? '--' : String(g)); cls('t-grade', g === null);
   put('kcal', String(Math.round(R.kcal)));
 
-  const parts = [];
-  if (rpm !== null) parts.push(rpm + ' rpm');
-  if (watts !== null) parts.push(watts + ' W');
-  if (hr !== null) parts.push(hr + ' bpm');
-  parts.push(R.distKm.toFixed(1) + ' km');
-  put('minline', parts.join(' · '));
+  // 왼쪽 쪽 아래 두 줄: 파워 · 케이던스 / 심박 · 경사도
+  const nv = v => v === null ? '--' : v;
+  put('minline', `${nv(watts)} W · ${nv(rpm)} rpm|${nv(hr)} bpm · ${g === null ? "--" : g + "%"} 경사`);
 
   const d = new Date();
   const h12 = d.getHours() % 12 || 12, mm = String(d.getMinutes()).padStart(2, '0');
