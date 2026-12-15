@@ -34,6 +34,12 @@
   .grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
   .tile { display: flex; flex-direction: column; justify-content: center; align-items: center; border-top: 1px solid var(--line); min-height: 0; min-width: 0; overflow: hidden; }
   .tile:nth-child(odd) { border-right: 1px solid var(--line); }
+  /* 업힐 때: 아래 시간·칼로리 대신 업힐 단면 (두 칸을 합쳐서) */
+  #t-climb { display: none; grid-column: 1 / -1; position: relative; border-right: 0; }
+  body.climb-inline #t-clock, body.climb-inline #t-kcal { display: none; }
+  body.climb-inline #t-climb { display: block; }
+  #hProf { position: absolute; left: 2vw; right: 2vw; top: 0; bottom: 0; width: calc(100% - 4vw); height: 100%; }
+  #hNote { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-size: min(4.6vw, 2.6vh); pointer-events: none; }
   /* 왼쪽: 그림과 그 아래 단위 / 오른쪽: 큰 숫자 */
   /* 그림은 칸 왼쪽 같은 자리, 숫자는 칸 오른쪽 끝에 맞춤 → 위아래 칸끼리 줄이 맞음 */
   .tile .v { display: flex; align-items: center; justify-content: space-between; gap: 2.5vw; width: 100%; padding: 0 5vw 0 3vw;
@@ -77,7 +83,9 @@
   #cEmpty + #cBtns { margin-bottom: auto; }
   #course.has #cBtns { margin-bottom: 0; }
   #course.has #cEmpty { display: none; }
-  #course:not(.has) #cWrap, #course:not(.has) #cNext, #course:not(.has) #cProg, #course:not(.has) .c-only { display: none; }
+  #course:not(.has) #cWrap, #course:not(.has) #cNext, #course:not(.has) #cProg { display: none; }
+  #course:not(.lib) .l-only { display: none; }
+  #routeList .song button { flex: none; }
   @media (orientation: landscape) {
     #course.has { display: grid; grid-template-columns: 1.5fr 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 2vw; }
     #course.has .top { grid-column: 1 / -1; grid-row: 1; }
@@ -93,6 +101,7 @@
   #climbNote { display: none; position: fixed; z-index: 3; left: 0; right: 0; top: calc(24px + env(safe-area-inset-top)); text-align: center;
     font-size: min(5vw, 2.8vh); pointer-events: none; }
   body.climb-on[data-page="0"] #climbNote, body.climb-on[data-page="1"] #climbNote { display: block; }
+  body.climb-inline[data-page="1"] #climbNote { display: none; }   /* 홈은 아래 업힐 칸에 같은 내용 */
 
   /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
   #radar { display: none; position: fixed; z-index: 3; left: env(safe-area-inset-left); top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
@@ -312,6 +321,7 @@
     <div class="tile off" id="t-grade"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M2.5 19.5h19V7z"/><path d="M15 19.5v-3.5"/></svg><span class="u">%</span></span><span class="n num" id="grade">--</span></div></div>
     <div class="tile" id="t-clock"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="u" id="ampm">AM</span></span><span class="n num" id="clock">--:--</span></div></div>
     <div class="tile" id="t-kcal"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21.5c-4 0-6.5-2.7-6.5-6.3 0-3.8 3-5.6 3.6-9.7 2.4 1.4 3.6 3.6 3.6 5.6 1-.8 1.6-2 1.7-3.4 2.3 1.9 4.1 4.6 4.1 7.5 0 3.6-2.5 6.3-6.5 6.3z"/></svg><span class="u">kcal</span></span><span class="n num" id="kcal">0</span></div></div>
+    <div class="tile" id="t-climb"><canvas id="hProf"></canvas><div id="hNote" class="num"></div></div>
   </div>
 </div>
 
@@ -358,16 +368,17 @@
   </div>
   <div id="cNext"></div>
   <div id="cEmpty">
-    <p>코스 파일(<b>GPX</b>)을 불러오면<br>가는 길의 오르막을<br>경사도 색으로 미리 보여 줘요.</p>
+    <p>코스 파일(<b>GPX</b>)을 여러 개 저장해 두면<br>그 길에 들어설 때 저절로 골라<br>앞쪽 오르막을 경사도 색으로 보여 줘요.</p>
     <p>Strava, 가민 커넥트,<br>라이드위드GPS 등에서<br>코스를 GPX로 받아 주세요.</p>
-    <p><small>코스를 불러왔을 때만 GPS를 켜요<br>(1시간에 약 3~5% 더 씀)</small></p>
+    <p><small>저장된 코스가 있을 때만 GPS를 켜요<br>(1시간에 약 3~5% 더 씀)</small></p>
   </div>
   <div id="cBtns">
-    <button id="cLoad">코스 불러오기</button>
-    <button id="cGpsBtn" class="c-only">GPS 켜짐</button>
-    <button id="cClear" class="c-only">코스 지우기</button>
+    <button id="cLoad">코스 추가</button>
+    <button id="cList" class="l-only">코스 목록 (0)</button>
+    <button id="cGpsBtn" class="l-only">GPS 켜짐</button>
+    <button id="cAuto" class="l-only">업힐 자동 화면 켜짐</button>
   </div>
-  <input type="file" id="cFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*" hidden>
+  <input type="file" id="cFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*" multiple hidden>
 </section>
 </div>
 <div id="climbNote" class="num"></div>
@@ -385,6 +396,13 @@
   <div class="help">10곡까지 이 폰에 저장돼요. 다시 열어도 그대로 있어요. 곡을 누르면 그 곡부터 재생해요.</div>
   <div id="songList"></div>
   <div class="row"><button class="btn main" id="mAdd">곡 추가</button></div>
+</div>
+
+<div id="routeSheet" class="sheet">
+  <h2>코스 목록 <button class="x" id="routeClose">닫기</button></h2>
+  <div class="help">이 폰에 저장된 코스예요. GPS가 켜져 있으면 그 길에 들어설 때 저절로 골라요. 거꾸로 달려도 알아서 방향을 바꿔요.</div>
+  <div id="routeList"></div>
+  <div class="row"><button class="btn main" id="routeAdd">코스 추가 (여러 개 고를 수 있음)</button></div>
 </div>
 
 <div id="btSheet" class="sheet">
@@ -683,6 +701,7 @@ function cls(id, off) { const k = id + ':off'; if (prev[k] !== off) { prev[k] = 
 // 모든 칸 숫자는 같은 크기: 세 자리(파워·심박)가 칸에 꼭 맞는 크기의 130%.
 // 시계(12:48)·칼로리(1234)처럼 더 길면 글씨 높이는 그대로 두고 옆으로만 좁힘
 function fit(n) {
+  if (!n.offsetParent) return;                       // 숨겨진 칸(업힐 단면 중의 시간·칼로리)은 다시 보일 때 맞춤
   n.style.fontSize = ''; n.style.transform = ''; n.style.marginLeft = '';
   const v = n.parentElement, cs = getComputedStyle(v);
   const side = v.querySelector('.side');
@@ -759,17 +778,21 @@ function addKcal(sec, kmh, watts, moving) {
   else if (moving && kmh > 0.5) R.kcal += metFor(kmh) * (+S.kg || 70) * sec / 3600;
 }
 
-/* ───────── 코스: GPX를 불러와 앞쪽 업힐을 경사도 색으로 미리 보기 ─────────
- * 코스(GPX, 높이 포함)는 폰에 저장. 코스가 있고 GPS를 켜 두었을 때만 위치를 받음.
- * 데모 중에는 GPS 대신 데모로 달린 거리만큼 코스를 따라 움직임. */
+/* ───────── 코스: GPX를 여러 개 폰에 저장해 두고, 그 길에 들어서면 저절로 골라 앞쪽 업힐을 보여 줌 ─────────
+ * 코스(GPX, 높이 포함)는 폰 안(IndexedDB)에 저장. 저장된 코스가 있고 GPS를 켜 두었을 때만 위치를 받음.
+ * 코스를 거꾸로 달리면 거꾸로 된 코스로 바꿈. 업힐이 가까워지면 코스 쪽을 저절로 보여 주고, 끝나면 돌아감.
+ * 데모 중에는 GPS 대신 데모로 달린 거리만큼 지금 코스를 따라 움직임. */
 const C = {
+  lib: [],              // 저장된 코스들 { id, name, data, lat, lon, box }
+  id: null, rev: false, // 지금 코스와 방향
   route: null,          // { name, lat[], lon[], ele[], d[] (출발부터 m), total }
-  prof: null,           // 20 m 간격으로 고른 높이 { step, e[] }
+  prof: null,           // 20 m 간격 높이 (부드럽게) { step, e[] }
   seg: [],              // 100 m 구간 경사도(%)
   climbs: [],           // { s, e (m), len, gain, avg }
-  pos: null,            // 코스 위 지금 위치 (출발부터 m)
-  idx: 0, onRoute: false, off: 0, grade: null,
-  fix: 0, acc: null, watch: null, demo0: null, view: '5',
+  pos: null, idx: 0, onRoute: false, off: 0, grade: null, hist: [],
+  fix: 0, acc: null, watch: null, demo0: null, view: '5', lastPick: 0, la: null, lo: null,
+  auto: null,           // 업힐 때문에 저절로 코스 쪽으로 왔으면 { back: 원래 쪽, climb }
+  skip: null,           // 사용자가 넘겨 버린 업힐 (다시 끌고 오지 않음)
 };
 const toRad = Math.PI / 180;
 function hav(a1, o1, a2, o2) {
@@ -792,37 +815,86 @@ function parseGpx(text, fname) {
     if (last && hav(last[0], last[1], la, lo) < 8) continue;          // 8 m 안쪽 점은 건너뜀 (저장 크기 줄이기)
     pts.push([+la.toFixed(6), +lo.toFixed(6), isFinite(e) ? +e.toFixed(1) : null]);
   }
+  if (pts.length < 2) throw new Error('코스 점이 없어요');
   if (pts.filter(p => p[2] !== null).length < pts.length * 0.8) throw new Error('이 코스에는 높이 정보가 없어요');
   const nameEl = doc.querySelector('trk > name, rte > name, metadata > name');
   const name = (nameEl && nameEl.textContent.trim()) || (fname || '코스').replace(/\.gpx$/i, '');
   return { name, pts };
 }
-function courseSet(data) {
-  const pts = data.pts, n = pts.length;
-  const lat = new Float64Array(n), lon = new Float64Array(n), ele = new Float64Array(n), d = new Float64Array(n);
-  let lastE = pts.find(p => p[2] !== null)[2];
+
+/* 코스 저장소 (폰 안) */
+function routeDB() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('bikeSpeedoRoutes', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('routes', { keyPath: 'id' });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function routeDo(mode, fn) {
+  const db = await routeDB();
+  return new Promise((ok, no) => {
+    const tx = db.transaction('routes', mode), st = tx.objectStore('routes'), q = fn(st);
+    tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error);
+  });
+}
+function libEntry(rec) {
+  const n = rec.pts.length, lat = new Float64Array(n), lon = new Float64Array(n);
+  let a = 90, b = -90, c = 180, d = -180;
   for (let i = 0; i < n; i++) {
-    lat[i] = pts[i][0]; lon[i] = pts[i][1];
-    ele[i] = pts[i][2] === null ? lastE : (lastE = pts[i][2]);
+    lat[i] = rec.pts[i][0]; lon[i] = rec.pts[i][1];
+    a = Math.min(a, lat[i]); b = Math.max(b, lat[i]); c = Math.min(c, lon[i]); d = Math.max(d, lon[i]);
+  }
+  let km = 0; for (let i = 1; i < n; i++) km += hav(lat[i - 1], lon[i - 1], lat[i], lon[i]);
+  return { id: rec.id, name: rec.name, data: rec, lat, lon, box: [a - 0.001, b + 0.001, c - 0.0013, d + 0.0013], km: km / 1000 };
+}
+async function libLoad() {
+  try {
+    // 예전 방식(하나만 저장)으로 남아 있던 코스를 옮겨 옴
+    const old = JSON.parse(localStorage.getItem('bike-route') || 'null');
+    if (old && old.pts) { await routeDo('readwrite', st => st.put({ id: 'r' + Date.now(), name: old.name, pts: old.pts })); localStorage.removeItem('bike-route'); }
+    const all = await routeDo('readonly', st => st.getAll());
+    C.lib = (all || []).map(libEntry).sort((x, y) => x.name.localeCompare(y.name));
+  } catch (_) { C.lib = []; }
+  const keep = C.lib.find(r => r.id === localStorage.getItem('bike-route-cur'));
+  if (keep) courseSet(keep, false);
+  libUI();
+}
+
+/* 코스 하나를 지금 코스로 (rev = 거꾸로 달림) */
+function courseSet(entry, rev) {
+  const src = rev ? entry.data.pts.slice().reverse() : entry.data.pts;
+  const n = src.length;
+  const lat = new Float64Array(n), lon = new Float64Array(n), ele = new Float64Array(n), d = new Float64Array(n);
+  let lastE = src.find(p => p[2] !== null)[2];
+  for (let i = 0; i < n; i++) {
+    lat[i] = src[i][0]; lon[i] = src[i][1];
+    ele[i] = src[i][2] === null ? lastE : (lastE = src[i][2]);
     d[i] = i ? d[i - 1] + hav(lat[i - 1], lon[i - 1], lat[i], lon[i]) : 0;
   }
-  C.route = { name: data.name, lat, lon, ele, d, total: d[n - 1] };
-  // 20 m 간격 높이 → 100 m 평균으로 다듬기 → 100 m 구간 경사도
-  const step = 20, m = Math.floor(C.route.total / step) + 1, raw = new Float64Array(m);
+  C.id = entry.id; C.rev = !!rev;
+  localStorage.setItem('bike-route-cur', entry.id);
+  C.route = { name: entry.name, lat, lon, ele, d, total: d[n - 1] };
+  // 20 m 간격 높이 → 부드럽게 (약 ±120 m 평균을 두 번) → 100 m 구간 경사도
+  const step = 20, m = Math.floor(C.route.total / step) + 1;
+  let e = new Float64Array(m);
   for (let k = 0, i = 0; k < m; k++) {
     const x = k * step;
     while (i < n - 2 && d[i + 1] < x) i++;
     const t = d[i + 1] > d[i] ? Math.min(1, Math.max(0, (x - d[i]) / (d[i + 1] - d[i]))) : 0;
-    raw[k] = ele[i] + (ele[i + 1] - ele[i]) * t;
+    e[k] = ele[i] + (ele[i + 1] - ele[i]) * t;
   }
-  const e = new Float64Array(m);
-  for (let k = 0; k < m; k++) {
-    let a = 0, c = 0;
-    for (let j = Math.max(0, k - 2); j <= Math.min(m - 1, k + 2); j++) { a += raw[j]; c++; }
-    e[k] = a / c;
-  }
+  const smooth = (src, w) => {
+    const out = new Float64Array(src.length);
+    for (let k = 0; k < src.length; k++) {
+      let a = 0, c = 0;
+      for (let j = Math.max(0, k - w); j <= Math.min(src.length - 1, k + w); j++) { a += src[j]; c++; }
+      out[k] = a / c;
+    }
+    return out;
+  };
+  e = smooth(smooth(e, 6), 6);
   C.prof = { step, e };
-  const segN = Math.ceil((m - 1) / 5);
+  const segN = Math.max(1, Math.ceil((m - 1) / 5));
   C.seg = [];
   for (let i = 0; i < segN; i++) {
     const a = i * 5, b = Math.min(m - 1, a + 5);
@@ -831,21 +903,21 @@ function courseSet(data) {
   // 업힐 찾기: 2% 이상 구간을 잇되 200 m 안쪽의 살짝 내리막(-1% 이상)은 같은 업힐로
   // 0.5 km 이상, 평균 3% 이상, 20 m 이상 오르는 것만
   const g = C.seg, climbs = [];
-  const eAt = (x) => profEle(x);
   for (let i = 0; i < g.length;) {
     if (g[i] < 2) { i++; continue; }
     let j = i, last = i;
     while (j < g.length && (g[j] >= 2 || (g[j] >= -1 && j - last <= 2))) { if (g[j] >= 2) last = j; j++; }
     const s0 = i * 100, e0 = Math.min(C.route.total, (last + 1) * 100);
-    const len = e0 - s0, gain = eAt(e0) - eAt(s0);
+    const len = e0 - s0, gain = profEle(e0) - profEle(s0);
     if (len >= 500 && gain >= 20 && gain / len * 100 >= 3) climbs.push({ s: s0, e: e0, len, gain, avg: gain / len * 100 });
     i = last + 1;
   }
   C.climbs = climbs;
-  C.idx = 0; C.pos = null; C.onRoute = false; C.demo0 = null;
+  C.idx = 0; C.pos = null; C.onRoute = false; C.demo0 = null; C.hist = []; C.auto = null; C.skip = null;
   $('course').classList.add('has');
-  $('cName').textContent = C.route.name;
+  $('cName').textContent = C.route.name + (C.rev ? ' (거꾸로)' : '');
   gpsApply();
+  libUI();
   courseDraw(true);
 }
 function profEle(x) {
@@ -853,62 +925,97 @@ function profEle(x) {
   return p.e[a] + (p.e[b] - p.e[a]) * (k - a);
 }
 function segGrade(x) { return C.seg[Math.max(0, Math.min(C.seg.length - 1, Math.floor(x / 100)))] || 0; }
+// 그림 색용: 앞뒤 150 m 평균 경사 (색이 줄무늬처럼 바뀌지 않게)
+function viewGrade(x) { const t = C.route.total, a = Math.max(0, x - 150), b = Math.min(t, x + 150); return b > a ? (profEle(b) - profEle(a)) / (b - a) * 100 : 0; }
 
-/* 코스 위 위치 찾기: 지난 위치 근처부터, 못 찾으면 코스 전체에서 */
+/* 선 위에서 가장 가까운 곳: lat/lon 배열, [from, to) 구간 */
+function nearOn(lat, lon, la, lo, from, to) {
+  const n = lat.length, kx = Math.cos(la * toRad) * 111320, ky = 110540;
+  let best = { dist: 1e12, t: 0, i: 0 };
+  for (let i = Math.max(0, from); i < Math.min(n - 1, to); i++) {
+    const ax = (lon[i] - lo) * kx, ay = (lat[i] - la) * ky, bx = (lon[i + 1] - lo) * kx, by = (lat[i + 1] - la) * ky;
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    const dist = Math.hypot(ax + dx * t, ay + dy * t);
+    if (dist < best.dist) best = { dist, t, i };
+  }
+  return best;
+}
+/* 지금 코스 위 위치: 지난 위치 근처부터, 못 찾으면 코스 전체에서 */
 function courseLocate(la, lo) {
-  const r = C.route, n = r.lat.length, kx = Math.cos(la * toRad) * 111320, ky = 110540;
-  const near = (from, to) => {
-    let best = { dist: 1e12, at: 0, i: 0 };
-    for (let i = Math.max(0, from); i < Math.min(n - 1, to); i++) {
-      const ax = (r.lon[i] - lo) * kx, ay = (r.lat[i] - la) * ky, bx = (r.lon[i + 1] - lo) * kx, by = (r.lat[i + 1] - la) * ky;
-      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
-      const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
-      const px = ax + dx * t, py = ay + dy * t, dist = Math.hypot(px, py);
-      if (dist < best.dist) best = { dist, at: r.d[i] + (r.d[i + 1] - r.d[i]) * t, i };
-    }
-    return best;
-  };
-  let b = near(C.idx - 20, C.idx + 400);
-  if (b.dist > 60) { const g = near(0, n); if (g.dist < b.dist) b = g; }
+  const r = C.route, n = r.lat.length;
+  let b = nearOn(r.lat, r.lon, la, lo, C.idx - 20, C.idx + 400);
+  if (b.dist > 60) { const g = nearOn(r.lat, r.lon, la, lo, 0, n); if (g.dist < b.dist) b = g; }
   C.off = b.dist;
   C.onRoute = b.dist < 80;
-  if (C.onRoute) { C.idx = b.i; C.pos = b.at; }
+  if (C.onRoute) { C.idx = b.i; C.pos = r.d[b.i] + (r.d[b.i + 1] - r.d[b.i]) * b.t; }
+}
+/* 저장된 코스 중 지금 서 있는 길을 찾아 저절로 고름 (지금 코스를 벗어났을 때만, 4초에 한 번) */
+function autoPick(la, lo) {
+  if (Date.now() - C.lastPick < 4000 || !C.lib.length) return;
+  C.lastPick = Date.now();
+  let best = null;
+  for (const r of C.lib) {
+    if (la < r.box[0] || la > r.box[1] || lo < r.box[2] || lo > r.box[3]) continue;
+    const b = nearOn(r.lat, r.lon, la, lo, 0, r.lat.length);
+    if (b.dist < 40 && (!best || b.dist < best.dist)) best = { r, dist: b.dist };
+  }
+  if (!best || (best.r.id === C.id && C.onRoute)) return;
+  courseSet(best.r, false);
+  courseLocate(la, lo);
+  toast(`코스를 찾았어요 · ${best.r.name}`);
+}
+/* 거꾸로 달리는지: 코스 위치가 계속 줄어들면 거꾸로 된 코스로 바꿈 */
+function dirCheck(la, lo) {
+  if (!C.onRoute || C.pos === null) return;
+  const h = C.hist, last = h[h.length - 1];
+  if (last === undefined || Math.abs(C.pos - last) > 3) h.push(C.pos);
+  if (h.length > 8) h.shift();
+  if (h.length >= 5 && h[h.length - 1] - h[0] < -30) {
+    const e = C.lib.find(r => r.id === C.id);
+    if (!e) return;
+    courseSet(e, !C.rev);
+    courseLocate(la, lo);
+    toast(C.rev ? '코스를 거꾸로 달리고 있어요 · 방향을 바꿨어요' : '코스 방향을 바꿨어요');
+  }
 }
 
 function gpsApply() {
-  const want = !!C.route && S.gps !== 'off' && !demoTimer && document.visibilityState === 'visible' && 'geolocation' in navigator;
+  const want = C.lib.length > 0 && S.gps !== 'off' && !demoTimer && document.visibilityState === 'visible' && 'geolocation' in navigator;
   if (want && C.watch === null) {
     C.watch = navigator.geolocation.watchPosition((p) => {
-      C.fix = Date.now(); C.acc = p.coords.accuracy;
-      if (C.route) courseLocate(p.coords.latitude, p.coords.longitude);
+      const la = p.coords.latitude, lo = p.coords.longitude;
+      C.fix = Date.now(); C.acc = p.coords.accuracy; C.la = la; C.lo = lo; C.gpsErr = null;
+      if (C.route) courseLocate(la, lo);
+      if (!C.onRoute) autoPick(la, lo); else dirCheck(la, lo);
     }, (err) => { C.gpsErr = err.code === 1 ? '위치 권한 없음' : 'GPS 신호 없음'; }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
   } else if (!want && C.watch !== null) {
     navigator.geolocation.clearWatch(C.watch); C.watch = null;
   }
-  $('cGpsBtn').textContent = S.gps === 'off' ? 'GPS 꺼짐' : 'GPS 켜짐';
-  $('cGpsBtn').classList.toggle('on', S.gps !== 'off');
+  const t = S.gps === 'off' ? 'GPS 꺼짐' : 'GPS 켜짐';
+  if ($('cGpsBtn').textContent !== t) { $('cGpsBtn').textContent = t; $('cGpsBtn').classList.toggle('on', S.gps !== 'off'); }
 }
 document.addEventListener('visibilitychange', gpsApply);
 
 function fmtKm(m) { return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
-/* 1초마다: 위치(데모면 달린 거리로) → 다음 업힐 → 알림 글줄 */
+/* 1초마다: 위치(데모면 달린 거리로) → 다음 업힐 → 알림 글줄 → 업힐이면 코스 쪽 저절로 */
 function courseTick() {
+  gpsApply();                                         // 데모·화면 꺼짐·설정에 맞춰 GPS 켜고 끔
   if (!C.route) { if (prev.climbOn) { prev.climbOn = false; document.body.classList.remove('climb-on'); } return; }
   if (demoTimer) {                                   // 데모: 데모로 달린 거리만큼 코스를 따라감
-    if (C.demo0 === null) C.demo0 = R.distKm * 1000;
+    if (C.demo0 === null) C.demo0 = R.distKm * 1000 - (C.pos || 0);
     C.pos = ((R.distKm * 1000 - C.demo0) % C.route.total + C.route.total) % C.route.total;
     C.onRoute = true; C.off = 0;
   } else {
     C.demo0 = null;
     if (Date.now() - C.fix > 15000) C.onRoute = false;
   }
-  gpsApply();                                         // 데모·화면 꺼짐·설정에 맞춰 GPS 켜고 끔
   const pos = C.pos;
   C.grade = C.onRoute && pos !== null ? Math.round(segGrade(pos)) : null;
   // 알림: 업힐 중이거나 1.5 km 안에 업힐이 있으면
-  let note = '', zone = '';
+  let note = '', zone = '', cl = null;
   if (C.onRoute && pos !== null) {
-    const cl = C.climbs.find(c => c.e > pos);
+    cl = C.climbs.find(c => c.e > pos) || null;
     if (cl && pos >= cl.s) {
       const left = cl.e - pos, up = Math.max(0, profEle(cl.e) - profEle(pos));
       note = `▲ 업힐 남은 ${fmtKm(left)} · 평균 ${cl.avg.toFixed(1)}% · ↑${Math.round(up)} m`;
@@ -921,67 +1028,98 @@ function courseTick() {
   if (prev.note !== note) { prev.note = note; $('climbNote').textContent = note; $('climbNote').dataset.z = zone; }
   const on = !!note;
   if (prev.climbOn !== on) { prev.climbOn = on; document.body.classList.toggle('climb-on', on); }
+  // 업힐 300 m 앞부터 끝날 때까지: 홈에서는 아래 시간·칼로리 대신 업힐 단면,
+  // 다른 쪽(속도·음악)에서는 코스 쪽을 저절로 보여 주고, 끝나면 원래 쪽으로
+  const near = !!cl && C.onRoute && pos >= cl.s - 300 && S.climbAuto !== 'off';
+  if (prev.inline !== near) {
+    prev.inline = near; document.body.classList.toggle('climb-inline', near);
+    if (!near) requestAnimationFrame(() => { fit($('clock')); fit($('kcal')); });
+  }
+  if (near) homeClimbDraw(cl);
+  if (S.climbAuto !== 'off' && !document.querySelector('.sheet.open')) {
+    if (near && !C.auto && C.skip !== cl && page !== 3 && page !== HOME) { C.auto = { back: page, climb: cl }; turnPage(-1, 3); }
+    else if (C.auto && (!C.onRoute || pos === null || pos > C.auto.climb.e + 50 || pos < C.auto.climb.s - 600)) {
+      const back = C.auto.back; C.auto = null;
+      if (page === 3) turnPage(1, back);
+    }
+  }
   if (page === 3) courseDraw();
 }
+/* 홈의 업힐 칸: 업힐 앞 200 m부터 끝 뒤 200 m까지 */
+function homeClimbDraw(cl) {
+  if (page !== HOME) return;
+  const t = C.route.total, a = Math.max(0, cl.s - 200), b = Math.min(t, cl.e + 200), pos = C.pos;
+  drawProf($('hProf'), $('t-climb'), a, b, { top: 34, bot: 30, inset: innerWidth * 0.04, noLabel: true });
+  const inC = pos >= cl.s;
+  const txt = inC ? `업힐 남은 ${fmtKm(cl.e - pos)} · 평균 ${cl.avg.toFixed(1)}% · ↑${Math.round(Math.max(0, profEle(cl.e) - profEle(pos)))} m`
+    : `${fmtKm(cl.s - pos)} 앞 업힐 · ${fmtKm(cl.len)} · 평균 ${cl.avg.toFixed(1)}%`;
+  if ($('hNote').textContent !== txt) { $('hNote').textContent = txt; $('hNote').dataset.z = gradeZone(cl.avg); }
+}
+/* 업힐 때문에 코스 쪽에 왔는데 사용자가 넘겨 버리면 이 업힐은 다시 끌고 오지 않음 */
+function courseLeft() { if (C.auto) { C.skip = C.auto.climb; C.auto = null; } }
 
-/* 코스 쪽 그리기: 높이 단면을 100 m마다 경사도 색으로, 지금 위치는 흰 선 */
+/* 코스 쪽 그리기: 높이 단면을 경사도 색으로 (부드럽게), 지금 위치는 흰 선 */
 function courseDraw(resize) {
   if (!C.route) return;
-  const cv = $('cProf'), box = $('cWrap'), dpr = devicePixelRatio || 1;
-  const W = box.clientWidth, H = box.clientHeight;
-  if (!W || !H) return;
-  if (resize || cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const x = cv.getContext('2d');
-  x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  x.clearRect(0, 0, W, H);
   const total = C.route.total, pos = C.pos;
   let a = 0, b = total;
   if (C.view === '5') { a = Math.max(0, (pos || 0) - 300); b = Math.min(total, a + 5000); a = Math.max(0, b - 5000); }
+  drawProf($('cProf'), $('cWrap'), a, b, { resize, top: 22, rel: C.view === '5' });
+  courseText();
+}
+/* 단면 그리기 (코스 쪽과 홈의 업힐 칸이 같이 씀): a~b m 구간 */
+function drawProf(cv, box, a, b, o) {
+  const dpr = devicePixelRatio || 1, W = box.clientWidth - (o.inset || 0), H = box.clientHeight, pos = C.pos;
+  if (W <= 0 || !H) return;
+  if (o.resize || cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, W, H);
   let lo = 1e9, hi = -1e9;
   for (let d = a; d <= b; d += 20) { const e = profEle(d); lo = Math.min(lo, e); hi = Math.max(hi, e); }
   if (hi - lo < 40) { const mid = (hi + lo) / 2; lo = mid - 20; hi = mid + 20; }
-  const top = 22, bot = 18, X = d => (d - a) / (b - a) * W, Y = e => top + (1 - (e - lo) / (hi - lo)) * (H - top - bot);
-  // 같은 색이 이어지는 구간끼리 한 덩어리로 색칠 (틈 없이)
-  const stepSeg = Math.max(100, Math.ceil((b - a) / W / 100) * 100), runs = [];
-  for (let d = Math.floor(a / 100) * 100; d < b; d += stepSeg) {
-    const z = gradeZone(segGrade(d)), d0 = Math.max(a, d), d1 = Math.min(b, d + stepSeg);
-    const r = runs[runs.length - 1];
-    if (r && r.z === z) r.d1 = d1; else runs.push({ z, d0, d1 });
+  const top = o.top, bot = o.bot || 18, X = d => (d - a) / (b - a) * W, Y = e => top + (1 - (e - lo) / (hi - lo)) * (H - top - bot);
+  // 1.5 px마다 세로 띠를 칠함 → 높이와 색이 부드럽게 이어짐
+  const px = 1.5;
+  for (let sx = 0; sx < W; sx += px) {
+    const d = a + (sx + px / 2) / W * (b - a);
+    x.fillStyle = ZONE_COLOR[gradeZone(viewGrade(d))];
+    const yy = Y(profEle(d));
+    x.fillRect(sx, yy, px + 0.6, H - bot - yy);
   }
-  const pxStep = (b - a) / W * 2;
-  for (const r of runs) {
-    x.fillStyle = ZONE_COLOR[r.z];
-    x.beginPath(); x.moveTo(X(r.d0) - 0.5, H - bot);
-    for (let t = r.d0; t < r.d1; t += pxStep) x.lineTo(X(t) - (t === r.d0 ? 0.5 : 0), Y(profEle(t)));
-    x.lineTo(X(r.d1) + 0.5, Y(profEle(r.d1))); x.lineTo(X(r.d1) + 0.5, H - bot); x.closePath(); x.fill();
-  }
-  // 업힐 시작·끝 표시
-  x.fillStyle = '#9a9a9a'; x.font = '12px system-ui, sans-serif'; x.textAlign = 'center';
-  for (const c of C.climbs) {
+  // 윗선
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5; x.beginPath();
+  for (let sx = 0; sx <= W; sx += 2) { const y = Y(profEle(a + sx / W * (b - a))); sx ? x.lineTo(sx, y) : x.moveTo(sx, y); }
+  x.stroke();
+  // 업힐 평균 경사 표시
+  x.fillStyle = '#bbb'; x.font = '12px system-ui, sans-serif'; x.textAlign = 'center';
+  for (const c of o.noLabel ? [] : C.climbs) {
     if (c.e < a || c.s > b) continue;
-    const cx = X(Math.max(a, (c.s + c.e) / 2)), cy = Y(profEle(Math.min(b, c.e))) - 6;
+    const cx = X(Math.max(a, Math.min(b, (c.s + c.e) / 2))), cy = Y(profEle(Math.min(b, c.e))) - 6;
     x.fillText(`${c.avg.toFixed(1)}%`, Math.min(W - 18, Math.max(18, cx)), Math.max(12, cy));
   }
   // 거리 눈금
   x.fillStyle = '#666'; x.textAlign = 'left';
-  const tick = (b - a) > 20000 ? 10000 : (b - a) > 8000 ? 2000 : 1000;
+  const tick = (b - a) > 20000 ? 10000 : (b - a) > 8000 ? 2000 : (b - a) > 2500 ? 1000 : 500;
+  if (tick === 500) o.dec = 1;
   for (let d = Math.ceil(a / tick) * tick; d <= b; d += tick) {
     x.fillRect(X(d), H - bot, 1, 4);
-    x.fillText(C.view === '5' && pos !== null ? `+${((d - pos) / 1000).toFixed(0)}` : `${d / 1000}`, X(d) + 2, H - 3);
+    x.fillText(o.rel && pos !== null ? `+${((d - pos) / 1000).toFixed(o.dec || 0)}` : `${(d / 1000).toFixed(o.dec || 0)}`, X(d) + 2, H - 3);
   }
   x.textAlign = 'right'; x.fillText(`${Math.round(hi)} m`, W - 2, 12); x.fillText(`${Math.round(lo)} m`, W - 2, H - bot - 3);
   // 지금 위치
-  if (pos !== null) {
+  if (pos !== null && pos >= a && pos <= b) {
     x.fillStyle = C.onRoute ? '#fff' : '#777';
     x.fillRect(X(pos) - 1, top - 8, 2, H - top - bot + 8);
   }
+}
+function courseText() {
+  const total = C.route.total, pos = C.pos;
   // 글자
-  const prog = pos === null ? `전체 ${(total / 1000).toFixed(1)} km`
+  $('cProg').textContent = pos === null ? `전체 ${(total / 1000).toFixed(1)} km`
     : `${(pos / 1000).toFixed(1)} / ${(total / 1000).toFixed(1)} km · 남은 ${((total - pos) / 1000).toFixed(1)} km`;
-  $('cProg').textContent = prog;
-  let gps = demoTimer ? '데모로 따라감' : S.gps === 'off' ? 'GPS 꺼짐' : C.gpsErr && Date.now() - C.fix > 15000 ? C.gpsErr
+  $('cGps').textContent = demoTimer ? '데모로 따라감' : S.gps === 'off' ? 'GPS 꺼짐' : C.gpsErr && Date.now() - C.fix > 15000 ? C.gpsErr
     : !C.fix ? 'GPS 찾는 중…' : !C.onRoute ? `코스 벗어남 ${Math.round(C.off)} m` : `GPS ±${Math.round(C.acc || 0)} m`;
-  $('cGps').textContent = gps;
   let html = '';
   const cl = pos === null ? C.climbs[0] : C.climbs.find(c => c.e > pos);
   if (!cl) html = `<div class="big">남은 업힐 없음</div>`;
@@ -996,27 +1134,56 @@ function courseDraw(resize) {
 }
 addEventListener('resize', () => { if (page === 3) courseDraw(true); });
 
-/* 버튼 */
+/* 코스 목록 */
+function libUI() {
+  $('cList').textContent = `코스 목록 (${C.lib.length})`;
+  $('course').classList.toggle('lib', C.lib.length > 0);
+  if (!C.route) $('cName').textContent = C.lib.length ? `코스 ${C.lib.length}개 저장됨` : '코스';
+  $('routeList').innerHTML = C.lib.length ? C.lib.map(r => `
+    <div class="song${r.id === C.id ? ' on' : ''}" data-id="${r.id}">
+      <span class="t">${r.name.replace(/[<&>]/g, '')}</span><span style="color:#666">${r.km.toFixed(1)} km</span>
+      <button class="x" data-act="use">보기</button><button class="x" data-act="del">지우기</button>
+    </div>`).join('') : '<div class="help">저장된 코스가 없어요.</div>';
+  $('cAuto').textContent = S.climbAuto === 'off' ? '업힐 자동 화면 꺼짐' : '업힐 자동 화면 켜짐';
+  $('cAuto').classList.toggle('on', S.climbAuto !== 'off');
+}
 $('cLoad').onclick = () => $('cFile').click();
 $('cFile').onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  try {
-    const data = parseGpx(await f.text(), f.name);
-    try { localStorage.setItem('bike-route', JSON.stringify(data)); } catch (_) { toast('코스가 너무 커서 저장은 못 했어요 (이번만 사용)'); }
-    courseSet(data);
-    toast(`코스를 불러왔어요 · ${(C.route.total / 1000).toFixed(1)} km · 업힐 ${C.climbs.length}개`);
-  } catch (err) { toast(err.message || '코스를 읽지 못했어요'); }
+  const files = [...e.target.files]; e.target.value = '';
+  let ok = 0, bad = [], lastId = null;
+  for (const f of files) {
+    try {
+      const data = parseGpx(await f.text(), f.name);
+      const rec = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), name: data.name, pts: data.pts };
+      await routeDo('readwrite', st => st.put(rec));
+      C.lib.push(libEntry(rec)); lastId = rec.id; ok++;
+    } catch (err) { bad.push(`${f.name}: ${err.message || '읽지 못함'}`); }
+  }
+  C.lib.sort((x, y) => x.name.localeCompare(y.name));
+  if (ok === 1 && !C.onRoute) courseSet(C.lib.find(r => r.id === lastId), false);
+  libUI(); gpsApply();
+  toast(ok ? `코스 ${ok}개를 저장했어요${bad.length ? ` · ${bad.length}개는 못 읽음` : ''} · 그 길에 가면 저절로 골라요` : (bad[0] || '코스를 읽지 못했어요'));
 };
-$('cClear').onclick = () => {
-  if (!confirm('코스를 지울까요?')) return;
-  localStorage.removeItem('bike-route');
-  C.route = null; C.climbs = []; C.pos = null; C.onRoute = false;
-  gpsApply();
-  $('course').classList.remove('has'); $('cName').textContent = '코스'; $('cGps').textContent = '';
-  courseTick();
+$('cList').onclick = () => $('routeSheet').classList.add('open');
+$('routeClose').onclick = () => $('routeSheet').classList.remove('open');
+$('routeAdd').onclick = () => $('cFile').click();
+$('routeList').onclick = async (e) => {
+  const btn = e.target.closest('button'), row = e.target.closest('.song');
+  if (!btn || !row) return;
+  const r = C.lib.find(x => x.id === row.dataset.id); if (!r) return;
+  if (btn.dataset.act === 'use') { courseSet(r, false); $('routeSheet').classList.remove('open'); if (C.la !== null) courseLocate(C.la, C.lo); courseDraw(true); }
+  else if (confirm(`"${r.name}" 코스를 지울까요?`)) {
+    await routeDo('readwrite', st => st.delete(r.id));
+    C.lib = C.lib.filter(x => x !== r);
+    if (C.id === r.id) {
+      C.route = null; C.id = null; C.climbs = []; C.pos = null; C.onRoute = false; localStorage.removeItem('bike-route-cur');
+      $('course').classList.remove('has'); $('cGps').textContent = '';
+    }
+    libUI(); gpsApply(); courseTick();
+  }
 };
 $('cGpsBtn').onclick = () => { S.gps = S.gps === 'off' ? 'on' : 'off'; save(); gpsApply(); courseDraw(); };
+$('cAuto').onclick = () => { S.climbAuto = S.climbAuto === 'off' ? 'on' : 'off'; save(); libUI(); };
 $('cView').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   C.view = b.dataset.v;
@@ -1459,7 +1626,7 @@ function placePages(dx = 0, dir = 0) {
 function setPage(p) {
   page = p;
   document.body.dataset.page = p;
-  if (p === 3) courseDraw(true);
+  if (p === 3) courseDraw(true); else courseLeft();
   document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i === p));
   if (p !== HOME) $('bar').classList.add('hide');
 }
@@ -1884,11 +2051,11 @@ window.__back = () => {
   return false;
 };
 
-/* 저장해 둔 코스 다시 불러오기 */
-try { const saved = JSON.parse(localStorage.getItem('bike-route') || 'null'); if (saved && saved.pts) courseSet(saved); } catch (_) {}
+/* 저장해 둔 코스들 불러오기 */
+libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v39';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v41';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
