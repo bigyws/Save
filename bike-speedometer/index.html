@@ -43,7 +43,7 @@
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .u { font-size: min(4.8vw, 2.9vh); margin-top: .6vh; color: var(--dim); font-weight: 400; }
   /* 숫자는 위아래로 늘림 (가로 폭은 그대로) */
-  .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); }
+  .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); transform-origin: right center; }
   .off .v, .off .v .u { color: #3a3a3a; }
   .ic .fill { fill: currentColor; stroke: none; }
 
@@ -552,7 +552,6 @@ function put(id, text) {
   if (id[0] === 'm' && el.closest('#minline')) fitLine();
   if (MIRROR[id]) $(MIRROR[id]).textContent = text;
   if (el.classList.contains('n')) fit(el);
-  if (id === 'clock' || id === 'kcal') pairFit();
 }
 // 왼쪽 쪽 아래 글씨: 처음의 250% 크기. 폭이 모자라면 한 줄에 들어갈 만큼만 줄임
 function fitLine() {
@@ -562,29 +561,26 @@ function fitLine() {
   if (w > max && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * max / w + 'px';
 }
 addEventListener('resize', () => fitLine());
-// 아래쪽 시계와 칼로리 숫자는 늘 같은 크기로. 칼로리는 1~3자리여도 네 자리(1000)일 때 크기로 고정
-function pairFit() {
-  const a = $('clock'), b = $('kcal'), real = b.textContent;
-  fit(a);
-  b.textContent = '0'.repeat(Math.max(4, real.length));   // 네 자리 기준으로 크기를 잼
-  fit(b);
-  b.textContent = real;
-  const fs = Math.min(parseFloat(getComputedStyle(a).fontSize), parseFloat(getComputedStyle(b).fontSize)) + 'px';
-  a.style.fontSize = fs; b.style.fontSize = fs;
-}
 function cls(id, off) { const k = id + ':off'; if (prev[k] !== off) { prev[k] = off; $(id).classList.toggle('off', off); } }
-// 숫자가 칸보다 넓으면 그 숫자만 줄임 (숫자가 바뀔 때만 계산)
+// 모든 칸 숫자는 같은 크기: 세 자리(파워·심박)가 칸에 꼭 맞는 크기.
+// 시계(12:48)·칼로리(1234)처럼 더 길면 글씨 높이는 그대로 두고 옆으로만 좁힘
 function fit(n) {
-  n.style.fontSize = '';
+  n.style.fontSize = ''; n.style.transform = ''; n.style.marginLeft = '';
   const v = n.parentElement, cs = getComputedStyle(v);
   const side = v.querySelector('.side');
-  let room = v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-    - (side ? side.offsetWidth + parseFloat(cs.columnGap || 0) : 0);
-  room *= 0.9; // 칸 양옆에 조금 여유
-  const w = n.offsetWidth;
-  if (w > room) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * room / w) + 'px';
+  const room = (v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    - (side ? side.offsetWidth + parseFloat(cs.columnGap || 0) : 0)) * 0.9;
+  const text = n.textContent, fs = parseFloat(getComputedStyle(n).fontSize);
+  n.textContent = '000'; const w3 = n.offsetWidth; n.textContent = text;
+  let size = Math.min(fs, fs * room / w3);
+  n.style.fontSize = size + 'px';
+  let w = n.offsetWidth, sx = room / w;
+  if (sx >= 1) return;
+  if (sx < 0.66) { size *= sx / 0.66; n.style.fontSize = size + 'px'; w = n.offsetWidth; sx = Math.min(1, room / w); }
+  n.style.transform = `scale(${sx}, 1.4)`;
+  n.style.marginLeft = -(w * (1 - sx)) + 'px';
 }
-addEventListener('resize', () => { document.querySelectorAll('.tile .n').forEach(fit); pairFit(); });
+addEventListener('resize', () => { document.querySelectorAll('.tile .n').forEach(fit); });
 function fmtTime(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
