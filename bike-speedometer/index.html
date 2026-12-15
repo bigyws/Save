@@ -734,7 +734,7 @@ const C = {
   seg: [],              // 100 m 구간 경사도(%)
   climbs: [],           // { s, e (m), len, gain, avg }
   pos: null, idx: 0, onRoute: false, off: 0, grade: null, hist: [],
-  fix: 0, acc: null, watch: null, demo0: null, lastPick: 0, la: null, lo: null,
+  fix: 0, acc: null, watch: null, demo0: null, lastPick: 0, la: null, lo: null, inClimb: null,
   peek: 0,              // ON을 누르면 이 시각까지 업힐 단면을 잠깐 보여 줌
 };
 const toRad = Math.PI / 180;
@@ -856,7 +856,7 @@ function courseSet(entry, rev) {
     i = last + 1;
   }
   C.climbs = climbs;
-  C.idx = 0; C.pos = null; C.onRoute = false; C.demo0 = null; C.hist = [];
+  C.idx = 0; C.pos = null; C.onRoute = false; C.demo0 = null; C.hist = []; C.inClimb = null;
   gpsApply();
   libUI();
 }
@@ -952,6 +952,15 @@ function courseTick() {
   C.grade = live ? Math.round(segGrade(pos)) : null;
   const cl = live ? C.climbs.find(c => c.e > pos) || null : null;
   const near = !!cl && pos >= cl.s - 300;
+  // 업힐이 끝나면 저절로 OFF (GPS 끔). 다음 업힐이 1 km 안에 바로 있으면 켜 둠. 데모에서는 안 끔
+  if (near) C.inClimb = cl;
+  else if (C.inClimb && live && pos > C.inClimb.e) {
+    C.inClimb = null;
+    if (!demoTimer && upOn() && !(cl && cl.s - pos < 1000)) {
+      S.gps = 'off'; save(); gpsApply(); upUI();
+      toast('업힐 끝 · 업힐 OFF (GPS 껐어요)');
+    }
+  }
   const peek = Date.now() < C.peek;
   const show = near || peek;
   if (prev.inline !== show) {
@@ -1947,7 +1956,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v42';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v43';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
