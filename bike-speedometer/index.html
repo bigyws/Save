@@ -985,7 +985,7 @@ function startDemo() {
     c.setUint8(0, 3); c.setUint32(1, Math.floor(wr), true); c.setUint16(5, evt(wr, wps), true);
     c.setUint16(7, Math.floor(cr) % 65536, true); c.setUint16(9, evt(cr, cps), true);
     parseCSC(fake, c);
-    const p = new DataView(new ArrayBuffer(4)); p.setUint16(0, 0, true); p.setInt16(2, Math.round(210 + 40 * Math.sin(k / 7)), true);
+    const p = new DataView(new ArrayBuffer(4)); p.setUint16(0, 0, true); p.setInt16(2, Math.round(190 - 110 * Math.cos(k * Math.PI / 30)), true);   // 80~300W를 1분에 한 번 오르내림 (색 구간 미리 보기)
     parseCPM(fake, p);
     const h = new DataView(new ArrayBuffer(2)); h.setUint8(0, 0); h.setUint8(1, Math.round(142 + 6 * Math.sin(k / 20)));
     parseHR(h);
