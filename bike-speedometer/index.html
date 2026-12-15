@@ -562,7 +562,7 @@ function fitLine() {
 }
 addEventListener('resize', () => fitLine());
 function cls(id, off) { const k = id + ':off'; if (prev[k] !== off) { prev[k] = off; $(id).classList.toggle('off', off); } }
-// 모든 칸 숫자는 같은 크기: 세 자리(파워·심박)가 칸에 꼭 맞는 크기.
+// 모든 칸 숫자는 같은 크기: 세 자리(파워·심박)가 칸에 꼭 맞는 크기의 120%.
 // 시계(12:48)·칼로리(1234)처럼 더 길면 글씨 높이는 그대로 두고 옆으로만 좁힘
 function fit(n) {
   n.style.fontSize = ''; n.style.transform = ''; n.style.marginLeft = '';
@@ -572,11 +572,11 @@ function fit(n) {
     - (side ? side.offsetWidth + parseFloat(cs.columnGap || 0) : 0)) * 0.9;
   const text = n.textContent, fs = parseFloat(getComputedStyle(n).fontSize);
   n.textContent = '000'; const w3 = n.offsetWidth; n.textContent = text;
-  let size = Math.min(fs, fs * room / w3);
+  let size = Math.min(fs, fs * room / w3) * 1.2;   // 칸에 꼭 맞는 크기의 120%
   n.style.fontSize = size + 'px';
   let w = n.offsetWidth, sx = room / w;
   if (sx >= 1) return;
-  if (sx < 0.66) { size *= sx / 0.66; n.style.fontSize = size + 'px'; w = n.offsetWidth; sx = Math.min(1, room / w); }
+  if (sx < 0.55) { size *= sx / 0.55; n.style.fontSize = size + 'px'; w = n.offsetWidth; sx = Math.min(1, room / w); }
   n.style.transform = `scale(${sx}, 1.4)`;
   n.style.marginLeft = -(w * (1 - sx)) + 'px';
 }
