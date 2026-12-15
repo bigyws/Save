@@ -1,28 +1,19 @@
 package io.github.bigyws.bikespeedo;
 
 import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
-import android.media.MediaMetadata;
-import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
 
-import org.json.JSONObject;
-
-import java.util.List;
-
 /**
- * 폰의 음악 앱(삼성 뮤직 등)을 리모컨처럼 조종.
- *  - 재생·다음 곡·이전 곡·정지: 이어폰 버튼과 같은 "미디어 버튼" 신호를 보냄 (권한 필요 없음)
+ * 폰의 음악 앱(삼성 뮤직 등)을 리모컨처럼 조종. 특별한 권한이 필요 없음.
+ *  - 재생·다음 곡·이전 곡·정지: 이어폰 버튼과 같은 "미디어 버튼" 신호를 보냄
  *  - 볼륨: 폰의 음악 볼륨을 직접 올리고 내림
- *  - 곡 제목: 사용자가 "알림 접근"을 허용했을 때만 지금 재생 중인 곡 정보를 읽음
+ *  - 지금 음악이 나오는지(재생 중인지)만 알 수 있음. 곡 제목은 알림 접근 권한이 있어야 해서 쓰지 않음
+ *    (그 권한을 넣으면 Google Play 프로텍트가 인터넷에서 받은 앱의 설치를 막음)
  */
 class Music {
     private final Activity a;
@@ -36,18 +27,6 @@ class Music {
     /** code: 85 재생/일시정지, 86 정지, 87 다음, 88 이전 */
     @JavascriptInterface
     public void key(int code) {
-        MediaController mc = active();
-        if (mc != null) {                         // 알림 접근이 있으면 그 앱에 직접 보냄 (더 확실)
-            MediaController.TransportControls t = mc.getTransportControls();
-            PlaybackState st = mc.getPlaybackState();
-            boolean playing = st != null && st.getState() == PlaybackState.STATE_PLAYING;
-            switch (code) {
-                case 85: if (playing) t.pause(); else t.play(); return;
-                case 86: t.stop(); return;
-                case 87: t.skipToNext(); return;
-                case 88: t.skipToPrevious(); return;
-            }
-        }
         long now = SystemClock.uptimeMillis();
         am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
         am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
@@ -64,41 +43,22 @@ class Music {
         return am.getStreamVolume(AudioManager.STREAM_MUSIC) + "," + am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
     }
 
-    /** 지금 곡: {"title","artist","playing","app"}. 알림 접근이 없거나 재생 중인 앱이 없으면 빈 문자열 */
+    /** 지금 폰에서 음악이 나오고 있는지 */
     @JavascriptInterface
-    public String now() {
-        MediaController mc = active();
-        if (mc == null) return "";
-        try {
-            JSONObject o = new JSONObject();
-            MediaMetadata md = mc.getMetadata();
-            if (md != null) {
-                o.put("title", md.getString(MediaMetadata.METADATA_KEY_TITLE));
-                o.put("artist", md.getString(MediaMetadata.METADATA_KEY_ARTIST));
-            }
-            PlaybackState st = mc.getPlaybackState();
-            o.put("playing", st != null && st.getState() == PlaybackState.STATE_PLAYING);
-            o.put("app", mc.getPackageName());
-            return o.toString();
-        } catch (Exception e) {
-            return "";
-        }
-    }
+    public boolean playing() { return am.isMusicActive(); }
+
+    /** 곡 제목은 알 수 없음 (위 설명) */
+    @JavascriptInterface
+    public String now() { return ""; }
 
     @JavascriptInterface
-    public boolean hasAccess() {
-        String s = Settings.Secure.getString(a.getContentResolver(), "enabled_notification_listeners");
-        return s != null && s.contains(a.getPackageName());
-    }
+    public boolean hasAccess() { return false; }
 
-    /** 알림 접근 허용 화면 열기 (곡 제목을 보려면) */
     @JavascriptInterface
-    public void openAccess() {
-        a.runOnUiThread(() -> {
-            try { a.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
-            catch (Exception e) { a.startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-        });
-    }
+    public boolean canTitle() { return false; }
+
+    @JavascriptInterface
+    public void openAccess() { }
 
     /** 삼성 뮤직(없으면 폰의 기본 음악 앱) 열기 */
     @JavascriptInterface
@@ -108,20 +68,5 @@ class Music {
             if (i == null) i = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC);
             try { a.startActivity(i); } catch (Exception ignored) { }
         });
-    }
-
-    /** 지금 소리를 내는(또는 가장 최근의) 음악 앱. 알림 접근이 있어야 알 수 있음 */
-    private MediaController active() {
-        if (!hasAccess()) return null;
-        try {
-            MediaSessionManager msm = (MediaSessionManager) a.getSystemService(Context.MEDIA_SESSION_SERVICE);
-            List<MediaController> list = msm.getActiveSessions(new ComponentName(a, NotifListener.class));
-            for (MediaController m : list) {
-                PlaybackState st = m.getPlaybackState();
-                if (st != null && st.getState() == PlaybackState.STATE_PLAYING && !m.getPackageName().equals(a.getPackageName())) return m;
-            }
-            for (MediaController m : list) if (!m.getPackageName().equals(a.getPackageName())) return m;
-        } catch (Exception ignored) { }
-        return null;
     }
 }
