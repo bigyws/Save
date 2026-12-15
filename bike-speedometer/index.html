@@ -303,7 +303,7 @@
     <div class="seg" id="segMusic">
       <button data-v="phone">폰 음악 앱 조종</button><button data-v="app">이 앱에 저장한 곡</button>
     </div></div>
-  <div class="help">· <b>폰 음악 앱 조종</b>: 삼성 뮤직 등 폰에서 쓰던 음악 앱을 그대로 써요. 음악 페이지의 버튼이 리모컨처럼 재생·다음 곡·이전 곡·볼륨을 조종해요. 곡 제목을 보려면 한 번 "알림 접근"을 허용해 주세요 (알림 내용은 읽지 않아요).<br>· <b>이 앱에 저장한 곡</b>: 예전처럼 10곡까지 골라 이 앱 안에서 재생해요.</div>
+  <div class="help">· <b>폰 음악 앱 조종</b>: 삼성 뮤직 등 폰에서 쓰던 음악 앱을 그대로 써요. 음악 페이지의 버튼이 리모컨처럼 재생·다음 곡·이전 곡·볼륨을 조종해요. 곡 제목은 보이지 않고, 재생 중인지만 보여요.<br>· <b>이 앱에 저장한 곡</b>: 예전처럼 10곡까지 골라 이 앱 안에서 재생해요.</div>
 
   <h3>칼로리 계산</h3>
   <div class="row">
@@ -1236,10 +1236,11 @@ if (PHONE) {
       const t = [info.title, info.artist].filter(Boolean).join(' - ') || '제목 없음';
       el.textContent = '♪ ' + t; el.classList.remove('tap');
       guessPlaying = !!info.playing;
-    } else if (!M.hasAccess()) {
-      el.textContent = '♪ 폰 음악 앱을 조종해요 · 곡 제목 보기: 여기를 눌러 허용'; el.classList.add('tap');
     } else {
-      el.textContent = '♪ 음악 앱에서 곡을 틀어 주세요'; el.classList.remove('tap');
+      // 곡 제목은 알 수 없어서(권한 문제) 재생 중인지만 보여 줌
+      if (typeof M.playing === 'function') guessPlaying = M.playing();
+      el.textContent = guessPlaying ? '♪ 폰 음악 앱에서 재생 중' : '♪ 폰 음악 앱을 조종해요 · "음악 앱 열기"에서 곡을 골라 주세요';
+      el.classList.remove('tap');
     }
     $('mPlayIc').innerHTML = guessPlaying ? ICON_PAUSE : ICON_PLAY;
   }
@@ -1252,7 +1253,6 @@ if (PHONE) {
   $('mVolDn').onclick = () => showVol(M.volume(-1));
   $('mList').textContent = '음악 앱 열기';
   $('mList').onclick = () => M.openApp();
-  $('song').onclick = () => { if (!M.hasAccess()) M.openAccess(); };
   showVol(M.volume(0));
   nowShow();
   setInterval(() => { nowShow(); showVol(M.volume(0)); }, 2000);

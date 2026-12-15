@@ -28,15 +28,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- 지금 재생 중인 곡 제목을 보려고 (알림 내용은 읽지 않음). 사용자가 설정에서 허용해야 동작 -->
-        <service
-            android:name=".NotifListener"
-            android:exported="true"
-            android:label="자전거속도계 (곡 제목 보기)"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
     </application>
 </manifest>
