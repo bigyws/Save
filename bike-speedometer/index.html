@@ -35,9 +35,10 @@
   .tile { display: flex; flex-direction: column; justify-content: center; align-items: center; border-top: 1px solid var(--line); min-height: 0; min-width: 0; overflow: hidden; }
   .tile:nth-child(odd) { border-right: 1px solid var(--line); }
   /* 왼쪽: 그림과 그 아래 단위 / 오른쪽: 큰 숫자 */
-  .tile .v { display: flex; align-items: center; justify-content: center; gap: 2.5vw; width: 100%; padding: 0 2vw;
+  /* 그림은 칸 왼쪽 같은 자리, 숫자는 칸 오른쪽 끝에 맞춤 → 위아래 칸끼리 줄이 맞음 */
+  .tile .v { display: flex; align-items: center; justify-content: space-between; gap: 2.5vw; width: 100%; padding: 0 5vw 0 3vw;
     line-height: 1; white-space: nowrap; }
-  .side { display: flex; flex-direction: column; align-items: center; flex: none; }
+  .side { display: flex; flex-direction: column; align-items: center; flex: none; width: min(12vw, 7.5vh); }
   .ic { width: min(9vw, 5.5vh); height: min(9vw, 5.5vh); fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .u { font-size: min(4.8vw, 2.9vh); margin-top: .6vh; color: var(--dim); font-weight: 400; }
@@ -91,6 +92,8 @@
     .tile .n { font-size: min(10vw, 17vh); }
     .ic { width: min(4vw, 7vh); height: min(4vw, 7vh); }
     .u { font-size: min(2.3vw, 4vh); }
+    .side { width: min(5.5vw, 9.5vh); }
+    .tile .v { padding: 0 2.5vw 0 1.5vw; }
     #mSpd { font-size: min(30vw, 56vh); }
     #minline { font-size: min(5vw, 9vh); padding-bottom: 7vh; }
   }
