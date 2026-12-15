@@ -1542,6 +1542,21 @@ window.__back = () => {
   return false;
 };
 
+/* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
+const APP_VER = 'bike-speedo-v38';   // sw.js 의 CACHE 와 같게
+function checkUpdate() {
+  if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
+  fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const m = t.match(/bike-speedo-v\d+/);
+    if (!m || m[0] === APP_VER || sessionStorage.getItem('reloadedFor') === m[0]) return;
+    sessionStorage.setItem('reloadedFor', m[0]);
+    saveRide();
+    location.reload();
+  }).catch(() => {});
+}
+setTimeout(checkUpdate, 2500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkUpdate, 1500); });
+
 /* ───────── 오프라인에서도 열리게 ───────── */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 

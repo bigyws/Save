@@ -1,5 +1,5 @@
 // 자전거 속도계: 한 번 열면 인터넷 없이도 열리도록 저장
-const CACHE = 'bike-speedo-v37';
+const CACHE = 'bike-speedo-v38';
 const FILES = ['./', './index.html', './native.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -12,7 +12,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(fetch(req).then((res) => {
+  // 폰 브라우저 저장본(HTTP 캐시)을 건너뛰고 서버에 새 버전이 있는지 꼭 확인
+  e.respondWith(fetch(req.url, { cache: 'no-cache' }).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html'))));
