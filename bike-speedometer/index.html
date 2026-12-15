@@ -35,21 +35,23 @@
   .tile { display: flex; flex-direction: column; justify-content: center; align-items: center; border-top: 1px solid var(--line); min-height: 0; min-width: 0; overflow: hidden; }
   .tile:nth-child(odd) { border-right: 1px solid var(--line); }
   /* 왼쪽: 그림과 그 아래 단위 / 오른쪽: 큰 숫자 */
-  .tile .v { display: flex; align-items: center; justify-content: center; gap: 2.5vw; width: 100%; padding: 0 2vw;
+  /* 그림은 칸 왼쪽 같은 자리, 숫자는 칸 오른쪽 끝에 맞춤 → 위아래 칸끼리 줄이 맞음 */
+  .tile .v { display: flex; align-items: center; justify-content: space-between; gap: 2.5vw; width: 100%; padding: 0 5vw 0 3vw;
     line-height: 1; white-space: nowrap; }
-  .side { display: flex; flex-direction: column; align-items: center; flex: none; }
+  .side { display: flex; flex-direction: column; align-items: center; flex: none; width: min(12vw, 7.5vh); }
   .ic { width: min(9vw, 5.5vh); height: min(9vw, 5.5vh); fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .u { font-size: min(4.8vw, 2.9vh); margin-top: .6vh; color: var(--dim); font-weight: 400; }
   /* 숫자는 위아래로 늘림 (가로 폭은 그대로) */
-  .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); }
+  .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); transform-origin: right center; }
   .off .v, .off .v .u { color: #3a3a3a; }
   .ic .fill { fill: currentColor; stroke: none; }
 
   /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
-  #radar { display: none; position: absolute; z-index: 2; left: env(safe-area-inset-left); top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
+  #radar { display: none; position: fixed; z-index: 3; left: env(safe-area-inset-left); top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
     width: var(--rw); flex-direction: column; align-items: center; }
   body.radar-on #radar { display: flex; }
+  body[data-page="2"] #radar { display: none; }
   body.radar-on #dash { padding-left: calc(var(--rw) + env(safe-area-inset-left)); }
   :root { --rw: max(30px, 9vw); }
   #rBike { width: 70%; flex: none; margin-top: 4px; fill: none; stroke: var(--dim); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -65,12 +67,21 @@
   .car.near { background: #ff3b2e; }
   @media (orientation: landscape) { :root { --rw: max(30px, 5vw); } #rNear { font-size: max(12px, 2vw); } .car { height: max(12px, 2.4vw); margin-top: calc(max(12px, 2.4vw) / -2); } }
 
-  /* 초절전 화면: 속도와 한 줄만 */
-  body[data-layout="min"] .grid { display: none; }
-  body[data-layout="min"] .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  body[data-layout="min"] #spd { font-size: min(44vw, 40vh); }
-  #minline { display: none; text-align: center; font-size: min(5vw, 3.6vh); padding-left: 8px; padding-right: 8px; color: var(--dim); padding-bottom: 4vh; }
-  body[data-layout="min"] #minline { display: block; }
+  /* 왼쪽 쪽: 속도와 한 줄만 (초절전 화면) */
+  #mini { display: flex; flex-direction: column; height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  body.radar-on #mini { padding-left: calc(var(--rw) + env(safe-area-inset-left)); }
+  #mini .speed { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 8vh; }
+  #mSpd { font-size: min(44vw, 40vh); letter-spacing: -0.03em; }
+  #mSpdDec { font-size: min(14vw, 12vh); }
+  /* 아래 글씨: 처음보다 250% 크게, 두 줄로 */
+  /* 그림 + 숫자 2×2, 위아래 칸 맞춤 */
+  #minline { display: grid; grid-template-columns: max-content max-content; justify-content: center; column-gap: .7em; row-gap: .1em;
+    font-size: min(12.5vw, 9vh); line-height: 1.15; padding: 0 8px 5vh; color: var(--dim); }
+  #minline .mc { display: flex; align-items: center; gap: .2em; white-space: nowrap; }
+  #minline .num { flex: 1; min-width: 2ch; text-align: right; }   /* 칸 폭을 위아래가 같이 씀 → 숫자 끝이 맞음 */
+  #minline .mc:nth-child(odd) .num { min-width: 3ch; }
+  .mi { width: .8em; height: .8em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   @media (orientation: landscape) {
     #dash { flex-direction: row; flex-wrap: wrap; }
@@ -81,7 +92,10 @@
     .tile .n { font-size: min(10vw, 17vh); }
     .ic { width: min(4vw, 7vh); height: min(4vw, 7vh); }
     .u { font-size: min(2.3vw, 4vh); }
-    #minline { width: 100%; }
+    .side { width: min(5.5vw, 9.5vh); }
+    .tile .v { padding: 0 2.5vw 0 1.5vw; }
+    #mSpd { font-size: min(30vw, 56vh); }
+    #minline { font-size: min(5vw, 9vh); padding-bottom: 7vh; }
   }
 
   /* 아래 버튼: 몇 초 뒤 자동으로 숨김 (켜진 픽셀 줄이기) */
@@ -174,14 +188,34 @@
   }
 </style>
 </head>
-<body data-theme="gray" data-layout="full" data-weight="normal">
-<div id="pages">
-<div id="dash">
+<body data-theme="gray" data-weight="normal" data-page="1">
   <div id="radar">
     <svg id="rBike" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-7h6l3 7M9.5 9l3 7h-7M15 6.5h2.5"/></svg>
     <div id="rNear" class="num"></div>
     <div id="rTrack"></div>
   </div>
+<div id="pages">
+<!-- 왼쪽 쪽: 속도와 한 줄 -->
+<div id="mini">
+  <div class="top">
+    <span id="mDist" class="num">0.00 km</span>
+    <span id="mState"></span>
+    <span id="mBatt"></span>
+  </div>
+  <div class="speed">
+    <div><span id="mSpd" class="num">0</span><span id="mSpdDec" class="num">.0</span></div>
+    <span class="unit">km/h</span>
+  </div>
+  <div id="minline">
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="num" id="mW">--</span></div>
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="num" id="mRpm">--</span></div>
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="num" id="mHr">--</span></div>
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M2.5 19.5h19V7z"/><path d="M15 19.5v-3.5"/></svg><span class="num" id="mGr">--</span></div>
+  </div>
+</div>
+
+<!-- 가운데 쪽(홈) -->
+<div id="dash">
   <div class="top">
     <span id="topDist" class="num">0.00 km</span>
     <span id="state"></span>
@@ -199,7 +233,6 @@
     <div class="tile" id="t-clock"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="u" id="ampm">AM</span></span><span class="n num" id="clock">--:--</span></div></div>
     <div class="tile" id="t-kcal"><div class="v"><span class="side"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21.5c-4 0-6.5-2.7-6.5-6.3 0-3.8 3-5.6 3.6-9.7 2.4 1.4 3.6 3.6 3.6 5.6 1-.8 1.6-2 1.7-3.4 2.3 1.9 4.1 4.6 4.1 7.5 0 3.6-2.5 6.3-6.5 6.3z"/></svg><span class="u">kcal</span></span><span class="n num" id="kcal">0</span></div></div>
   </div>
-  <div id="minline" class="num"></div>
 </div>
 
 <!-- 2쪽: 위 음악, 아래 벨 -->
@@ -232,7 +265,7 @@
   </div>
 </section>
 </div>
-<div id="dots"><i class="on"></i><i></i></div>
+<div id="dots"><i></i><i class="on"></i><i></i></div>
 
 <div id="bar">
   <button class="btn main" id="btnConnect">센서 연결</button>
@@ -320,10 +353,6 @@
   <div class="row"><label>숫자 굵기</label>
     <div class="seg" id="segWeight">
       <button data-v="thin">가늘게</button><button data-v="normal">보통</button><button data-v="bold">굵게</button>
-    </div></div>
-  <div class="row"><label>화면 구성</label>
-    <div class="seg" id="segLayout">
-      <button data-v="full">전체</button><button data-v="min">초절전 (속도만)</button>
     </div></div>
   <div class="row"><label>파워 표시</label>
     <div class="seg" id="segPower">
@@ -422,11 +451,9 @@ function bindSeg(id, key, apply) {
 function applyLook() {
   document.body.dataset.theme = S.theme;
   document.body.dataset.weight = S.weight;
-  document.body.dataset.layout = S.layout;
   }
 bindSeg('segTheme', 'theme', applyLook);
 bindSeg('segWeight', 'weight', applyLook);
-bindSeg('segLayout', 'layout', applyLook);
 bindSeg('segPower', 'powerAvg', applyLook);
 bindSeg('segRadarSnd', 'radarSnd', () => {});
 bindSeg('segBright', 'bright', () => applyBright());
@@ -517,35 +544,43 @@ function parseHR(dv) {
 /* ───────── 화면 그리기: 1초에 한 번만 ───────── */
 let lastTick = Date.now();
 const prev = {};
+const MIRROR = { spd: 'mSpd', spdDec: 'mSpdDec', topDist: 'mDist', state: 'mState', batt: 'mBatt' };   // 왼쪽 쪽에도 같이
 function put(id, text) {
   if (prev[id] === text) return;
-  prev[id] = text; const el = $(id); el.textContent = text;
+  prev[id] = text; const el = $(id);
+  el.textContent = text;
+  if (id[0] === 'm' && el.closest('#minline')) fitLine();
+  if (MIRROR[id]) $(MIRROR[id]).textContent = text;
   if (el.classList.contains('n')) fit(el);
-  if (id === 'clock' || id === 'kcal') pairFit();
 }
-// 아래쪽 시계와 칼로리 숫자는 늘 같은 크기로. 칼로리는 1~3자리여도 네 자리(1000)일 때 크기로 고정
-function pairFit() {
-  const a = $('clock'), b = $('kcal'), real = b.textContent;
-  fit(a);
-  b.textContent = '0'.repeat(Math.max(4, real.length));   // 네 자리 기준으로 크기를 잼
-  fit(b);
-  b.textContent = real;
-  const fs = Math.min(parseFloat(getComputedStyle(a).fontSize), parseFloat(getComputedStyle(b).fontSize)) + 'px';
-  a.style.fontSize = fs; b.style.fontSize = fs;
+// 왼쪽 쪽 아래 글씨: 처음의 250% 크기. 폭이 모자라면 한 줄에 들어갈 만큼만 줄임
+function fitLine() {
+  const el = $('minline');
+  el.style.fontSize = '';
+  const max = el.clientWidth - 16, w = el.scrollWidth > el.clientWidth ? el.scrollWidth : [...el.children].reduce((a, c, i) => i % 2 ? a : Math.max(a, c.offsetWidth + c.nextElementSibling.offsetWidth), 0) * 1.12;
+  if (w > max && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * max / w + 'px';
 }
+addEventListener('resize', () => fitLine());
 function cls(id, off) { const k = id + ':off'; if (prev[k] !== off) { prev[k] = off; $(id).classList.toggle('off', off); } }
-// 숫자가 칸보다 넓으면 그 숫자만 줄임 (숫자가 바뀔 때만 계산)
+// 모든 칸 숫자는 같은 크기: 세 자리(파워·심박)가 칸에 꼭 맞는 크기의 130%.
+// 시계(12:48)·칼로리(1234)처럼 더 길면 글씨 높이는 그대로 두고 옆으로만 좁힘
 function fit(n) {
-  n.style.fontSize = '';
+  n.style.fontSize = ''; n.style.transform = ''; n.style.marginLeft = '';
   const v = n.parentElement, cs = getComputedStyle(v);
   const side = v.querySelector('.side');
-  let room = v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-    - (side ? side.offsetWidth + parseFloat(cs.columnGap || 0) : 0);
-  room *= 0.9; // 칸 양옆에 조금 여유
-  const w = n.offsetWidth;
-  if (w > room) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * room / w) + 'px';
+  const room = (v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    - (side ? side.offsetWidth + parseFloat(cs.columnGap || 0) : 0)) * 0.9;
+  const text = n.textContent, fs = parseFloat(getComputedStyle(n).fontSize);
+  n.textContent = '000'; const w3 = n.offsetWidth; n.textContent = text;
+  let size = Math.min(fs, fs * room / w3) * 1.3;   // 칸에 꼭 맞는 크기의 130%
+  n.style.fontSize = size + 'px';
+  let w = n.offsetWidth, sx = room / w;
+  if (sx >= 1) return;
+  if (sx < 0.5) { size *= sx / 0.5; n.style.fontSize = size + 'px'; w = n.offsetWidth; sx = Math.min(1, room / w); }
+  n.style.transform = `scale(${sx}, 1.4)`;
+  n.style.marginLeft = -(w * (1 - sx)) + 'px';
 }
-addEventListener('resize', () => { document.querySelectorAll('.tile .n').forEach(fit); pairFit(); });
+addEventListener('resize', () => { document.querySelectorAll('.tile .n').forEach(fit); });
 function fmtTime(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
@@ -650,12 +685,9 @@ function tick() {
   put('grade', g === null ? '--' : String(g)); cls('t-grade', g === null);
   put('kcal', String(Math.round(R.kcal)));
 
-  const parts = [];
-  if (rpm !== null) parts.push(rpm + ' rpm');
-  if (watts !== null) parts.push(watts + ' W');
-  if (hr !== null) parts.push(hr + ' bpm');
-  parts.push(R.distKm.toFixed(1) + ' km');
-  put('minline', parts.join(' · '));
+  // 왼쪽 쪽 아래 두 줄: 파워 · 케이던스 / 심박 · 경사도
+  const nv = v => v === null ? '--' : v;
+  put('mW', String(nv(watts))); put('mRpm', String(nv(rpm))); put('mHr', String(nv(hr))); put('mGr', g === null ? '--' : g + '%');
 
   const d = new Date();
   const h12 = d.getHours() % 12 || 12, mm = String(d.getMinutes()).padStart(2, '0');
@@ -867,7 +899,7 @@ function showBar() {
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => $('bar').classList.add('hide'), 6000);
 }
-$('dash').onclick = () => { $('bar').classList.contains('hide') ? showBar() : $('bar').classList.add('hide'); wakeOn(); };
+$('mini').onclick = $('dash').onclick = () => { $('bar').classList.contains('hide') ? showBar() : $('bar').classList.add('hide'); wakeOn(); };
 $('bar').onclick = showBar;
 showBar();
 
@@ -1023,28 +1055,34 @@ function radarDraw() {
 }
 
 /* ───────── 페이지 넘기기 ───────── */
-let page = 0;
-const pageEls = [$('dash'), $('page2')];
+/* 세 쪽이 돌아가며 넘어감: 왼쪽(속도만) < 홈 < 오른쪽(음악·벨) < 왼쪽 … */
+const HOME = 1;
+let page = HOME;
+const pageEls = [$('mini'), $('dash'), $('page2')];
+const nb = (dir) => (page + (dir > 0 ? 1 : 2)) % 3;     // dir +1 = 다음(오른쪽에서 들어옴), -1 = 이전
 function placePages(dx = 0, dir = 0) {
-  const w = innerWidth, cur = pageEls[page], other = pageEls[1 - page];
-  cur.style.transform = `translateX(${dx}px)`;
-  other.style.transform = `translateX(${dir ? dx + dir * w : 2 * w}px)`;   // 옆쪽 대기 or 화면 밖
+  const w = innerWidth;
+  pageEls.forEach((el, i) => {
+    el.style.transform = `translateX(${i === page ? dx : dir && i === nb(dir) ? dx + dir * w : 2 * w}px)`;
+  });
 }
 function setPage(p) {
   page = p;
+  document.body.dataset.page = p;
   document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i === p));
-  if (p !== 0) $('bar').classList.add('hide');
+  if (p !== HOME) $('bar').classList.add('hide');
 }
-/* dir: -1 = 왼쪽으로 밀기(다음), +1 = 오른쪽으로 밀기(이전). 두 쪽뿐이라 어느 쪽이든 다른 쪽이 나옴 */
+/* dir: -1 = 왼쪽으로 밀기(다음 쪽), +1 = 오른쪽으로 밀기(이전 쪽) */
 function turnPage(dir) {
-  const w = innerWidth, cur = pageEls[page], other = pageEls[1 - page];
+  const w = innerWidth, cur = pageEls[page], other = pageEls[nb(-dir)];
   other.classList.remove('slide');
   other.style.transform = `translateX(${-dir * w}px)`;        // 들어올 쪽에 먼저 세워 두기
   other.offsetWidth;                                         // 위치 확정 후 움직이기
   cur.classList.add('slide'); other.classList.add('slide');
   cur.style.transform = `translateX(${dir * w}px)`;
   other.style.transform = 'translateX(0)';
-  setPage(1 - page);
+  pageEls.forEach(el => { if (el !== cur && el !== other) { el.classList.remove('slide'); el.style.transform = `translateX(${2 * w}px)`; } });
+  setPage(nb(-dir));
 }
 placePages();
 addEventListener('resize', () => placePages());
@@ -1074,11 +1112,11 @@ addEventListener('resize', () => placePages());
     drag = false;
     const w = innerWidth, fast = Math.abs(dx) / (performance.now() - st) > 0.4;
     if (Math.abs(dx) > w * 0.22 || (fast && Math.abs(dx) > 30)) {
-      const dir = dx < 0 ? -1 : 1, cur = pageEls[page], other = pageEls[1 - page];
+      const dir = dx < 0 ? -1 : 1, nx = nb(-dir), cur = pageEls[page], other = pageEls[nx];
       cur.classList.add('slide'); other.classList.add('slide');
       cur.style.transform = `translateX(${dir * w}px)`;
       other.style.transform = 'translateX(0)';
-      setPage(1 - page);
+      setPage(nx);
     } else {
       pageEls.forEach(el => el.classList.add('slide'));
       placePages(0, dx < 0 ? 1 : -1);
@@ -1427,11 +1465,11 @@ renderBellChips();
 prepareBell();
 if (APP) $('bellHint').textContent = '블루투스 이어폰이 연결돼 있어도 폰 스피커로 울려요';
 
-/* 앱의 뒤로 가기: 열린 창 닫기 → 1쪽으로 → (아니면 앱이 뒤로 감) */
+/* 앱의 뒤로 가기: 열린 창 닫기 → 홈으로 → (아니면 앱이 뒤로 감) */
 window.__back = () => {
   const open = document.querySelector('.sheet.open');
   if (open) { open.classList.remove('open'); return true; }
-  if (page !== 0) { turnPage(1); return true; }
+  if (page !== HOME) { turnPage(page < HOME ? -1 : 1); return true; }
   return false;
 };
 
