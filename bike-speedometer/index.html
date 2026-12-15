@@ -74,8 +74,13 @@
   #mSpd { font-size: min(44vw, 40vh); letter-spacing: -0.03em; }
   #mSpdDec { font-size: min(14vw, 12vh); }
   /* 아래 글씨: 처음보다 250% 크게, 두 줄로 */
-  #minline { text-align: center; font-size: min(12.5vw, 9vh); line-height: 1.2; padding: 0 8px 5vh; color: var(--dim); }
-  #minline div { white-space: nowrap; width: max-content; margin: 0 auto; }
+  /* 그림 + 숫자 2×2, 위아래 칸 맞춤 */
+  #minline { display: grid; grid-template-columns: max-content max-content; justify-content: center; column-gap: .7em; row-gap: .1em;
+    font-size: min(12.5vw, 9vh); line-height: 1.15; padding: 0 8px 5vh; color: var(--dim); }
+  #minline .mc { display: flex; align-items: center; gap: .2em; white-space: nowrap; }
+  #minline .num { flex: 1; min-width: 2ch; text-align: right; }   /* 칸 폭을 위아래가 같이 씀 → 숫자 끝이 맞음 */
+  #minline .mc:nth-child(odd) .num { min-width: 3ch; }
+  .mi { width: .8em; height: .8em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   @media (orientation: landscape) {
     #dash { flex-direction: row; flex-wrap: wrap; }
@@ -198,7 +203,12 @@
     <div><span id="mSpd" class="num">0</span><span id="mSpdDec" class="num">.0</span></div>
     <span class="unit">km/h</span>
   </div>
-  <div id="minline" class="num"></div>
+  <div id="minline">
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="num" id="mW">--</span></div>
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="num" id="mRpm">--</span></div>
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="num" id="mHr">--</span></div>
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M2.5 19.5h19V7z"/><path d="M15 19.5v-3.5"/></svg><span class="num" id="mGr">--</span></div>
+  </div>
 </div>
 
 <!-- 가운데 쪽(홈) -->
@@ -535,11 +545,8 @@ const MIRROR = { spd: 'mSpd', spdDec: 'mSpdDec', topDist: 'mDist', state: 'mStat
 function put(id, text) {
   if (prev[id] === text) return;
   prev[id] = text; const el = $(id);
-  if (id === 'minline') {   // '|' 에서 두 줄로 나눔
-    el.innerHTML = text.split('|').map(l => `<div>${l}</div>`).join('');
-    fitLine();
-  }
-  else el.textContent = text;
+  el.textContent = text;
+  if (id[0] === 'm' && el.closest('#minline')) fitLine();
   if (MIRROR[id]) $(MIRROR[id]).textContent = text;
   if (el.classList.contains('n')) fit(el);
   if (id === 'clock' || id === 'kcal') pairFit();
@@ -548,10 +555,8 @@ function put(id, text) {
 function fitLine() {
   const el = $('minline');
   el.style.fontSize = '';
-  const max = el.clientWidth - 16;
-  let w = 0;
-  for (const d of el.children) w = Math.max(w, d.scrollWidth);
-  if (w > max && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * max / w * 0.97 + 'px';
+  const max = el.clientWidth - 16, w = el.scrollWidth > el.clientWidth ? el.scrollWidth : [...el.children].reduce((a, c, i) => i % 2 ? a : Math.max(a, c.offsetWidth + c.nextElementSibling.offsetWidth), 0) * 1.12;
+  if (w > max && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * max / w + 'px';
 }
 addEventListener('resize', () => fitLine());
 // 아래쪽 시계와 칼로리 숫자는 늘 같은 크기로. 칼로리는 1~3자리여도 네 자리(1000)일 때 크기로 고정
@@ -683,7 +688,7 @@ function tick() {
 
   // 왼쪽 쪽 아래 두 줄: 파워 · 케이던스 / 심박 · 경사도
   const nv = v => v === null ? '--' : v;
-  put('minline', `${nv(watts)} W · ${nv(rpm)} rpm|${nv(hr)} bpm · ${g === null ? "--" : g + "%"} 경사`);
+  put('mW', String(nv(watts))); put('mRpm', String(nv(rpm))); put('mHr', String(nv(hr))); put('mGr', g === null ? '--' : g + '%');
 
   const d = new Date();
   const h12 = d.getHours() % 12 || 12, mm = String(d.getMinutes()).padStart(2, '0');
