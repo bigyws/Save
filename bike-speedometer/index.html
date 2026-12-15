@@ -46,6 +46,15 @@
   .tile .n { display: inline-block; flex: none; font-size: min(21vw, 11vh); transform: scaleY(1.4); transform-origin: right center; }
   .off .v, .off .v .u { color: #3a3a3a; }
   .ic .fill { fill: currentColor; stroke: none; }
+  /* 파워 숫자: 살짝 굵게 + 구간 색 */
+  #pwr, #mW { font-weight: 400; }
+  body[data-weight="thin"] #pwr, body[data-weight="thin"] #mW { font-weight: 300; }
+  body[data-weight="bold"] #pwr, body[data-weight="bold"] #mW { font-weight: 700; }
+  [data-z="sky"] { color: #4cc3f5; }
+  [data-z="green"] { color: #3fcf5c; }
+  [data-z="orange"] { color: #ff9a1f; }
+  [data-z="red"] { color: #ff3b30; }
+  [data-z="purple"] { color: #b468ff; }
 
   /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
   #radar { display: none; position: fixed; z-index: 3; left: env(safe-area-inset-left); top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
@@ -240,8 +249,8 @@
   <!-- 속도 아래: 벨 -->
   <div class="xrow" id="xBellRow"><button id="xBell" aria-label="벨 울리기"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg></button></div>
   <div id="minline">
-    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="num" id="mW">--</span></div>
     <div class="mc"><svg class="mi" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="7" stroke-width="2.8" stroke-dasharray="2.6 2.9" stroke-linecap="butt"/><circle cx="9.5" cy="9.5" r="4.3"/><path d="M9.5 9.5l8.5 9" stroke-width="2.6"/><path d="M14.5 20h7" stroke-width="3"/></svg><span class="num" id="mRpm">--</span></div>
+    <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></svg><span class="num" id="mW">--</span></div>
     <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span class="num" id="mHr">--</span></div>
     <div class="mc"><svg class="mi" viewBox="0 0 24 24"><path d="M2.5 19.5h19V7z"/><path d="M15 19.5v-3.5"/></svg><span class="num" id="mGr">--</span></div>
   </div>
@@ -574,6 +583,11 @@ function parseHR(dv) {
   hrSeen = Date.now();
 }
 
+/* 파워 구간 색: 100 이하 하늘 · 101~150 녹색 · 151~190 주황 · 191~260 적색 · 261 이상 보라 */
+function pwrZone(w) {
+  if (w === null) return '';
+  return w <= 100 ? 'sky' : w <= 150 ? 'green' : w <= 190 ? 'orange' : w <= 260 ? 'red' : 'purple';
+}
 /* ───────── 화면 그리기: 1초에 한 번만 ───────── */
 let lastTick = Date.now();
 const prev = {};
@@ -700,6 +714,8 @@ function tick() {
   } else if (pwrSeen) watts = 0;
   if (!devices.some((d) => d.kinds.has('power'))) watts = null;
   put('pwr', watts === null ? '--' : String(watts)); cls('t-pwr', watts === null);
+  const zone = pwrZone(watts);
+  if (prev.zone !== zone) { prev.zone = zone; ['pwr', 'mW'].forEach(id => { $(id).dataset.z = zone; }); }
 
   // 주행 시간: 바퀴 센서가 있으면 속도로, 없으면 페달을 돌리거나 파워가 있을 때
   const moving = ws ? kmh > 0.5 : ((rpm || 0) > 0 || (watts || 0) > 0);
