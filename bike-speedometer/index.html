@@ -100,6 +100,13 @@
   #mini { position: relative; }
   #mini .speed { position: absolute; left: 0; right: 0; top: 37%; transform: translateY(-50%); padding: 0; pointer-events: none; }
   body.radar-on #mini .speed { left: var(--rw); }
+  /* 업힐 때: 속도 숫자 대신 업힐 단면 (속도 자리 그대로) */
+  #mClimb { display: none; position: absolute; left: 4vw; right: 4vw; top: 37%; height: 34vh; transform: translateY(-50%); }
+  body.radar-on #mClimb { left: calc(var(--rw) + 2vw); }
+  body.climb-inline #mClimb { display: block; }
+  body.climb-inline #mini .speed { visibility: hidden; }
+  #mProf { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #mNote { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font-size: min(4.8vw, 2.7vh); pointer-events: none; }
   #minline { margin-top: auto; }
   /* 음악 버튼은 위쪽 빈칸의 가운데, 벨은 아래쪽 빈칸의 가운데 (자리는 layoutMini가 계산) */
   #xMusic, #xBellRow { position: absolute; left: 0; right: 0; margin: 0; }
@@ -142,6 +149,8 @@
     #mini { position: relative; }
     #xMusic { left: auto !important; right: calc(3vw + env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); flex-direction: column; gap: 4vh; margin: 0; }
     #mini .speed { top: 45%; }
+    #mClimb { top: 45%; height: 52vh; left: 23vw; right: 14vw; }
+    #mNote { font-size: min(2.6vw, 4.8vh); }
     #xBellRow { right: auto; left: calc(var(--rw) + 4vw) !important; top: 50%; transform: translateY(-50%); }
     #mini .xrow .mbtn { width: min(7vw, 15vh); height: min(7vw, 15vh); }
     #xBell { width: min(11vw, 24vh); height: min(11vw, 24vh); margin: 0; }
@@ -262,6 +271,8 @@
     <div><span class="num mDecGhost" aria-hidden="true">.0</span><span id="mSpd" class="num">0</span><span id="mSpdDec" class="num">.0</span></div>
     <span class="unit">km/h</span>
   </div>
+  <!-- 업힐 때: 속도 자리에 업힐 단면 -->
+  <div id="mClimb"><canvas id="mProf"></canvas><div id="mNote" class="num"></div></div>
   <!-- 속도 아래: 벨 -->
   <div class="xrow" id="xBellRow"><button id="xBell" aria-label="벨 울리기"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg></button></div>
   <div id="minline">
@@ -974,17 +985,20 @@ function courseTick() {
 
 /* 홈 아래 업힐 칸. cl이 있으면 그 업힐(앞 200 m ~ 끝 뒤 200 m), 없으면(ON을 눌러 잠깐 보기) 앞쪽 5 km */
 function homeClimbDraw(cl, live) {
+  // 홈이면 아래 칸, 왼쪽 쪽(속도만)이면 속도 자리에 그림
+  const mini = page === 0, cv = $(mini ? 'mProf' : 'hProf'), note = $(mini ? 'mNote' : 'hNote');
+  const box = mini ? $('mClimb') : $('t-climb'), inset = mini ? 0 : innerWidth * 0.04;
   const pos = C.pos;
   let txt, z = '';
   if (!C.route) {
-    $('hProf').getContext('2d').clearRect(0, 0, $('hProf').width, $('hProf').height);
+    cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
     txt = C.lib.length ? (C.gpsErr || 'GPS로 코스를 찾는 중… 코스 길에 들어서면 업힐을 보여 줘요') : '설정 → 업힐 코스에서 GPX를 추가해 주세요';
   } else {
     const t = C.route.total;
     let a, b;
     if (cl) { a = Math.max(0, cl.s - 200); b = Math.min(t, cl.e + 200); }
     else { a = live ? Math.max(0, pos - 200) : 0; b = Math.min(t, a + 5000); a = Math.max(0, b - 5000); }
-    drawProf($('hProf'), $('t-climb'), a, b, { top: 34, bot: 30, inset: innerWidth * 0.04, noLabel: true, rel: !cl && live });
+    drawProf(cv, box, a, b, { top: mini ? 30 : 34, bot: mini ? 20 : 30, inset, noLabel: true, rel: !cl && live });
     const nx = live ? C.climbs.find(c => c.e > pos) : null;
     if (cl) {
       txt = pos >= cl.s ? `업힐 남은 ${fmtKm(cl.e - pos)} · 평균 ${cl.avg.toFixed(1)}% · ↑${Math.round(Math.max(0, profEle(cl.e) - profEle(pos)))} m`
@@ -994,8 +1008,8 @@ function homeClimbDraw(cl, live) {
     else if (nx) { txt = `다음 업힐 ${fmtKm(nx.s - pos)} 앞 · ${fmtKm(nx.len)} · 평균 ${nx.avg.toFixed(1)}%`; z = gradeZone(nx.avg); }
     else txt = `${C.route.name} · 남은 업힐 없음`;
   }
-  if ($('hNote').textContent !== txt) $('hNote').textContent = txt;
-  if ($('hNote').dataset.z !== z) $('hNote').dataset.z = z;
+  if (note.textContent !== txt) note.textContent = txt;
+  if (note.dataset.z !== z) note.dataset.z = z;
 }
 
 /* 단면 그리기: a~b m 구간을 경사도 색으로 (부드럽게), 지금 위치는 흰 선 */
@@ -1156,7 +1170,8 @@ function tick() {
   put('topDist', R.distKm.toFixed(2) + ' km');
   let g = gradeTick();
   courseTick();
-  if (g === null && C.onRoute) g = C.grade;            // 기압계가 없으면 코스의 경사도
+  // 기압계가 없거나 데모면 코스의 경사도
+  if ((g === null || demoTimer) && C.onRoute && C.grade !== null) g = C.grade;
   put('grade', g === null ? '--' : String(g)); cls('t-grade', g === null);
   const gz = gradeZone(g);
   if (prev.gz !== gz) { prev.gz = gz; ['grade', 'mGr'].forEach(id => { $(id).dataset.z = gz; }); }
@@ -1976,7 +1991,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v45';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v46';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
