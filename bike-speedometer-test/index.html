@@ -390,7 +390,7 @@
   <div class="row"><button class="btn" id="btnRadar">레이더 연결 (가민 바리아 RTL515 · RTL516)</button></div>
 
   <h3>업힐 코스 (GPX)</h3>
-  <div class="help">자주 타는 코스의 GPX 파일(높이 포함)을 저장해 두세요. 이름은 파일 이름 그대로 쓰고, 이름을 누르면 바꿀 수 있어요. 홈 아래 "업힐 ON"이면 GPS로 그 길에 들어설 때 저절로 골라, 업힐 300 m 앞부터 아래 시간·칼로리 대신 업힐 단면을 보여 줘요. 거꾸로 달려도 알아서 방향을 바꿔요. "업힐 OFF"면 GPS를 꺼서 배터리를 아껴요 (켜 두면 1시간에 약 3~5% 더 씀). 경사도가 3% 이상이 되면 업힐 단면을 5초 보여 줘요. 폰 기압계와 바퀴 센서로 경사도를 잴 수 있으면 2.5% 이상 오르막에서 저절로 ON, 평지·내리막이 15초 이어지면 저절로 OFF 해요.</div>
+  <div class="help">자주 타는 코스의 GPX 파일(높이 포함)을 저장해 두세요. 이름은 파일 이름 그대로 쓰고, 이름을 누르면 바꿀 수 있어요. 홈 아래 "업힐 ON"이면 GPS로 그 길에 들어설 때 저절로 골라, 업힐 300 m 앞부터 아래 시간·칼로리 대신 업힐 단면을 보여 줘요. 거꾸로 달려도 알아서 방향을 바꿔요. "업힐 OFF"면 GPS를 꺼서 배터리를 아껴요 (켜 두면 1시간에 약 3~5% 더 씀). 경사도가 3% 이상이면 업힐 단면을 5초 보여 주고 2초 쉬기를 되풀이해요. 폰 기압계와 바퀴 센서로 경사도를 잴 수 있으면 2.5% 이상 오르막에서 저절로 ON, 평지·내리막이 15초 이어지면 저절로 OFF 해요.</div>
   <div id="routeList"></div>
   <div class="row"><button class="btn main" id="routeAdd">코스 추가 (여러 개 고를 수 있음)</button></div>
   <input type="file" id="cFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*" multiple hidden>
@@ -784,7 +784,7 @@ const C = {
   pos: null, idx: 0, onRoute: false, off: 0, grade: null, hist: [],
   fix: 0, acc: null, watch: null, demo0: null, lastPick: 0, la: null, lo: null, inClimb: null,
   peek: 0,              // ON을 누르면 이 시각까지 업힐 단면을 잠깐 보여 줌
-  gUntil: 0, gArmed: true,   // 경사도 3% 이상이 되면 업힐 창을 5초 보여 줌
+  gUntil: 0,   // 경사도 3% 이상이면 업힐 창을 5초 보여 주고 2초 쉼
   downSince: 0, manualAt: 0, noAutoOn: false, // GPS 자동 ON/OFF (기압계 경사도)
 };
 const toRad = Math.PI / 180;
@@ -1018,10 +1018,8 @@ function courseTick(bg) {
   const curG = C.grade !== null ? C.grade : bg;
   const upG = curG != null && curG >= 3;
   // 경사도가 3% 이상이 되면 업힐 창을 5초 보여 주고 사라짐 (업힐 ON이나 데모일 때, 코스가 있을 때).
-  // 3% 아래로 내려갔다가 다시 3% 이상이 되면 또 5초 보여 줌
-  if (upG) {
-    if (C.gArmed && C.lib.length && (upOn() || demoTimer)) { C.gArmed = false; C.gUntil = Date.now() + 5000; }
-  } else C.gArmed = true;
+  // 3% 이상이 이어지면 5초 보여 주고 2초 쉬고 다시 5초 … 를 되풀이
+  if (upG && C.lib.length && (upOn() || demoTimer) && Date.now() >= C.gUntil + 2000) C.gUntil = Date.now() + 5000;
   const peek = Date.now() < C.peek || Date.now() < C.gUntil;
   const show = near || peek;
   if (prev.inline !== show) {
@@ -2067,7 +2065,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-test-v58';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-test-v59';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
