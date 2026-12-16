@@ -390,7 +390,7 @@
   <div class="row"><button class="btn" id="btnRadar">레이더 연결 (가민 바리아 RTL515 · RTL516)</button></div>
 
   <h3>업힐 코스 (GPX)</h3>
-  <div class="help">자주 타는 코스의 GPX 파일(높이 포함)을 저장해 두세요. 이름은 파일 이름 그대로 쓰고, 이름을 누르면 바꿀 수 있어요. 홈 아래 "업힐 ON"이면 GPS로 그 길에 들어설 때 저절로 골라, 업힐 300 m 앞부터 아래 시간·칼로리 대신 업힐 단면을 보여 줘요. 거꾸로 달려도 알아서 방향을 바꿔요. "업힐 OFF"면 GPS를 꺼서 배터리를 아껴요 (켜 두면 1시간에 약 3~5% 더 씀).</div>
+  <div class="help">자주 타는 코스의 GPX 파일(높이 포함)을 저장해 두세요. 이름은 파일 이름 그대로 쓰고, 이름을 누르면 바꿀 수 있어요. 홈 아래 "업힐 ON"이면 GPS로 그 길에 들어설 때 저절로 골라, 업힐 300 m 앞부터 아래 시간·칼로리 대신 업힐 단면을 보여 줘요. 거꾸로 달려도 알아서 방향을 바꿔요. "업힐 OFF"면 GPS를 꺼서 배터리를 아껴요 (켜 두면 1시간에 약 3~5% 더 씀). 경사도가 3% 이상이 되면 업힐 단면을 5초 보여 줘요. 폰 기압계와 바퀴 센서로 경사도를 잴 수 있으면 2.5% 이상 오르막에서 저절로 ON, 평지·내리막이 25초 이어지면 저절로 OFF 해요.</div>
   <div id="routeList"></div>
   <div class="row"><button class="btn main" id="routeAdd">코스 추가 (여러 개 고를 수 있음)</button></div>
   <input type="file" id="cFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*" multiple hidden>
@@ -735,7 +735,7 @@ applyHz();
  * 앱이 알려 주는 폰 기압으로 높이를 구하고, 바퀴 센서로 잰 거리로 나눔 (최근 약 40 m 구간).
  * 기압 센서가 없는 폰, 크롬, 바퀴 센서가 없으면 "--". */
 const HAS_BARO = APP && typeof AndroidApp.pressure === 'function';
-let altS = null, gradeVal = null, gradeAt = 0;
+let altS = null, gradeVal = null, gradeAt = 0, gradeRaw = null;   // gradeRaw: 반올림 안 한 값 (GPS 자동 ON/OFF)
 const gSamples = [];
 function gradeTick() {
   if (!HAS_BARO) return null;
@@ -751,7 +751,8 @@ function gradeTick() {
   for (const s of gSamples) if (dm - s.d >= 40) ref = s; else break;
   if (!ref && gSamples.length && dm - gSamples[0].d >= 25) ref = gSamples[0];
   if (ref && dm - ref.d >= 25) {
-    gradeVal = Math.max(-30, Math.min(30, Math.round((altS - ref.a) / (dm - ref.d) * 100)));
+    gradeRaw = Math.max(-30, Math.min(30, (altS - ref.a) / (dm - ref.d) * 100));
+    gradeVal = Math.round(gradeRaw);
     if (Object.is(gradeVal, -0)) gradeVal = 0;
     gradeAt = Date.now();
   }
@@ -784,6 +785,7 @@ const C = {
   fix: 0, acc: null, watch: null, demo0: null, lastPick: 0, la: null, lo: null, inClimb: null,
   peek: 0,              // ON을 누르면 이 시각까지 업힐 단면을 잠깐 보여 줌
   gUntil: 0, gArmed: true, gLowSince: 0,   // 경사도 3% 이상이 되면 업힐 창을 5초 보여 줌
+  downSince: 0, manualAt: 0, noAutoOn: false, // GPS 자동 ON/OFF (기압계 경사도)
 };
 const toRad = Math.PI / 180;
 function hav(a1, o1, a2, o2) {
@@ -989,6 +991,7 @@ document.addEventListener('visibilitychange', gpsApply);
 function fmtKm(m) { return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
 /* 1초마다: 위치(데모면 달린 거리로) → 다음 업힐 → 업힐이면 홈 아래에 단면 */
 function courseTick(bg) {
+  autoGps();
   gpsApply();                                         // 데모·화면 꺼짐·ON/OFF에 맞춰 GPS 켜고 끔
   if (C.route && demoTimer) {                        // 데모: 데모로 달린 거리만큼 코스를 따라감
     if (C.demo0 === null) C.demo0 = R.distKm * 1000 - (C.pos || 0);
@@ -1120,6 +1123,32 @@ function libUI() {
     </div>`).join('') : '<div class="help">저장된 코스가 없어요.</div>';
   upUI();
 }
+/* GPS 자동 ON/OFF: 폰 기압계 + 바퀴 센서로 잰 경사도로 (코스가 있을 때, 데모 아닐 때)
+ * 2.5% 이상 오르막 → 업힐 ON (GPS 켬). 0% 이하(평지·내리막)가 25초 이어지면 → 업힐 OFF (GPS 끔).
+ * 업힐 300 m 앞이거나 업힐 안이면 끄지 않음. 직접 ON 하면 2분은 안 끔. 직접 OFF 하면 다음 내리막까지 안 켬. */
+function autoGps() {
+  const fresh = gradeRaw !== null && Date.now() - gradeAt < 15000;
+  if (!C.lib.length || demoTimer || !fresh) { C.downSince = 0; return; }
+  const g = gradeRaw;
+  if (g <= 0) C.noAutoOn = false;
+  if (!upOn()) {
+    C.downSince = 0;
+    if (g >= 2.5 && !C.noAutoOn) {
+      S.gps = 'on'; save(); upUI();
+      toast('오르막 ' + g.toFixed(1) + '% · 업힐 ON (GPS 켰어요)');
+    }
+    return;
+  }
+  if (g > 0) { C.downSince = 0; return; }
+  if (!C.downSince) C.downSince = Date.now();
+  const nearClimb = C.onRoute && C.pos !== null && C.climbs.some(c => C.pos >= c.s - 300 && C.pos <= c.e);
+  if (Date.now() - C.downSince > 25000 && Date.now() - C.manualAt > 120000 && !nearClimb && !C.inClimb) {
+    C.downSince = 0;
+    S.gps = 'off'; save(); upUI();
+    toast('내리막 · 업힐 OFF (GPS 껐어요)');
+  }
+}
+
 /* 홈 아래 업힐 ON/OFF (코스가 저장돼 있을 때만 보임) */
 function upUI() {
   const b = $('upBtn'), on = upOn();
@@ -1130,6 +1159,8 @@ function upUI() {
 $('upBtn').onclick = (e) => {
   e.stopPropagation();
   S.gps = upOn() ? 'off' : 'on'; save();
+  if (upOn()) C.manualAt = Date.now(); else C.noAutoOn = true;   // 직접 ON: 2분은 자동으로 안 끔 / 직접 OFF: 다음 내리막까지 자동으로 안 켬
+  C.downSince = 0;
   gpsApply(); upUI();
   if (upOn()) { C.peek = Date.now() + 6000; prev.inline = null; courseTick(); }   // 켜면 업힐 단면을 6초 보여 줌
   else { C.peek = 0; courseTick(); toast('업힐 OFF · GPS를 껐어요'); }
@@ -2040,7 +2071,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-test-v55';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-test-v56';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
