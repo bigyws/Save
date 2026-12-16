@@ -1,0 +1,16 @@
+{
+  "name": "자전거속도계 (시험)",
+  "short_name": "속도계 시험",
+  "description": "블루투스 센서로 속도·케이던스·파워·심박을 보여주는 배터리 절약형 자전거 속도계",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
