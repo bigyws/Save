@@ -784,7 +784,7 @@ const C = {
   pos: null, idx: 0, onRoute: false, off: 0, grade: null, hist: [],
   fix: 0, acc: null, watch: null, demo0: null, lastPick: 0, la: null, lo: null, inClimb: null,
   peek: 0,              // ON을 누르면 이 시각까지 업힐 단면을 잠깐 보여 줌
-  gUntil: 0, gArmed: true, gLowSince: 0,   // 경사도 3% 이상이 되면 업힐 창을 5초 보여 줌
+  gUntil: 0, gArmed: true,   // 경사도 3% 이상이 되면 업힐 창을 5초 보여 줌
   downSince: 0, manualAt: 0, noAutoOn: false, // GPS 자동 ON/OFF (기압계 경사도)
 };
 const toRad = Math.PI / 180;
@@ -1018,14 +1018,10 @@ function courseTick(bg) {
   const curG = C.grade !== null ? C.grade : bg;
   const upG = curG != null && curG >= 3;
   // 경사도가 3% 이상이 되면 업힐 창을 5초 보여 주고 사라짐 (업힐 ON이나 데모일 때, 코스가 있을 때).
-  // 3% 미만이 30초 넘게 이어진 뒤에 다시 3% 이상이 되면 또 5초 보여 줌
+  // 3% 아래로 내려갔다가 다시 3% 이상이 되면 또 5초 보여 줌
   if (upG) {
-    C.gLowSince = 0;
     if (C.gArmed && C.lib.length && (upOn() || demoTimer)) { C.gArmed = false; C.gUntil = Date.now() + 5000; }
-  } else {
-    if (!C.gLowSince) C.gLowSince = Date.now();
-    else if (Date.now() - C.gLowSince > 30000) C.gArmed = true;
-  }
+  } else C.gArmed = true;
   const peek = Date.now() < C.peek || Date.now() < C.gUntil;
   const show = near || peek;
   if (prev.inline !== show) {
@@ -2071,7 +2067,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-test-v57';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-test-v58';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
