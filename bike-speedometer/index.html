@@ -1034,11 +1034,11 @@ function drawProf(cv, box, a, b, o) {
   for (let d = a; d <= b; d += 20) { const e = profEle(d); lo = Math.min(lo, e); hi = Math.max(hi, e); }
   if (hi - lo < 40) { const mid = (hi + lo) / 2; lo = mid - 20; hi = mid + 20; }
   const top = o.top, bot = o.bot || 18, X = d => (d - a) / (b - a) * W, Y = e => top + (1 - (e - lo) / (hi - lo)) * (H - top - bot);
-  // 단면은 어두운 회색 하나로 (배터리 절약). 1.5 px마다 세로 띠 → 높이가 부드럽게 이어짐
+  // 1.5 px마다 세로 띠를 칠함 → 높이와 색이 부드럽게 이어짐
   const px = 1.5;
-  x.fillStyle = '#333';
   for (let sx = 0; sx < W; sx += px) {
     const d = a + (sx + px / 2) / W * (b - a);
+    x.fillStyle = ZONE_COLOR[gradeZone(viewGrade(d))];
     const yy = Y(profEle(d));
     x.fillRect(sx, yy, px + 0.6, H - bot - yy);
   }
@@ -1062,11 +1062,10 @@ function drawProf(cv, box, a, b, o) {
     x.fillText(o.rel && pos !== null ? `+${((d - pos) / 1000).toFixed(o.dec || 0)}` : `${(d / 1000).toFixed(o.dec || 0)}`, X(d) + 2, H - 3);
   }
   if (!o.noElev) { x.textAlign = 'right'; x.fillText(`${Math.round(hi)} m`, W - 2, 12); x.fillText(`${Math.round(lo)} m`, W - 2, H - bot - 3); }
-  // 지금 위치: 지금 경사도 색으로 살짝 두꺼운 선 (1% 미만은 흰색)
+  // 지금 위치
   if (pos !== null && pos >= a && pos <= b) {
-    const z = gradeZone(viewGrade(pos));
-    x.fillStyle = !C.onRoute ? '#777' : z ? ZONE_COLOR[z] : '#fff';
-    x.fillRect(X(pos) - 2.5, top - 8, 5, H - top - bot + 8);
+    x.fillStyle = C.onRoute ? '#fff' : '#777';
+    x.fillRect(X(pos) - 1, top - 8, 2, H - top - bot + 8);
   }
 }
 function sameRoute(a, b) {
@@ -2030,7 +2029,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v61';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v60';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
