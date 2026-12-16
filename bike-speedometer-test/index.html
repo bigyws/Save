@@ -62,6 +62,14 @@
   [data-z="red"] { color: #ff3b30; }
   [data-z="purple"] { color: #b468ff; }
   [data-z="yellow"] { color: #ffd60a; }
+  /* 센서가 연결되면 아이콘을 2~3초만 움직임 (계속 움직이면 배터리를 써서 잠깐만) */
+  .ic.go-cad, .mi.go-cad { transform-origin: 39.6% 39.6%; animation: icCrank 1.2s linear 2; }
+  .ic.go-hr, .mi.go-hr { animation: icBeat .8s ease-in-out 3; }
+  .ic.go-pwr, .mi.go-pwr { animation: icZap .6s steps(1, end) 4; }
+  @keyframes icCrank { to { transform: rotate(360deg); } }
+  @keyframes icBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.28); } 30% { transform: scale(1); } 45% { transform: scale(1.18); } 60% { transform: scale(1); } }
+  @keyframes icZap { 0% { transform: translate(0, 0); opacity: 1; } 15% { transform: translate(-1px, 1px); opacity: .35; } 30% { transform: translate(1px, -1px); opacity: 1; }
+    45% { transform: translate(0, 1px); opacity: .5; } 60% { transform: translate(-1px, 0); opacity: 1; } 75% { transform: translate(1px, 1px); opacity: .4; } 90% { transform: translate(0, 0); opacity: 1; } }
   /* 업힐 단면 위 설명 글씨: 늘 밝은 회색 (경사 색은 단면에) */
   #hNote, #mNote { color: #c8c8c8; }
   /* 경사도 숫자: 살짝 굵게(색이 잘 보이게)는 하지 않고 색만 */
@@ -664,7 +672,22 @@ function fitLine() {
   if (window.layoutMini) layoutMini();
 }
 addEventListener('resize', () => fitLine());
-function cls(id, off) { const k = id + ':off'; if (prev[k] !== off) { prev[k] = off; $(id).classList.toggle('off', off); } }
+function cls(id, off) {
+  const k = id + ':off';
+  if (prev[k] === off) return;
+  const was = prev[k]; prev[k] = off; $(id).classList.toggle('off', off);
+  if (!off && was !== false && ICON_GO[id]) iconGo(ICON_GO[id]);
+}
+// 센서가 막 연결돼 값이 들어오면 홈과 왼쪽 쪽의 아이콘을 잠깐 움직임
+const ICON_GO = { 't-cad': ['cad', 'mRpm'], 't-hr': ['hr', 'mHr'], 't-pwr': ['pwr', 'mW'] };
+function iconGo([kind, miniId]) {
+  const tile = { cad: 't-cad', hr: 't-hr', pwr: 't-pwr' }[kind];
+  for (const el of [$(tile).querySelector('.ic'), $(miniId).previousElementSibling]) {
+    if (!el) continue;
+    el.classList.remove('go-' + kind); void el.getBoundingClientRect(); el.classList.add('go-' + kind);
+    clearTimeout(el._go); el._go = setTimeout(() => el.classList.remove('go-' + kind), 2700);
+  }
+}
 // 모든 칸 숫자는 같은 크기: 세 자리(파워·심박)가 칸에 꼭 맞는 크기의 130%.
 // 시계(12:48)·칼로리(1234)처럼 더 길면 글씨 높이는 그대로 두고 옆으로만 좁힘
 function fit(n) {
@@ -2067,7 +2090,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-test-v63';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-test-v64';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
