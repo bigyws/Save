@@ -39,7 +39,7 @@
   body.climb-inline #t-clock, body.climb-inline #t-kcal { display: none; }
   body.climb-inline #t-climb { display: block; }
   #hProf { position: absolute; left: 2vw; right: 2vw; top: 0; bottom: 0; width: calc(100% - 4vw); height: 100%; }
-  #hNote { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-size: min(4.6vw, 2.6vh); pointer-events: none; }
+  #hNote { position: absolute; left: 0; right: 0; top: 1px; text-align: center; font-size: min(4.6vw, 2.6vh); pointer-events: none; }
   /* 왼쪽: 그림과 그 아래 단위 / 오른쪽: 큰 숫자 */
   /* 그림은 칸 왼쪽 같은 자리, 숫자는 칸 오른쪽 끝에 맞춤 → 위아래 칸끼리 줄이 맞음 */
   .tile .v { display: flex; align-items: center; justify-content: space-between; gap: 2.5vw; width: 100%; padding: 0 5vw 0 3vw;
@@ -62,9 +62,8 @@
   [data-z="red"] { color: #ff3b30; }
   [data-z="purple"] { color: #b468ff; }
   [data-z="yellow"] { color: #ffd60a; }
-  /* 업힐 단면 위 설명 글씨: 빨강·보라는 검은 바탕에서 잘 안 보여 밝게 */
-  #hNote[data-z="red"], #mNote[data-z="red"] { color: #ff9f96; }
-  #hNote[data-z="purple"], #mNote[data-z="purple"] { color: #dcb8ff; }
+  /* 업힐 단면 위 설명 글씨: 늘 밝은 회색 (경사 색은 단면에) */
+  #hNote, #mNote { color: #c8c8c8; }
   /* 경사도 숫자: 살짝 굵게(색이 잘 보이게)는 하지 않고 색만 */
 
   /* 홈 아래 업힐 ON/OFF (GPS 켜고 끔) */
@@ -109,7 +108,7 @@
   body.climb-inline #mClimb { display: block; }
   body.climb-inline #mini .speed { visibility: hidden; }
   #mProf { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #mNote { position: absolute; left: -13vw; right: -13vw; top: 2px; text-align: center; font-size: min(4.4vw, 2.5vh); pointer-events: none; }
+  #mNote { position: absolute; left: -13vw; right: -13vw; top: -1.6em; text-align: center; font-size: min(4.4vw, 2.5vh); pointer-events: none; }
   #minline { margin-top: auto; }
   /* 음악 버튼은 위쪽 빈칸의 가운데, 벨은 아래쪽 빈칸의 가운데 (자리는 layoutMini가 계산) */
   #xMusic, #xBellRow { position: absolute; left: 0; right: 0; margin: 0; }
@@ -1011,7 +1010,7 @@ function homeClimbDraw(cl, live) {
     let a, b;
     if (cl) { a = Math.max(0, cl.s - 200); b = Math.min(t, cl.e + 200); }
     else { a = live ? Math.max(0, pos - 200) : 0; b = Math.min(t, a + 5000); a = Math.max(0, b - 5000); }
-    drawProf(cv, box, a, b, { top: mini ? 30 : 34, bot: mini ? 20 : 30, inset, noLabel: true, noElev: mini, rel: !cl && live });
+    drawProf(cv, box, a, b, { top: mini ? 30 : 34, bot: mini ? 20 : 30, inset, noLabel: true, noElev: true, rel: !cl && live });
     const nx = live ? C.climbs.find(c => c.e > pos) : null;
     if (cl) {
       txt = pos >= cl.s ? `업힐 남은 ${fmtKm(cl.e - pos)} · 평균 ${cl.avg.toFixed(1)}% · ↑${Math.round(Math.max(0, profEle(cl.e) - profEle(pos)))} m`
@@ -2032,7 +2031,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v62';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v63';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
