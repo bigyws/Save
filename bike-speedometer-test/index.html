@@ -893,7 +893,7 @@ function courseSet(entry, rev) {
     C.seg.push(b > a ? (e[b] - e[a]) / ((b - a) * step) * 100 : 0);
   }
   // 업힐 찾기: 3% 이상 구간을 잇되 200 m 안쪽의 살짝 내리막(-1% 이상)은 같은 업힐로
-  // 0.5 km 이상, 평균 3% 이상, 20 m 이상 오르는 것만
+  // 0.3 km 이상, 평균 3% 이상, 10 m 이상 오르는 것만
   const g = C.seg, climbs = [];
   for (let i = 0; i < g.length;) {
     if (g[i] < 3) { i++; continue; }
@@ -901,7 +901,7 @@ function courseSet(entry, rev) {
     while (j < g.length && (g[j] >= 3 || (g[j] >= -1 && j - last <= 2))) { if (g[j] >= 3) last = j; j++; }
     const s0 = i * 100, e0 = Math.min(C.route.total, (last + 1) * 100);
     const len = e0 - s0, gain = profEle(e0) - profEle(s0);
-    if (len >= 500 && gain >= 20 && gain / len * 100 >= 3) climbs.push({ s: s0, e: e0, len, gain, avg: gain / len * 100 });
+    if (len >= 300 && gain >= 10 && gain / len * 100 >= 3) climbs.push({ s: s0, e: e0, len, gain, avg: gain / len * 100 });
     i = last + 1;
   }
   C.climbs = climbs;
@@ -2027,7 +2027,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-test-v51';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-test-v52';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
