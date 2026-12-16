@@ -70,14 +70,6 @@
   body.radar-on #upBtn { left: calc(var(--rw) + 8px + env(safe-area-inset-left)); }
   #upBtn.on { border-color: #2f6fd6; color: #9cc0ff; }
   #upBtn[hidden] { display: none; }
-  /* 홈 아래 화면 밝게 / 어둡게 / 끄기 */
-  #scrBtn { position: absolute; z-index: 3; right: calc(8px + env(safe-area-inset-right)); bottom: calc(4px + env(safe-area-inset-bottom));
-    padding: 4px 9px; border-radius: 9px; border: 1px solid #2a2a2a; background: #000; color: #555; font-size: 12px; }
-  #scrBtn.dim { border-color: #6a5a20; color: #c9a93a; }
-  #scrBtn.off { border-color: #5a2a2a; color: #c96a6a; }
-  #blackout { display: none; position: fixed; inset: 0; z-index: 99; background: #000; touch-action: none; }
-  body.blackout #blackout { display: block; }
-  #dimmer { position: fixed; inset: 0; z-index: 98; background: #000; opacity: 0; pointer-events: none; }
   #routeList .song button { flex: none; }
 
   /* 레이더: 왼쪽 세로 막대. 맨 위 = 내 자전거, 아래로 갈수록 먼 차 */
@@ -201,7 +193,7 @@
 
   /* ───── 페이지 넘기기 (옆으로 밀기) ───── */
   /* 두 쪽이 돌아가며 넘어감: 1쪽 → 2쪽 → 1쪽 … (어느 방향으로 밀어도) */
-  #pages { position: relative; width: 100vw; height: 100dvh; overflow: hidden; overflow: clip; touch-action: pan-y; }
+  #pages { position: relative; width: 100vw; height: 100dvh; overflow: hidden; touch-action: pan-y; }
   #pages > * { position: absolute; top: 0; left: 0; width: 100vw; height: 100dvh; will-change: transform; }
   #pages > .slide { transition: transform .28s cubic-bezier(.2,.7,.3,1); }
   #dots { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -312,7 +304,6 @@
     <div class="tile" id="t-climb"><canvas id="hProf"></canvas><div id="hNote" class="num"></div></div>
   </div>
   <button id="upBtn" hidden>업힐 OFF</button>
-  <button id="scrBtn">화면 밝게</button>
 </div>
 
 <!-- 2쪽: 위 음악, 아래 벨 -->
@@ -354,8 +345,6 @@
   <button class="btn" id="btnReset">새 주행</button>
 </div>
 <div id="toast"></div>
-<div id="dimmer"></div>
-<div id="blackout"></div>
 
 <div id="listSheet" class="sheet">
   <h2>곡 목록 <button class="x" id="listClose">닫기</button></h2>
@@ -692,41 +681,16 @@ function fmtTime(s) {
  * 앱: 이 화면만의 밝기를 앱이 바꿈 (폰 밝기 설정은 그대로). 크롬: 화면 내용을 어둡게 (OLED에서 절약). */
 const NATIVE_BR = APP && typeof AndroidApp.setBrightness === 'function';
 let dimmed = false, stillSince = Date.now(), wakeUntil = 0, curBr = null;
-// 화면 버튼: norm(밝게) → dim(어둡게) → off(끄기: 검은 화면, 레이더·벨은 그대로. 누르면 잠깐 켜짐)
-let scrMode = 'norm';
 function applyBright() {
-  const awake = Date.now() <= wakeUntil;
   let v = S.bright === 'sys' ? -1 : +S.bright / 100;
-  if (scrMode === 'dim') v = v < 0 ? 0.08 : Math.min(v, 0.08);
-  if ((dimmed || scrMode === 'off') && !awake) v = 0.02;
-  document.body.classList.toggle('blackout', scrMode === 'off' && !awake);
+  if (dimmed && Date.now() > wakeUntil) v = 0.02;
   if (v === curBr) return;
   curBr = v;
   if (NATIVE_BR) AndroidApp.setBrightness(v);
-  else $('dimmer').style.opacity = v < 0 || v >= 1 ? 0 : 1 - Math.max(scrMode === 'dim' ? 0.3 : 0.12, v);
+  else document.documentElement.style.filter = v < 0 || v >= 1 ? '' : `brightness(${Math.max(0.12, v)})`;
 }
-const SCR = { norm: ['dim', '화면 어둡게'], dim: ['off', '화면 끄기'], off: ['norm', '화면 밝게'] };
-function scrUI() {
-  const b = $('scrBtn');
-  b.textContent = { norm: '화면 밝게', dim: '화면 어둡게', off: '화면 끔' }[scrMode];
-  b.className = scrMode;
-}
-$('scrBtn').onclick = (e) => {
-  e.stopPropagation();
-  scrMode = SCR[scrMode][0];
-  wakeUntil = 0; curBr = null;
-  scrUI(); applyBright();
-  if (scrMode === 'off') toast('화면 끔 · 누르면 잠깐 켜져요 (레이더·벨은 그대로)');
-};
-// 검은 화면을 누르면: 아래 버튼이 눌리지 않게 막고, 손을 뗀 뒤에 10초 켜 줌
-$('blackout').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
-$('blackout').addEventListener('click', (e) => { e.stopPropagation(); }, true);
-$('blackout').addEventListener('pointerup', () => { setTimeout(() => { wakeUntil = Date.now() + 10000; curBr = null; applyBright(); }, 250); });
 // 화면을 누르면 15초 동안은 어둡게 하지 않음
-addEventListener('pointerdown', (e) => {
-  if (document.body.classList.contains('blackout')) return;   // 검은 화면은 위에서 따로 처리
-  wakeUntil = Date.now() + (scrMode === 'off' ? 10000 : 15000); applyBright();
-}, true);
+addEventListener('pointerdown', () => { wakeUntil = Date.now() + 15000; applyBright(); }, true);
 function applyHz() { if (APP && typeof AndroidApp.setRefreshRate === 'function') AndroidApp.setRefreshRate(S.hz === '60' ? 60 : 0); }
 if (!(APP && typeof AndroidApp.setRefreshRate === 'function')) $('rowHz').style.display = 'none';
 applyHz();
@@ -2027,7 +1991,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v50';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v49';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {

@@ -1,5 +1,5 @@
 // 자전거 속도계: 한 번 열면 인터넷 없이도 열리도록 저장
-const CACHE = 'bike-speedo-v50';
+const CACHE = 'bike-speedo-v49';
 const FILES = ['./', './index.html', './native.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
