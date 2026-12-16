@@ -101,12 +101,12 @@
   #mini .speed { position: absolute; left: 0; right: 0; top: 37%; transform: translateY(-50%); padding: 0; pointer-events: none; }
   body.radar-on #mini .speed { left: var(--rw); }
   /* 업힐 때: 속도 숫자 대신 업힐 단면 (속도 자리 그대로) */
-  #mClimb { display: none; position: absolute; left: 12vw; right: 12vw; top: 37%; height: 24vh; transform: translateY(-50%); }
-  body.radar-on #mClimb { left: calc(var(--rw) + 8vw); }
+  #mClimb { display: none; position: absolute; left: 18vw; right: 18vw; top: 37%; height: 17vh; transform: translateY(-50%); }
+  body.radar-on #mClimb { left: calc(var(--rw) + 14vw); }
   body.climb-inline #mClimb { display: block; }
   body.climb-inline #mini .speed { visibility: hidden; }
   #mProf { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #mNote { position: absolute; left: -10vw; right: -10vw; top: 2px; text-align: center; font-size: min(4.4vw, 2.5vh); pointer-events: none; }
+  #mNote { position: absolute; left: -16vw; right: -16vw; top: 2px; text-align: center; font-size: min(4.4vw, 2.5vh); pointer-events: none; }
   #minline { margin-top: auto; }
   /* 음악 버튼은 위쪽 빈칸의 가운데, 벨은 아래쪽 빈칸의 가운데 (자리는 layoutMini가 계산) */
   #xMusic, #xBellRow { position: absolute; left: 0; right: 0; margin: 0; }
@@ -149,7 +149,7 @@
     #mini { position: relative; }
     #xMusic { left: auto !important; right: calc(3vw + env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); flex-direction: column; gap: 4vh; margin: 0; }
     #mini .speed { top: 45%; }
-    #mClimb { top: 45%; height: 38vh; left: 28vw; right: 20vw; }
+    #mClimb { top: 45%; height: 28vh; left: 32vw; right: 24vw; }
     #mNote { font-size: min(2.6vw, 4.8vh); }
     #xBellRow { right: auto; left: calc(var(--rw) + 4vw) !important; top: 50%; transform: translateY(-50%); }
     #mini .xrow .mbtn { width: min(7vw, 15vh); height: min(7vw, 15vh); }
@@ -998,7 +998,7 @@ function homeClimbDraw(cl, live) {
     let a, b;
     if (cl) { a = Math.max(0, cl.s - 200); b = Math.min(t, cl.e + 200); }
     else { a = live ? Math.max(0, pos - 200) : 0; b = Math.min(t, a + 5000); a = Math.max(0, b - 5000); }
-    drawProf(cv, box, a, b, { top: mini ? 30 : 34, bot: mini ? 20 : 30, inset, noLabel: true, rel: !cl && live });
+    drawProf(cv, box, a, b, { top: mini ? 30 : 34, bot: mini ? 20 : 30, inset, noLabel: true, noElev: mini, rel: !cl && live });
     const nx = live ? C.climbs.find(c => c.e > pos) : null;
     if (cl) {
       txt = pos >= cl.s ? `업힐 남은 ${fmtKm(cl.e - pos)} · 평균 ${cl.avg.toFixed(1)}% · ↑${Math.round(Math.max(0, profEle(cl.e) - profEle(pos)))} m`
@@ -1051,7 +1051,7 @@ function drawProf(cv, box, a, b, o) {
     x.fillRect(X(d), H - bot, 1, 4);
     x.fillText(o.rel && pos !== null ? `+${((d - pos) / 1000).toFixed(o.dec || 0)}` : `${(d / 1000).toFixed(o.dec || 0)}`, X(d) + 2, H - 3);
   }
-  x.textAlign = 'right'; x.fillText(`${Math.round(hi)} m`, W - 2, 12); x.fillText(`${Math.round(lo)} m`, W - 2, H - bot - 3);
+  if (!o.noElev) { x.textAlign = 'right'; x.fillText(`${Math.round(hi)} m`, W - 2, 12); x.fillText(`${Math.round(lo)} m`, W - 2, H - bot - 3); }
   // 지금 위치
   if (pos !== null && pos >= a && pos <= b) {
     x.fillStyle = C.onRoute ? '#fff' : '#777';
@@ -1991,7 +1991,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v47';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v48';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
