@@ -856,13 +856,13 @@ function courseSet(entry, rev) {
     const a = i * 5, b = Math.min(m - 1, a + 5);
     C.seg.push(b > a ? (e[b] - e[a]) / ((b - a) * step) * 100 : 0);
   }
-  // 업힐 찾기: 2% 이상 구간을 잇되 200 m 안쪽의 살짝 내리막(-1% 이상)은 같은 업힐로
+  // 업힐 찾기: 3% 이상 구간을 잇되 200 m 안쪽의 살짝 내리막(-1% 이상)은 같은 업힐로
   // 0.5 km 이상, 평균 3% 이상, 20 m 이상 오르는 것만
   const g = C.seg, climbs = [];
   for (let i = 0; i < g.length;) {
-    if (g[i] < 2) { i++; continue; }
+    if (g[i] < 3) { i++; continue; }
     let j = i, last = i;
-    while (j < g.length && (g[j] >= 2 || (g[j] >= -1 && j - last <= 2))) { if (g[j] >= 2) last = j; j++; }
+    while (j < g.length && (g[j] >= 3 || (g[j] >= -1 && j - last <= 2))) { if (g[j] >= 3) last = j; j++; }
     const s0 = i * 100, e0 = Math.min(C.route.total, (last + 1) * 100);
     const len = e0 - s0, gain = profEle(e0) - profEle(s0);
     if (len >= 500 && gain >= 20 && gain / len * 100 >= 3) climbs.push({ s: s0, e: e0, len, gain, avg: gain / len * 100 });
