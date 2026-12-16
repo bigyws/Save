@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Display;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.GeolocationPermissions;
@@ -92,6 +93,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         setContentView(web);
+        hideStatusBar();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -163,6 +165,21 @@ public class MainActivity extends Activity {
 
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(URL);
+    }
+
+    // 맨 위 상태 표시줄(시계·와이파이·데이터)을 숨김. 위에서 아래로 쓸면 잠깐 보였다가 다시 숨음.
+    @SuppressWarnings("deprecation")
+    private void hideStatusBar() {
+        if (web == null) return;
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideStatusBar();
     }
 
     @Override
