@@ -747,7 +747,7 @@ const C = {
   pos: null, idx: 0, onRoute: false, off: 0, grade: null, hist: [],
   fix: 0, acc: null, watch: null, demo0: null, lastPick: 0, la: null, lo: null, inClimb: null,
   peek: 0,
-  pwrUntil: 0, pwrGps: false, manualOff: 0,   // 파워 260 W 이상일 때 업힐 창              // ON을 누르면 이 시각까지 업힐 단면을 잠깐 보여 줌
+  pwrUntil: 0, pwrHiAt: 0, pwrGps: false, manualOff: 0,   // 파워 260 W 이상일 때 업힐 창              // ON을 누르면 이 시각까지 업힐 단면을 잠깐 보여 줌
 };
 const toRad = Math.PI / 180;
 function hav(a1, o1, a2, o2) {
@@ -952,12 +952,13 @@ document.addEventListener('visibilitychange', gpsApply);
 
 function fmtKm(m) { return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
 /* 1초마다: 위치(데모면 달린 거리로) → 다음 업힐 → 업힐이면 홈 아래에 단면 */
-function courseTick(w) {
-  // 파워가 260 W 이상이면 업힐 창도 보여 줌 (코스가 있을 때). 업힐 OFF면 GPS를 켬 (직접 OFF 하면 10분은 안 켬)
+function courseTick(w, bg) {
+  // 파워가 260 W 이상이고 오르막이 3% 이상이면 업힐 창도 보여 줌 (코스가 있을 때).
+  // 업힐 OFF면 GPS를 켬 (기압계 경사도가 3% 미만이면 안 켬, 직접 OFF 하면 10분은 안 켬)
   const hiP = w != null && w >= 260 && C.lib.length > 0;
   if (hiP) {
-    C.pwrUntil = Date.now() + 15000;                  // 파워가 내려가도 15초는 더 보여 줌
-    if (!upOn() && !demoTimer && Date.now() - C.manualOff > 600000) {
+    C.pwrHiAt = Date.now();
+    if (!upOn() && !demoTimer && Date.now() - C.manualOff > 600000 && (bg == null || bg >= 3)) {
       S.gps = 'on'; save(); upUI(); C.pwrGps = true;
       toast('파워 260 W 이상 · 업힐 ON (GPS 켰어요)');
     }
@@ -984,12 +985,16 @@ function courseTick(w) {
       toast('업힐 끝 · 업힐 OFF (GPS 껐어요)');
     }
   }
+  // 지금 경사도: 코스를 따라가면 코스 경사도, 아니면 기압계
+  const curG = C.grade !== null ? C.grade : bg;
+  const upG = curG != null && curG >= 3;
+  if (hiP && upG) C.pwrUntil = Date.now() + 15000;   // 파워가 내려가도 15초는 더 보여 줌 (3% 이상일 때만)
   // 파워로 켠 GPS는 업힐이 아니고 파워가 1분쯤 낮으면 다시 끔
-  if (C.pwrGps && !hiP && !near && !C.inClimb && Date.now() - C.pwrUntil > 45000) {
+  if (C.pwrGps && !hiP && !near && !C.inClimb && Date.now() - C.pwrHiAt > 60000) {
     C.pwrGps = false;
     if (upOn() && !demoTimer) { S.gps = 'off'; save(); gpsApply(); upUI(); toast('업힐 OFF (GPS 껐어요)'); }
   }
-  const peek = Date.now() < C.peek, pwrShow = Date.now() < C.pwrUntil && (upOn() || !!demoTimer);
+  const peek = Date.now() < C.peek, pwrShow = Date.now() < C.pwrUntil && upG && (upOn() || !!demoTimer);
   const show = near || peek || pwrShow;
   if (prev.inline !== show) {
     prev.inline = show; document.body.classList.toggle('climb-inline', show);
@@ -1185,7 +1190,7 @@ function tick() {
 
   put('topDist', R.distKm.toFixed(2) + ' km');
   let g = gradeTick();
-  courseTick(watts);
+  courseTick(watts, g);
   // 기압계가 없거나 데모면 코스의 경사도
   if ((g === null || demoTimer) && C.onRoute && C.grade !== null) g = C.grade;
   put('grade', g === null ? '--' : String(g)); cls('t-grade', g === null);
@@ -2007,7 +2012,7 @@ window.__back = () => {
 libLoad();
 
 /* ───────── 새 버전 확인: 켤 때와 멈춘 채로 다시 볼 때, 서버 버전이 다르면 한 번 새로 고침 ───────── */
-const APP_VER = 'bike-speedo-v53';   // sw.js 의 CACHE 와 같게
+const APP_VER = 'bike-speedo-v54';   // sw.js 의 CACHE 와 같게
 function checkUpdate() {
   if (demoTimer || $('spd').textContent !== '0') return;   // 달리는 중에는 안 함
   fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
